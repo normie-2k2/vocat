@@ -1,27 +1,27 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,13 +34,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CheckBox
 import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.LibraryBooks
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -52,9 +54,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -66,7 +68,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -79,14 +80,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.data.local.PracticeConfig
 import com.example.data.local.PracticeType
 import com.example.data.local.SavedPracticeDraft
@@ -143,7 +146,7 @@ fun PracticeHubScreen(
                 .fillMaxSize()
                 .widthIn(max = 760.dp),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Resume Incomplete Practice Session Card (persisted across restarts)
             if (savedDraft != null && resumableWords.isNotEmpty()) {
@@ -231,7 +234,7 @@ private fun ResumePracticeCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(42.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center
@@ -248,13 +251,17 @@ private fun ResumePracticeCard(
                         text = "Bài kiểm tra đang làm dở",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = draft.config.practiceType.title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -263,7 +270,9 @@ private fun ResumePracticeCard(
                 Text(
                     text = progressLabel,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 LinearProgressIndicator(
                     progress = { progressFraction },
@@ -275,30 +284,36 @@ private fun ResumePracticeCard(
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedButton(
                     onClick = onDiscard,
                     shape = MaterialTheme.shapes.small,
                     modifier = Modifier
-                        .weight(0.85f)
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .heightIn(min = 48.dp)
                         .testTag("discard_practice_draft_button")
                 ) {
                     Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Hủy")
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Hủy", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Button(
                     onClick = onResume,
                     shape = MaterialTheme.shapes.small,
                     modifier = Modifier
-                        .weight(1.35f)
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .heightIn(min = 48.dp)
                         .testTag("resume_practice_button")
                 ) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Làm tiếp")
+                    Text("Làm tiếp", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -327,12 +342,13 @@ private fun PracticeModeCard(
         elevation = CardDefaults.cardElevation(defaultElevation = if (isDark) 0.dp else 2.dp),
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 98.dp)
             .testTag("practice_card_${type.key}")
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -361,7 +377,11 @@ private fun PracticeModeCard(
                     Text(
                         text = type.title,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Surface(
                         shape = CircleShape,
@@ -371,6 +391,7 @@ private fun PracticeModeCard(
                             text = type.badge,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -379,10 +400,12 @@ private fun PracticeModeCard(
                     text = type.subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            Spacer(modifier = Modifier.width(6.dp))
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
                 contentDescription = null,
@@ -392,7 +415,7 @@ private fun PracticeModeCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PracticeConfigBottomSheet(
     practiceType: PracticeType,
@@ -413,19 +436,7 @@ fun PracticeConfigBottomSheet(
     var selectedBookIds by remember {
         mutableStateOf(initialSelectedBookIds ?: emptySet())
     }
-    // Shelf-first picker: show bookshelves first, expand only when tapped
-    var expandedShelfIds by remember {
-        mutableStateOf(
-            if (initialSelectedBookIds.isNullOrEmpty()) {
-                emptySet()
-            } else {
-                shelvesWithBooks
-                    .filter { shelf -> shelf.books.any { it.book.id in initialSelectedBookIds } }
-                    .map { it.shelf.id }
-                    .toSet()
-            }
-        )
-    }
+    var showScopePickerDialog by remember { mutableStateOf(false) }
 
     var customWordSelectionEnabled by remember { mutableStateOf(false) }
     var selectedWordIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
@@ -512,13 +523,15 @@ fun PracticeConfigBottomSheet(
             ) {
                 Text(
                     text = "Thiết lập: ${practiceType.title}",
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = if (selectedBookIds.isEmpty()) {
                         "Chưa chọn sách nào"
                     } else {
-                        "${finalCandidateWords.size} từ được chọn (${selectedBookIds.size} sách)"
+                        "${finalCandidateWords.size} từ sẽ ôn (${selectedBookIds.size}/${allBookIds.size} sách)"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
@@ -532,19 +545,19 @@ fun PracticeConfigBottomSheet(
                 Tab(
                     selected = activeTab == 0,
                     onClick = { activeTab = 0 },
-                    text = { Text("Mục tiêu") },
+                    text = { Text("Mục tiêu", maxLines = 1) },
                     modifier = Modifier.testTag("config_tab_goal")
                 )
                 Tab(
                     selected = activeTab == 1,
                     onClick = { activeTab = 1 },
-                    text = { Text("Xem") },
+                    text = { Text("Xem", maxLines = 1) },
                     modifier = Modifier.testTag("config_tab_view")
                 )
                 Tab(
                     selected = activeTab == 2,
                     onClick = { activeTab = 2 },
-                    text = { Text("Giọng nói") },
+                    text = { Text("Giọng nói", maxLines = 1) },
                     modifier = Modifier.testTag("config_tab_voice")
                 )
             }
@@ -553,177 +566,92 @@ fun PracticeConfigBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(400.dp)
+                    .height(410.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 when (activeTab) {
                     0 -> {
-                        // Shelf-First Scope Picker Header + Select All / Clear Selected
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        // Single clean Scope Selector Box -> Opens 2-Step Floating Shelf/Book Dialog
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = "Phạm vi sách",
+                                text = "Phạm vi tủ & sách",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                TextButton(
-                                    onClick = {
-                                        selectedBookIds = allBookIds
-                                    },
-                                    enabled = selectedBookIds.size < allBookIds.size,
-                                    modifier = Modifier.testTag("practice_select_all_books")
-                                ) {
-                                    Text("Chọn hết")
-                                }
-                                TextButton(
-                                    onClick = {
-                                        selectedBookIds = emptySet()
-                                        selectedWordIds = emptySet()
-                                    },
-                                    enabled = selectedBookIds.isNotEmpty(),
-                                    modifier = Modifier.testTag("practice_clear_selected_books")
-                                ) {
-                                    Text("Xóa đã chọn")
-                                }
-                            }
-                        }
-
-                        // Bookshelves First — Tap a shelf to reveal its books
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            shelvesWithBooks.forEach { shelfItem ->
-                                if (shelfItem.books.isNotEmpty()) {
-                                    val isExpanded = shelfItem.shelf.id in expandedShelfIds
-                                    val shelfBookIds = shelfItem.books.map { it.book.id }.toSet()
-                                    val selectedInShelf = shelfBookIds.count { it in selectedBookIds }
-                                    val chevronRot by animateFloatAsState(
-                                        targetValue = if (isExpanded) 180f else 0f,
-                                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                                        label = "practice_shelf_chevron_${shelfItem.shelf.id}"
-                                    )
-
-                                    Surface(
-                                        shape = MaterialTheme.shapes.small,
-                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                        border = BorderStroke(
-                                            1.dp,
-                                            if (selectedInShelf > 0) {
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                                            } else {
-                                                MaterialTheme.colorScheme.outlineVariant
-                                            }
-                                        ),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Column(modifier = Modifier.fillMaxWidth()) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clickable {
-                                                        expandedShelfIds = if (isExpanded) {
-                                                            expandedShelfIds - shelfItem.shelf.id
-                                                        } else {
-                                                            expandedShelfIds + shelfItem.shelf.id
-                                                        }
-                                                    }
-                                                    .padding(horizontal = 12.dp, vertical = 12.dp)
-                                                    .testTag("practice_shelf_row_${shelfItem.shelf.id}"),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.LibraryBooks,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(19.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(10.dp))
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(
-                                                        text = shelfItem.shelf.name,
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                    Text(
-                                                        text = if (selectedInShelf > 0) {
-                                                            "Đã chọn $selectedInShelf/${shelfItem.books.size} sách"
-                                                        } else {
-                                                            "${shelfItem.books.size} sách • ${shelfItem.totalWords} từ"
-                                                        },
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = if (selectedInShelf > 0) {
-                                                            MaterialTheme.colorScheme.primary
-                                                        } else {
-                                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                                        }
-                                                    )
-                                                }
-                                                Icon(
-                                                    imageVector = Icons.Rounded.ExpandMore,
-                                                    contentDescription = if (isExpanded) "Thu gọn tủ" else "Mở tủ sách",
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.rotate(chevronRot)
-                                                )
-                                            }
-
-                                            AnimatedVisibility(
-                                                visible = isExpanded,
-                                                enter = expandVertically() + fadeIn(),
-                                                exit = shrinkVertically() + fadeOut()
-                                            ) {
-                                                Column(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                                ) {
-                                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                                    Row(
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.End
-                                                    ) {
-                                                        val allInShelf = selectedInShelf == shelfBookIds.size
-                                                        TextButton(
-                                                            onClick = {
-                                                                selectedBookIds = if (allInShelf) {
-                                                                    selectedBookIds - shelfBookIds
-                                                                } else {
-                                                                    selectedBookIds + shelfBookIds
-                                                                }
-                                                            }
-                                                        ) {
-                                                            Text(if (allInShelf) "Bỏ chọn tủ này" else "Chọn cả tủ này")
-                                                        }
-                                                    }
-                                                    FlowRow(
-                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                                    ) {
-                                                        shelfItem.books.forEach { b ->
-                                                            val checked = b.book.id in selectedBookIds
-                                                            FilterChip(
-                                                                selected = checked,
-                                                                onClick = {
-                                                                    selectedBookIds = if (checked) {
-                                                                        selectedBookIds - b.book.id
-                                                                    } else {
-                                                                        selectedBookIds + b.book.id
-                                                                    }
-                                                                },
-                                                                label = { Text("${b.book.title} (${b.totalWords})") }
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
+                            Surface(
+                                onClick = { showScopePickerDialog = true },
+                                shape = MaterialTheme.shapes.medium,
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(
+                                    width = if (selectedBookIds.isNotEmpty()) 1.5.dp else 1.dp,
+                                    color = if (selectedBookIds.isNotEmpty()) {
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant
                                     }
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 66.dp)
+                                    .testTag("practice_scope_selector_button")
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(MaterialTheme.colorScheme.primaryContainer),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.LibraryBooks,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(21.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = if (selectedBookIds.isEmpty()) {
+                                                "Chọn tủ và sách ôn tập"
+                                            } else {
+                                                "Đã chọn ${selectedBookIds.size}/${allBookIds.size} sách"
+                                            },
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = if (selectedBookIds.isEmpty()) {
+                                                "Chạm để mở danh sách tủ sách"
+                                            } else {
+                                                "${wordsInSelectedBooks.size} từ khả dụng • Chạm để đổi"
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (selectedBookIds.isEmpty()) {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            } else {
+                                                MaterialTheme.colorScheme.primary
+                                            },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Rounded.ChevronRight,
+                                        contentDescription = "Mở chọn sách",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                             }
                         }
@@ -731,8 +659,9 @@ fun PracticeConfigBottomSheet(
                         // Optional Pick Specific Words inside selected books
                         if (wordsInSelectedBooks.isNotEmpty()) {
                             Surface(
-                                shape = MaterialTheme.shapes.small,
+                                shape = MaterialTheme.shapes.medium,
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -754,7 +683,7 @@ fun PracticeConfigBottomSheet(
                                                 text = if (customWordSelectionEnabled) {
                                                     "Đang chọn ${selectedWordIds.intersect(wordsInSelectedBooks.map { it.id }.toSet()).size} từ"
                                                 } else {
-                                                    "Mặc định kiểm tra toàn bộ từ trong sách đã chọn"
+                                                    "Mặc định ôn toàn bộ từ trong sách đã chọn"
                                                 },
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -779,6 +708,7 @@ fun PracticeConfigBottomSheet(
                                                 Row(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
+                                                        .heightIn(min = 44.dp)
                                                         .clip(MaterialTheme.shapes.extraSmall)
                                                         .clickable {
                                                             selectedWordIds = if (picked) {
@@ -787,7 +717,7 @@ fun PracticeConfigBottomSheet(
                                                                 selectedWordIds + w.id
                                                             }
                                                         }
-                                                        .padding(vertical = 4.dp),
+                                                        .padding(horizontal = 4.dp, vertical = 4.dp),
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
                                                     Icon(
@@ -885,63 +815,54 @@ fun PracticeConfigBottomSheet(
                             )
                         }
 
-                        // Mục tiêu kiểm tra (EN -> VI or VI -> EN)
+                        // Mục tiêu kiểm tra (Uniform 2-column grid)
                         if (practiceType == PracticeType.FLASHCARD || practiceType == PracticeType.MULTIPLE_CHOICE) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = "Mục tiêu kiểm tra",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                UniformOptionGrid(
+                                    items = TestTarget.entries,
+                                    columns = 2,
+                                    selectedItem = testTarget,
+                                    labelOf = { it.label },
+                                    onSelect = { testTarget = it }
+                                )
+                            }
+                        }
+
+                        // Lọc trạng thái ghi nhớ (Uniform 3-column grid)
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "Mục tiêu kiểm tra",
+                                text = "Lọc trạng thái ghi nhớ",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                TestTarget.entries.forEach { target ->
-                                    FilterChip(
-                                        selected = testTarget == target,
-                                        onClick = { testTarget = target },
-                                        label = { Text(target.label) }
-                                    )
-                                }
-                            }
+                            UniformOptionGrid(
+                                items = WordFilterMode.entries,
+                                columns = 3,
+                                selectedItem = filterMode,
+                                labelOf = { it.label },
+                                onSelect = { filterMode = it }
+                            )
                         }
 
-                        // Lọc từ đã biết / chưa biết
-                        Text(
-                            text = "Lọc trạng thái ghi nhớ",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            WordFilterMode.entries.forEach { mode ->
-                                FilterChip(
-                                    selected = filterMode == mode,
-                                    onClick = { filterMode = mode },
-                                    label = { Text(mode.label) }
-                                )
-                            }
-                        }
-
-                        // Kiểu sắp xếp
-                        Text(
-                            text = "Kiểu sắp xếp",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            WordSortOrder.entries.forEach { order ->
-                                FilterChip(
-                                    selected = sortOrder == order,
-                                    onClick = { sortOrder = order },
-                                    label = { Text(order.label) }
-                                )
-                            }
+                        // Kiểu sắp xếp (Uniform 2x2 grid)
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Kiểu sắp xếp",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            UniformOptionGrid(
+                                items = WordSortOrder.entries,
+                                columns = 2,
+                                selectedItem = sortOrder,
+                                labelOf = { it.label },
+                                onSelect = { sortOrder = it }
+                            )
                         }
 
                         // Auto mark known/unknown toggle
@@ -1010,22 +931,19 @@ fun PracticeConfigBottomSheet(
                             checked = autoPlayVoice,
                             onCheckedChange = { autoPlayVoice = it }
                         )
-                        Text(
-                            text = "Giọng đọc tiếng Anh",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            TtsAccent.entries.forEach { accent ->
-                                FilterChip(
-                                    selected = ttsAccent == accent,
-                                    onClick = { ttsAccent = accent },
-                                    label = { Text(accent.displayName) }
-                                )
-                            }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Giọng đọc tiếng Anh",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            UniformOptionGrid(
+                                items = TtsAccent.entries,
+                                columns = 3,
+                                selectedItem = ttsAccent,
+                                labelOf = { it.displayName },
+                                onSelect = { ttsAccent = it }
+                            )
                         }
 
                         Column {
@@ -1075,7 +993,10 @@ fun PracticeConfigBottomSheet(
                                     pitch
                                 )
                             },
-                            modifier = Modifier.fillMaxWidth()
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
@@ -1098,7 +1019,7 @@ fun PracticeConfigBottomSheet(
                 if (finalCandidateWords.isEmpty()) {
                     Text(
                         text = if (selectedBookIds.isEmpty()) {
-                            "Hãy mở tủ sách phía trên và chọn ít nhất 1 sách để bắt đầu."
+                            "Chạm ô Phạm vi tủ & sách phía trên để chọn ít nhất 1 sách."
                         } else {
                             "Không có từ vựng nào phù hợp. Hãy thêm từ mới hoặc nới lỏng bộ lọc."
                         },
@@ -1130,14 +1051,503 @@ fun PracticeConfigBottomSheet(
                     },
                     enabled = finalCandidateWords.isNotEmpty(),
                     shape = MaterialTheme.shapes.small,
-                    contentPadding = PaddingValues(vertical = 14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 50.dp)
                         .testTag("start_practice_button")
                 ) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Bắt đầu (${finalCandidateWords.size} từ)")
+                }
+            }
+        }
+    }
+
+    // Floating 2-Step Drill-Down Dialog: Step 1 = Bookshelves -> Step 2 = Books inside Shelf
+    if (showScopePickerDialog) {
+        BookScopePickerDialog(
+            shelvesWithBooks = shelvesWithBooks,
+            selectedBookIds = selectedBookIds,
+            onUpdateSelection = { updated ->
+                selectedBookIds = updated
+                if (updated.isEmpty()) selectedWordIds = emptySet()
+            },
+            onDismiss = { showScopePickerDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun BookScopePickerDialog(
+    shelvesWithBooks: List<ShelfWithBooks>,
+    selectedBookIds: Set<Long>,
+    onUpdateSelection: (Set<Long>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val allBookIds = remember(shelvesWithBooks) {
+        shelvesWithBooks.flatMap { it.books }.map { it.book.id }.toSet()
+    }
+    var activeShelfId by remember { mutableStateOf<Long?>(null) }
+    val activeShelf = remember(shelvesWithBooks, activeShelfId) {
+        shelvesWithBooks.find { it.shelf.id == activeShelfId }
+    }
+
+    Dialog(
+        onDismissRequest = {
+            if (activeShelfId != null) {
+                activeShelfId = null
+            } else {
+                onDismiss()
+            }
+        },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            tonalElevation = 6.dp,
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 520.dp)
+                .testTag("practice_scope_picker_dialog")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Header changes cleanly between Step 1 (Shelves) and Step 2 (Books in Shelf)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (activeShelf != null) {
+                        IconButton(
+                            onClick = { activeShelfId = null },
+                            modifier = Modifier.testTag("scope_dialog_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Quay lại danh sách tủ"
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = activeShelf?.shelf?.name ?: "Chọn phạm vi tủ & sách",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (activeShelf != null) {
+                                val shelfBookIds = activeShelf.books.map { it.book.id }.toSet()
+                                val sel = shelfBookIds.count { it in selectedBookIds }
+                                "Đã chọn $sel / ${activeShelf.books.size} sách trong tủ này"
+                            } else {
+                                "Đã chọn ${selectedBookIds.size} / ${allBookIds.size} sách"
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("scope_dialog_close_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Đóng"
+                        )
+                    }
+                }
+
+                AnimatedContent(
+                    targetState = activeShelf,
+                    transitionSpec = {
+                        if (targetState != null) {
+                            (slideInHorizontally(tween(200)) { it / 3 } + fadeIn(tween(180))) togetherWith
+                                (slideOutHorizontally(tween(180)) { -it / 4 } + fadeOut(tween(150)))
+                        } else {
+                            (slideInHorizontally(tween(200)) { -it / 3 } + fadeIn(tween(180))) togetherWith
+                                (slideOutHorizontally(tween(180)) { it / 4 } + fadeOut(tween(150)))
+                        }
+                    },
+                    label = "scope_picker_step"
+                ) { shelf ->
+                    if (shelf == null) {
+                        // STEP 1: Bookshelves List + Global Select All / Clear Selected
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Max),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FilledTonalButton(
+                                    onClick = { onUpdateSelection(allBookIds) },
+                                    enabled = selectedBookIds.size < allBookIds.size,
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("practice_select_all_books")
+                                ) {
+                                    Icon(Icons.Rounded.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Chọn hết", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                OutlinedButton(
+                                    onClick = { onUpdateSelection(emptySet()) },
+                                    enabled = selectedBookIds.isNotEmpty(),
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("practice_clear_selected_books")
+                                ) {
+                                    Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Xóa đã chọn", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                            LazyColumn(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 180.dp, max = 360.dp)
+                            ) {
+                                items(
+                                    shelvesWithBooks.filter { it.books.isNotEmpty() },
+                                    key = { it.shelf.id }
+                                ) { shelfItem ->
+                                    val shelfBookIds = shelfItem.books.map { it.book.id }.toSet()
+                                    val selectedInShelf = shelfBookIds.count { it in selectedBookIds }
+                                    Surface(
+                                        onClick = { activeShelfId = shelfItem.shelf.id },
+                                        shape = MaterialTheme.shapes.medium,
+                                        color = if (selectedInShelf > 0) {
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerLow
+                                        },
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (selectedInShelf > 0) {
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            }
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 64.dp)
+                                            .testTag("practice_shelf_row_${shelfItem.shelf.id}")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(38.dp)
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.LibraryBooks,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(19.dp)
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.width(12.dp))
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = shelfItem.shelf.name,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    text = "${shelfItem.books.size} sách • ${shelfItem.totalWords} từ",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = if (selectedInShelf > 0) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.surfaceVariant
+                                                }
+                                            ) {
+                                                Text(
+                                                    text = "$selectedInShelf/${shelfItem.books.size}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (selectedInShelf > 0) {
+                                                        MaterialTheme.colorScheme.onPrimary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    },
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Icon(
+                                                imageVector = Icons.Rounded.ChevronRight,
+                                                contentDescription = "Mở tủ sách",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        // STEP 2: Books inside selected Shelf + Toggle Entire Shelf + Back
+                        val shelfBookIds = shelf.books.map { it.book.id }.toSet()
+                        val selectedInShelf = shelfBookIds.count { it in selectedBookIds }
+                        val allInShelf = selectedInShelf == shelfBookIds.size && shelfBookIds.isNotEmpty()
+
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FilledTonalButton(
+                                onClick = {
+                                    val next = if (allInShelf) {
+                                        selectedBookIds - shelfBookIds
+                                    } else {
+                                        selectedBookIds + shelfBookIds
+                                    }
+                                    onUpdateSelection(next)
+                                },
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("practice_toggle_entire_shelf")
+                            ) {
+                                Icon(
+                                    imageVector = if (allInShelf) Icons.Rounded.DeleteSweep else Icons.Rounded.DoneAll,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (allInShelf) "Bỏ chọn cả tủ này" else "Chọn cả tủ này (${shelf.books.size} sách)",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                            LazyColumn(
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 180.dp, max = 360.dp)
+                            ) {
+                                items(shelf.books, key = { it.book.id }) { bookStats ->
+                                    val checked = bookStats.book.id in selectedBookIds
+                                    Surface(
+                                        onClick = {
+                                            val next = if (checked) {
+                                                selectedBookIds - bookStats.book.id
+                                            } else {
+                                                selectedBookIds + bookStats.book.id
+                                            }
+                                            onUpdateSelection(next)
+                                        },
+                                        shape = MaterialTheme.shapes.small,
+                                        color = if (checked) {
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerLow
+                                        },
+                                        border = BorderStroke(
+                                            width = if (checked) 1.5.dp else 1.dp,
+                                            color = if (checked) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            }
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 56.dp)
+                                            .testTag("practice_book_option_${bookStats.book.id}")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                imageVector = if (checked) {
+                                                    Icons.Rounded.CheckBox
+                                                } else {
+                                                    Icons.Rounded.CheckBoxOutlineBlank
+                                                },
+                                                contentDescription = if (checked) "Đã chọn" else "Chưa chọn",
+                                                tint = if (checked) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.outline
+                                                },
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(12.dp))
+                                            Text(
+                                                text = bookStats.book.title,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = MaterialTheme.colorScheme.surfaceVariant
+                                            ) {
+                                                Text(
+                                                    text = "${bookStats.totalWords} từ",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                // Uniform Bottom Action Bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (activeShelf != null) {
+                        OutlinedButton(
+                            onClick = { activeShelfId = null },
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Quay lại", maxLines = 1)
+                        }
+                    }
+                    Button(
+                        onClick = onDismiss,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .heightIn(min = 48.dp)
+                            .testTag("scope_dialog_done_button")
+                    ) {
+                        Text("Xong (${selectedBookIds.size} sách)", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> UniformOptionGrid(
+    items: List<T>,
+    columns: Int,
+    selectedItem: T,
+    labelOf: (T) -> String,
+    onSelect: (T) -> Unit
+) {
+    val rows = remember(items, columns) { items.chunked(columns) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        rows.forEach { rowItems ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                rowItems.forEach { item ->
+                    val selected = item == selectedItem
+                    Surface(
+                        onClick = { onSelect(item) },
+                        shape = MaterialTheme.shapes.small,
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        },
+                        border = BorderStroke(
+                            width = if (selected) 1.5.dp else 1.dp,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            }
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = labelOf(item),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+                repeat(columns - rowItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }

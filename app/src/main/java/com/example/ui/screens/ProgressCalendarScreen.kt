@@ -18,13 +18,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,6 +72,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.ActivityCategory
 import com.example.data.local.ActivityLogEntity
@@ -332,7 +336,9 @@ fun ProgressCalendarScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         StatMetricCard(
@@ -340,18 +346,24 @@ fun ProgressCalendarScreen(
                             tint = streakColor,
                             label = "Chuỗi ngày học",
                             value = "$currentStreak ngày",
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
                         )
                         StatMetricCard(
                             icon = Icons.AutoMirrored.Rounded.MenuBook,
                             tint = MaterialTheme.colorScheme.primary,
                             label = "Tổng từ vựng",
                             value = "$totalWords từ",
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
                         )
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         StatMetricCard(
@@ -359,14 +371,18 @@ fun ProgressCalendarScreen(
                             tint = successColor,
                             label = "Phiên bài tập",
                             value = "${exerciseLogs.size} lần",
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
                         )
                         StatMetricCard(
                             icon = Icons.Rounded.TrackChanges,
                             tint = MaterialTheme.colorScheme.secondary,
                             label = "Độ chính xác TB",
                             value = "$avgAccuracy%",
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
                         )
                     }
                 }
@@ -577,9 +593,12 @@ private fun MonthlyCalendarCard(
                 }
             }
 
-            // Weekday Header Row
+            // Weekday Header Row (matching day grid spacing)
             val weekdays = listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN")
-            Row(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 weekdays.forEach { wd ->
                     Text(
                         text = wd,
@@ -659,16 +678,22 @@ private fun MonthlyCalendarCard(
                                                     else -> MaterialTheme.colorScheme.onSurface
                                                 }
                                             )
-                                            if (hasActivity) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .padding(top = 2.dp)
-                                                        .size(5.dp)
-                                                        .clip(CircleShape)
-                                                        .background(
-                                                            if (isSelected) MaterialTheme.colorScheme.onPrimary else highlightColor
-                                                        )
-                                                )
+                                            Box(
+                                                modifier = Modifier
+                                                    .padding(top = 2.dp)
+                                                    .size(5.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                if (hasActivity) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(5.dp)
+                                                            .clip(CircleShape)
+                                                            .background(
+                                                                if (isSelected) MaterialTheme.colorScheme.onPrimary else highlightColor
+                                                            )
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -694,11 +719,11 @@ private fun StatMetricCard(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier
+        modifier = modifier.heightIn(min = 82.dp)
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -717,17 +742,21 @@ private fun StatMetricCard(
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = value,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

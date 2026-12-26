@@ -235,6 +235,7 @@ fun AddWordScreen(
                         shadowElevation = if (isDark) 0.dp else 2.dp,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = 66.dp)
                             .testTag("add_book_selector")
                     ) {
                         Row(
@@ -552,7 +553,7 @@ fun AddWordScreen(
                                             ),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .heightIn(min = 48.dp)
+                                                .heightIn(min = 52.dp)
                                                 .clip(MaterialTheme.shapes.small)
                                                 .clickable { toggleMeaningOption(option) }
                                                 .testTag("meaning_option_item_$index")
@@ -683,7 +684,7 @@ fun AddWordScreen(
                             }
                         }
 
-                        // IPA + Part of Speech Row
+                        // IPA + Part of Speech Row (equal 50/50 split)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -695,7 +696,7 @@ fun AddWordScreen(
                                 singleLine = true,
                                 shape = MaterialTheme.shapes.small,
                                 modifier = Modifier
-                                    .weight(1.4f)
+                                    .weight(1f)
                                     .testTag("ipa_input")
                             )
                             OutlinedTextField(
@@ -705,7 +706,7 @@ fun AddWordScreen(
                                 singleLine = true,
                                 shape = MaterialTheme.shapes.small,
                                 modifier = Modifier
-                                    .weight(0.9f)
+                                    .weight(1f)
                                     .testTag("pos_input")
                             )
                         }
@@ -754,7 +755,9 @@ fun AddWordScreen(
                             if (english.isNotBlank() || vietnamese.isNotBlank() || ipa.isNotBlank() || example.isNotBlank()) {
                                 TextButton(
                                     onClick = { resetForm() },
-                                    modifier = Modifier.testTag("clear_word_form_button")
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("clear_word_form_button")
                                 ) {
                                     Text("Xóa trắng")
                                 }
@@ -781,7 +784,9 @@ fun AddWordScreen(
                                 },
                                 shape = MaterialTheme.shapes.small,
                                 contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
-                                modifier = Modifier.testTag("save_word_button")
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("save_word_button")
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Add,

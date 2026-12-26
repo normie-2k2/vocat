@@ -334,6 +334,10 @@
       box-shadow: var(--shadow-sm);
     }
     .card + .card { margin-top: 14px; }
+    .grid-2 > .card,
+    .grid-3 > .card,
+    .books-grid-2 > .card,
+    .col > .card { margin-top: 0; }
 
     .settings-row {
       width: 100%;
@@ -344,9 +348,14 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 1rem 1.05rem;
-      min-height: 4.2rem;
+      padding: 12px 14px;
+      min-height: 72px;
       box-shadow: var(--shadow-sm);
+    }
+    .settings-row .grow > div {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .settings-row:hover { border-color: var(--border-strong); background: var(--surface-2); }
     .settings-row-icon {
@@ -384,9 +393,42 @@
     .wrap { flex-wrap: wrap; }
     .grow { flex: 1; min-width: 0; }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .books-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+    .books-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+    .option-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+    .option-grid-2 .chip {
+      width: 100%;
+      min-height: 46px;
+      justify-content: center;
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      height: 100%;
+      min-height: 86px;
+      padding: 12px 13px;
+      margin: 0;
+    }
+    .kpi-card > div {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kpi-val {
+      font-size: clamp(1.05rem, 3.8vw, 1.35rem);
+      font-weight: 800;
+      line-height: 1.2;
+    }
     @media (max-width: 560px) {
       .grid-2.collapse-sm { grid-template-columns: 1fr; }
     }
@@ -425,6 +467,7 @@
       display: flex;
       align-items: center;
       gap: 12px;
+      min-height: 68px;
       background: var(--surface);
       border: 1.5px solid var(--border);
       border-radius: 14px;
@@ -470,8 +513,8 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      min-height: 46px;
-      padding: 10px 18px;
+      min-height: 48px;
+      padding: 10px 16px;
       border-radius: 12px;
       font-weight: 700;
       font-size: 0.92rem;
@@ -564,7 +607,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      min-height: 48px;
+      min-height: 52px;
       padding: 4px 4px 4px 12px;
       border-radius: 12px;
       border: 1.5px solid var(--border);
@@ -598,6 +641,39 @@
       transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
       position: relative;
       overflow: hidden;
+    }
+    .books-grid-2 .book-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 126px;
+    }
+    .book-grid-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-top: 4px;
+      line-height: 1.3;
+      min-height: 2.6em;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .practice-mode-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 144px;
+      padding: 16px;
+      gap: 8px;
+    }
+    .practice-mode-desc {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 2.7em;
+      line-height: 1.35;
     }
     .book-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow-md); }
     .book-accent-bar {
@@ -657,6 +733,7 @@
       border: 1.5px solid var(--border);
       border-radius: var(--radius-md);
       padding: 13px 14px;
+      min-height: 112px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -714,7 +791,7 @@
       border-color: rgba(248, 113, 113, 0.45) !important;
     }
 
-    /* Resume Card & Shelf-first Scope Picker */
+    /* Resume Card & 2-Step Floating Book Scope Picker */
     .resume-card {
       background: var(--surface);
       border: 2px solid var(--primary);
@@ -723,40 +800,54 @@
       margin-bottom: 14px;
       box-shadow: var(--shadow-md);
     }
-    .shelf-scope-card {
+    .scope-trigger-box {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 66px;
+      padding: 12px 14px;
+      border-radius: 14px;
       border: 1.5px solid var(--border);
-      border-radius: 13px;
       background: var(--surface-2);
-      overflow: hidden;
+      text-align: left;
+      transition: border-color 0.16s ease, background 0.16s ease;
     }
-    .shelf-scope-head {
+    .scope-trigger-box.has-selection {
+      border-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .scope-trigger-box:hover { border-color: var(--primary); }
+    .scope-shelf-row {
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 11px 13px;
+      min-height: 60px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
       text-align: left;
       font-weight: 700;
       font-size: 0.92rem;
     }
-    .shelf-scope-books {
-      padding: 0 12px 12px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding-top: 10px;
-      background: var(--surface);
+    .scope-shelf-row.has-selection {
+      border-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
     }
+    .scope-shelf-row:hover { border-color: var(--primary); }
     .scope-book-row {
       width: 100%;
       display: flex;
       align-items: center;
       gap: 10px;
-      min-height: 44px;
-      padding: 7px 10px;
-      border-radius: 10px;
+      min-height: 54px;
+      padding: 8px 12px;
+      border-radius: 12px;
       border: 1.5px solid var(--border);
       background: var(--surface-2);
       text-align: left;
@@ -809,8 +900,9 @@
     /* Calendar Grid */
     .cal-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 6px;
+      align-items: stretch;
     }
     .cal-weekday {
       text-align: center;
@@ -871,6 +963,7 @@
       place-items: center;
       padding: 16px;
     }
+    #modal-root-2 .modal-backdrop { z-index: 75; }
     .modal-card {
       width: 100%;
       max-width: 540px;
@@ -985,7 +1078,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.10</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.13</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1006,13 +1099,14 @@
 
   <!-- Modal & Toast Roots -->
   <div id="modal-root"></div>
+  <div id="modal-root-2"></div>
   <div class="toast" id="toast"></div>
 
   <script>
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.10';
+      const APP_VERSION = 'p1.0.13';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -1615,7 +1709,9 @@ function doPost(e) {
 
       async function initApp() {
         if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+            .then(reg => reg.update().catch(() => {}))
+            .catch(() => {});
         }
         await loadLocalFallback();
         if (!starter5000Seeded) {
@@ -2298,13 +2394,15 @@ function doPost(e) {
                         return `
                           <div class="book-card" data-open-book="${book.id}" style="padding: 13px 12px;">
                             <div class="book-accent-bar" style="background: ${acc};"></div>
-                            <div style="font-weight: 700; font-size: 0.95rem; margin-top: 4px; line-height: 1.3;">${esc(book.title)}</div>
-                            <div class="row-between" style="margin-top: 8px;">
-                              <span class="badge primary">${bWords.length} từ</span>
-                              <span class="xs muted">${pct}%</span>
-                            </div>
-                            <div class="progress-track">
-                              <div class="progress-fill" style="width: ${pct}%; background: ${acc};"></div>
+                            <div class="book-grid-title">${esc(book.title)}</div>
+                            <div>
+                              <div class="row-between" style="margin-top: 8px;">
+                                <span class="badge primary">${bWords.length} từ</span>
+                                <span class="xs muted">${pct}%</span>
+                              </div>
+                              <div class="progress-track">
+                                <div class="progress-fill" style="width: ${pct}%; background: ${acc};"></div>
+                              </div>
                             </div>
                           </div>
                         `;
@@ -2458,8 +2556,12 @@ function doPost(e) {
             </div>
             <div class="row" style="gap: 6px; flex-shrink: 0;">
               <button class="icon-btn" id="btn-edit-book" title="Chỉnh sửa sách" aria-label="Chỉnh sửa sách">${ICONS.edit}</button>
-              <button class="btn btn-primary" id="btn-add-to-book" style="min-height: 44px; padding: 8px 13px;">+ Thêm từ</button>
             </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom: 12px;">
+            <button class="btn btn-tonal" id="btn-add-to-book">+ Thêm từ</button>
+            <button class="btn btn-primary" id="btn-practice-book" ${allBookWords.length === 0 ? 'disabled' : ''}>Ôn sách này</button>
           </div>
 
           <div class="card col" style="margin-bottom: 12px; gap: 10px; padding: 14px;">
@@ -2467,13 +2569,10 @@ function doPost(e) {
               <label class="field-label" for="book-search">Tìm kiếm</label>
               <input class="input" id="book-search" value="${esc(state.bookSearch)}" />
             </div>
-            <div class="row-between wrap" style="gap: 8px;">
-              <div class="row wrap" style="gap: 6px;">
-                <button class="chip ${state.bookFilter === 'all' ? 'active' : ''}" data-bf="all">Tất cả (${allBookWords.length})</button>
-                <button class="chip ${state.bookFilter === 'unknown' ? 'active' : ''}" data-bf="unknown">Chưa thuộc (${allBookWords.filter(w => wordStatus(w) !== 1).length})</button>
-                <button class="chip ${state.bookFilter === 'known' ? 'active' : ''}" data-bf="known">Đã thuộc (${allBookWords.filter(w => wordStatus(w) === 1).length})</button>
-              </div>
-              <button class="btn btn-tonal" id="btn-practice-book" style="min-height: 40px; padding: 6px 14px;">Ôn sách này</button>
+            <div class="segmented">
+              <button type="button" class="${state.bookFilter === 'all' ? 'active' : ''}" data-bf="all">Tất cả (${allBookWords.length})</button>
+              <button type="button" class="${state.bookFilter === 'unknown' ? 'active' : ''}" data-bf="unknown">Chưa thuộc (${allBookWords.filter(w => wordStatus(w) !== 1).length})</button>
+              <button type="button" class="${state.bookFilter === 'known' ? 'active' : ''}" data-bf="known">Đã thuộc (${allBookWords.filter(w => wordStatus(w) === 1).length})</button>
             </div>
             <div class="xs muted">Gạt thẻ sang trái để xóa • Gạt sang phải để chỉnh sửa • Chạm dấu chân mèo để đổi trạng thái</div>
           </div>
@@ -2843,9 +2942,9 @@ function doPost(e) {
               <div class="progress-track" style="margin-top: 0;">
                 <div class="progress-fill" style="width: ${pct}%;"></div>
               </div>
-              <div class="row-between" style="gap: 8px; margin-top: 2px;">
-                <button type="button" class="btn btn-outline" id="btn-discard-draft" style="min-height: 44px;">Hủy</button>
-                <button type="button" class="btn btn-primary grow" id="btn-resume-draft" style="min-height: 44px;">${ICONS.play} Làm tiếp</button>
+              <div class="grid-2" style="margin-top: 2px;">
+                <button type="button" class="btn btn-outline" id="btn-discard-draft">Hủy</button>
+                <button type="button" class="btn btn-primary" id="btn-resume-draft">${ICONS.play} Làm tiếp</button>
               </div>
             </div>
           `;
@@ -2855,13 +2954,13 @@ function doPost(e) {
           ${resumeHtml}
           <div class="grid-2 collapse-sm">
             ${PRACTICE_MODES.map(m => `
-              <div class="book-card col" style="gap: 8px; padding: 18px;" data-start-mode="${m.key}">
+              <div class="book-card practice-mode-card" data-start-mode="${m.key}">
                 <div class="row-between">
                   <span class="badge primary">${m.title}</span>
                   <span class="muted" style="width:20px;height:20px;display:grid;place-items:center;">${ICONS.chevRight}</span>
                 </div>
-                <div class="section-title">${m.title}</div>
-                <div class="small muted">${m.desc}</div>
+                <div class="section-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${m.title}</div>
+                <div class="small muted practice-mode-desc">${m.desc}</div>
               </div>
             `).join('')}
           </div>
@@ -2921,6 +3020,133 @@ function doPost(e) {
           return list;
         };
 
+        const openScopePickerModal = () => {
+          let activeShelfId = null;
+
+          const drawScope = () => {
+            const totalBooksCount = state.books.length;
+            const selectedCount = cfg.selectedBookIds.length;
+            if (activeShelfId === null) {
+              // Step 1: Bookshelves list
+              openSecondaryModal('Chọn phạm vi tủ & sách', `
+                <div class="col" style="gap: 10px;">
+                  <div class="grid-2">
+                    <button type="button" class="btn btn-tonal" id="sp-select-all">Chọn hết</button>
+                    <button type="button" class="btn btn-outline" id="sp-clear-all" style="color: var(--danger);">Xóa đã chọn</button>
+                  </div>
+                  <div class="col" style="gap: 8px; max-height: 50dvh; overflow-y: auto;">
+                    ${state.shelves.map(shelf => {
+                      const sBooks = state.books.filter(b => b.shelfId === shelf.id);
+                      const selInShelf = sBooks.filter(b => cfg.selectedBookIds.includes(b.id)).length;
+                      return `
+                        <button type="button" class="scope-shelf-row ${selInShelf > 0 ? 'has-selection' : ''}" data-sp-open-shelf="${shelf.id}">
+                          <span class="grow" style="min-width: 0;">
+                            <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(shelf.name)}</div>
+                            <div class="xs muted" style="font-weight: 500;">${sBooks.length} sách</div>
+                          </span>
+                          <span class="row" style="gap: 6px; flex-shrink: 0;">
+                            <span class="badge ${selInShelf > 0 ? 'primary' : ''}">${selInShelf}/${sBooks.length}</span>
+                            <span class="muted" style="width: 18px; height: 18px; display: grid; place-items: center;">${ICONS.chevRight}</span>
+                          </span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                  <button type="button" class="btn btn-primary" id="sp-done" style="width: 100%;">
+                    Xong (${selectedCount}/${totalBooksCount} sách)
+                  </button>
+                </div>
+              `, () => {
+                document.getElementById('sp-select-all').onclick = () => {
+                  cfg.selectedBookIds = state.books.map(b => b.id);
+                  drawScope();
+                };
+                document.getElementById('sp-clear-all').onclick = () => {
+                  cfg.selectedBookIds = [];
+                  drawScope();
+                };
+                document.querySelectorAll('[data-sp-open-shelf]').forEach(btn => {
+                  btn.onclick = () => {
+                    activeShelfId = Number(btn.dataset.spOpenShelf);
+                    drawScope();
+                  };
+                });
+                document.getElementById('sp-done').onclick = () => {
+                  closeSecondaryModal();
+                  drawModal();
+                };
+              }, () => drawModal());
+            } else {
+              // Step 2: Books inside selected shelf
+              const shelf = state.shelves.find(s => s.id === activeShelfId);
+              if (!shelf) { activeShelfId = null; return drawScope(); }
+              const sBooks = state.books.filter(b => b.shelfId === shelf.id);
+              const selInShelf = sBooks.filter(b => cfg.selectedBookIds.includes(b.id)).length;
+              const allShelfSelected = sBooks.length > 0 && selInShelf === sBooks.length;
+              openSecondaryModal(shelf.name, `
+                <div class="col" style="gap: 10px;">
+                  <div class="row-between">
+                    <button type="button" class="btn btn-outline" id="sp-back-top" style="min-height: 44px; padding: 6px 12px;">
+                      ${ICONS.back} Quay lại
+                    </button>
+                    <span class="badge primary">${selInShelf}/${sBooks.length} sách</span>
+                  </div>
+                  ${sBooks.length > 0 ? `
+                    <button type="button" class="btn ${allShelfSelected ? 'btn-outline' : 'btn-tonal'}" id="sp-toggle-shelf" style="width: 100%;">
+                      ${allShelfSelected ? 'Bỏ chọn cả tủ này' : 'Chọn cả tủ này'}
+                    </button>
+                  ` : ''}
+                  <div class="col" style="gap: 8px; max-height: 44dvh; overflow-y: auto;">
+                    ${sBooks.length === 0 ? '<div class="small muted" style="text-align: center; padding: 18px 0;">Tủ chưa có sách nào</div>' : sBooks.map(b => {
+                      const on = cfg.selectedBookIds.includes(b.id);
+                      const bCnt = state.words.filter(w => w.bookId === b.id).length;
+                      return `
+                        <button type="button" class="scope-book-row ${on ? 'selected' : ''}" data-sp-toggle-book="${b.id}">
+                          <span style="width: 20px; height: 20px; display: grid; place-items: center; color: ${on ? 'var(--primary)' : 'var(--text-muted)'}; flex-shrink: 0;">
+                            ${on ? ICONS.checkCircle : ICONS.circle}
+                          </span>
+                          <span class="grow" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(b.title)}</span>
+                          <span class="badge" style="flex-shrink: 0;">${bCnt} từ</span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                  <div class="grid-2">
+                    <button type="button" class="btn btn-outline" id="sp-back-bottom">Quay lại</button>
+                    <button type="button" class="btn btn-primary" id="sp-done">Xong (${selectedCount})</button>
+                  </div>
+                </div>
+              `, () => {
+                const goBack = () => { activeShelfId = null; drawScope(); };
+                document.getElementById('sp-back-top').onclick = goBack;
+                document.getElementById('sp-back-bottom').onclick = goBack;
+                document.getElementById('sp-toggle-shelf')?.addEventListener('click', () => {
+                  const shelfIds = sBooks.map(b => b.id);
+                  if (allShelfSelected) {
+                    cfg.selectedBookIds = cfg.selectedBookIds.filter(id => !shelfIds.includes(id));
+                  } else {
+                    cfg.selectedBookIds = [...new Set([...cfg.selectedBookIds, ...shelfIds])];
+                  }
+                  drawScope();
+                });
+                document.querySelectorAll('[data-sp-toggle-book]').forEach(btn => {
+                  btn.onclick = () => {
+                    const id = Number(btn.dataset.spToggleBook);
+                    if (cfg.selectedBookIds.includes(id)) cfg.selectedBookIds = cfg.selectedBookIds.filter(x => x !== id);
+                    else cfg.selectedBookIds.push(id);
+                    drawScope();
+                  };
+                });
+                document.getElementById('sp-done').onclick = () => {
+                  closeSecondaryModal();
+                  drawModal();
+                };
+              }, () => drawModal());
+            }
+          };
+          drawScope();
+        };
+
         const drawModal = () => {
           const matched = getMatchingWords();
           const maxCap = cfg.mode === 'cloze' ? Math.min(8, matched.length) : matched.length;
@@ -2928,53 +3154,21 @@ function doPost(e) {
 
           let body = '';
           if (cfg.setupTab === 'goal') {
+            const hasSel = cfg.selectedBookIds.length > 0;
+            const scopeSummary = hasSel
+              ? `Đã chọn ${cfg.selectedBookIds.length}/${state.books.length} sách • ${matched.length} từ`
+              : 'Chọn tủ và sách ôn tập';
             body = `
               <div class="col">
                 <div>
-                  <div class="row-between wrap" style="margin-bottom: 6px; gap: 6px;">
-                    <div class="field-label" style="margin-bottom: 0;">Phạm vi tủ &amp; sách (${cfg.selectedBookIds.length}/${state.books.length})</div>
-                    <div class="row" style="gap: 4px;">
-                      <button type="button" class="btn-ghost xs" id="ps-select-all" style="min-height: 36px; padding: 4px 10px;">Chọn hết</button>
-                      <button type="button" class="btn-ghost xs" id="ps-clear-all" style="min-height: 36px; padding: 4px 10px; color: var(--danger);">Xóa đã chọn</button>
-                    </div>
-                  </div>
-                  <div class="col" style="gap: 8px; max-height: 220px; overflow-y: auto;">
-                    ${state.shelves.map(shelf => {
-                      const sBooks = state.books.filter(b => b.shelfId === shelf.id);
-                      const selInShelf = sBooks.filter(b => cfg.selectedBookIds.includes(b.id)).length;
-                      const expanded = cfg.expandedShelfIds.includes(shelf.id);
-                      return `
-                        <div class="shelf-scope-card">
-                          <button type="button" class="shelf-scope-head" data-ps-shelf="${shelf.id}">
-                            <span class="row" style="gap: 8px; min-width: 0;">
-                              <span style="width: 18px; height: 18px; display: grid; place-items: center; color: var(--primary); flex-shrink: 0;">
-                                ${expanded ? ICONS.chevDown : ICONS.chevRight}
-                              </span>
-                              <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(shelf.name)}</span>
-                            </span>
-                            <span class="badge ${selInShelf > 0 ? 'primary' : ''}" style="flex-shrink: 0;">${selInShelf}/${sBooks.length}</span>
-                          </button>
-                          ${expanded ? `
-                            <div class="shelf-scope-books">
-                              ${sBooks.length === 0 ? '<div class="xs muted">Tủ chưa có sách</div>' : sBooks.map(b => {
-                                const on = cfg.selectedBookIds.includes(b.id);
-                                const bCnt = state.words.filter(w => w.bookId === b.id).length;
-                                return `
-                                  <button type="button" class="scope-book-row ${on ? 'selected' : ''}" data-ps-book="${b.id}">
-                                    <span style="width: 18px; height: 18px; display: grid; place-items: center; color: ${on ? 'var(--primary)' : 'var(--text-muted)'}; flex-shrink: 0;">
-                                      ${on ? ICONS.checkCircle : ICONS.circle}
-                                    </span>
-                                    <span class="grow" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(b.title)}</span>
-                                    <span class="xs muted" style="flex-shrink: 0;">${bCnt} từ</span>
-                                  </button>
-                                `;
-                              }).join('')}
-                            </div>
-                          ` : ''}
-                        </div>
-                      `;
-                    }).join('')}
-                  </div>
+                  <div class="field-label">Phạm vi tủ &amp; sách</div>
+                  <button type="button" class="scope-trigger-box ${hasSel ? 'has-selection' : ''}" id="ps-open-scope-picker">
+                    <span class="grow" style="min-width: 0;">
+                      <div style="font-weight: 700; font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${scopeSummary}</div>
+                      <div class="xs muted" style="margin-top: 2px;">Chạm để chọn tủ và tích sách trong hộp thoại nổi</div>
+                    </span>
+                    <span class="muted" style="width: 20px; height: 20px; display: grid; place-items: center; flex-shrink: 0;">${ICONS.chevRight}</span>
+                  </button>
                 </div>
 
                 <div>
@@ -3085,26 +3279,7 @@ function doPost(e) {
             </div>
           `, () => {
             document.querySelectorAll('[data-ps-tab]').forEach(b => b.onclick = () => { cfg.setupTab = b.dataset.psTab; drawModal(); });
-            document.getElementById('ps-select-all')?.addEventListener('click', () => {
-              cfg.selectedBookIds = state.books.map(b => b.id);
-              drawModal();
-            });
-            document.getElementById('ps-clear-all')?.addEventListener('click', () => {
-              cfg.selectedBookIds = [];
-              drawModal();
-            });
-            document.querySelectorAll('[data-ps-shelf]').forEach(b => b.onclick = () => {
-              const sid = Number(b.dataset.psShelf);
-              if (cfg.expandedShelfIds.includes(sid)) cfg.expandedShelfIds = cfg.expandedShelfIds.filter(x => x !== sid);
-              else cfg.expandedShelfIds.push(sid);
-              drawModal();
-            });
-            document.querySelectorAll('[data-ps-book]').forEach(b => b.onclick = () => {
-              const id = Number(b.dataset.psBook);
-              if (cfg.selectedBookIds.includes(id)) cfg.selectedBookIds = cfg.selectedBookIds.filter(x => x !== id);
-              else cfg.selectedBookIds.push(id);
-              drawModal();
-            });
+            document.getElementById('ps-open-scope-picker')?.addEventListener('click', openScopePickerModal);
             const sliderEl = document.getElementById('ps-count-slider');
             const numEl = document.getElementById('ps-count-input');
             const sumEl = document.getElementById('ps-count-summary');
@@ -3544,17 +3719,17 @@ function doPost(e) {
         const selDate = dateFromEpochDay(state.calSelectedDay);
         root.innerHTML = `
           <div class="grid-3" style="margin-bottom: 14px;">
-            <div class="card" style="padding: 14px;">
+            <div class="kpi-card">
               <div class="xs muted">Chuỗi ngày học</div>
-              <div style="font-size: 1.4rem; font-weight: 800; color: var(--primary);">${streak} ngày</div>
+              <div class="kpi-val" style="color: var(--primary);">${streak} ngày</div>
             </div>
-            <div class="card" style="padding: 14px;">
+            <div class="kpi-card">
               <div class="xs muted">Đã thuộc</div>
-              <div style="font-size: 1.4rem; font-weight: 800; color: var(--success);">${state.words.filter(w => w.isKnown).length}/${state.words.length}</div>
+              <div class="kpi-val" style="color: var(--success);">${state.words.filter(w => w.isKnown).length}/${state.words.length}</div>
             </div>
-            <div class="card" style="padding: 14px;">
+            <div class="kpi-card">
               <div class="xs muted">Độ chính xác TB</div>
-              <div style="font-size: 1.4rem; font-weight: 800;">${avgAcc}%</div>
+              <div class="kpi-val">${avgAcc}%</div>
             </div>
           </div>
 
@@ -3694,7 +3869,7 @@ function doPost(e) {
             <div class="col">
               <div>
                 <div class="field-label">Chủ đề màu sắc</div>
-                <div class="row wrap" style="gap: 8px;">
+                <div class="option-grid-2">
                   ${THEME_OPTIONS.map(t => `
                     <button type="button" class="chip ${p.themeMode === t.key ? 'active' : ''}" data-am-theme="${t.key}">${t.label}</button>
                   `).join('')}
@@ -3716,7 +3891,7 @@ function doPost(e) {
 
               <div>
                 <div class="field-label">Phông chữ</div>
-                <div class="row wrap" style="gap: 8px;">
+                <div class="option-grid-2">
                   ${FONT_OPTIONS.map(f => `
                     <button type="button" class="chip ${p.fontOption === f.key ? 'active' : ''}" data-am-font="${f.key}">${f.label}</button>
                   `).join('')}
@@ -3765,7 +3940,7 @@ function doPost(e) {
               <label class="field-label" for="ms-as-url">Đường dẫn Web App (Apps Script)</label>
               <input class="input" id="ms-as-url" value="${esc(p.appsScriptUrl)}" autocomplete="off" />
             </div>
-            <div class="row wrap" style="gap: 8px;">
+            <div class="grid-3">
               <button type="button" class="btn btn-outline" id="ms-as-test" ${state.syncing ? 'disabled' : ''}>Kiểm tra</button>
               <button type="button" class="btn btn-primary" id="ms-as-push" ${state.syncing ? 'disabled' : ''}>Đẩy lên</button>
               <button type="button" class="btn btn-tonal" id="ms-as-pull" ${state.syncing ? 'disabled' : ''}>Kéo về</button>
@@ -3983,14 +4158,14 @@ function doPost(e) {
         openModal('Sao lưu & Khôi phục', `
           <div class="col">
             <div class="small muted">Xuất toàn bộ kho từ vựng (${state.words.length} từ) ra tệp JSON hoặc CSV, hoặc nhập tệp có sẵn.</div>
-            <div class="row wrap" style="gap: 8px;">
+            <div class="grid-2">
               <button type="button" class="btn btn-primary" id="bm-exp-json">Xuất JSON</button>
               <button type="button" class="btn btn-tonal" id="bm-exp-csv">Xuất CSV</button>
-              <label class="btn btn-outline" style="cursor: pointer;">
-                Nhập JSON / CSV
-                <input type="file" id="bm-imp-file" accept=".json,.csv,application/json,text/csv" style="display:none;" />
-              </label>
             </div>
+            <label class="btn btn-outline" style="cursor: pointer; width: 100%;">
+              Nhập JSON / CSV
+              <input type="file" id="bm-imp-file" accept=".json,.csv,application/json,text/csv" style="display:none;" />
+            </label>
           </div>
         `, () => {
           document.getElementById('bm-exp-json').onclick = () => {
@@ -4173,6 +4348,33 @@ function doPost(e) {
 
       function closeModal() {
         document.getElementById('modal-root').innerHTML = '';
+        document.getElementById('modal-root-2').innerHTML = '';
+      }
+
+      function openSecondaryModal(title, innerHtml, onMount, onClose) {
+        const root = document.getElementById('modal-root-2');
+        root.innerHTML = `
+          <div class="modal-backdrop" id="modal-bg-2">
+            <div class="modal-card">
+              <div class="row-between" style="margin-bottom: 14px;">
+                <div class="section-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(title)}</div>
+                <button class="icon-btn" id="modal-x-2" aria-label="Đóng">${ICONS.close}</button>
+              </div>
+              ${innerHtml}
+            </div>
+          </div>
+        `;
+        const dismiss = () => {
+          closeSecondaryModal();
+          if (onClose) onClose();
+        };
+        document.getElementById('modal-x-2').onclick = dismiss;
+        document.getElementById('modal-bg-2').onclick = (e) => { if (e.target.id === 'modal-bg-2') dismiss(); };
+        if (onMount) onMount();
+      }
+
+      function closeSecondaryModal() {
+        document.getElementById('modal-root-2').innerHTML = '';
       }
 
       // Master Render

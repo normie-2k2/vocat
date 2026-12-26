@@ -20,12 +20,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -234,10 +237,11 @@ fun VocabularyScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = 68.dp)
                                 .clickable {
                                     onToggleShelfExpanded(shelfItem.shelf.id, !shelfItem.shelf.isExpanded)
                                 }
-                                .padding(horizontal = 16.dp, vertical = 14.dp)
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
                                 .testTag("shelf_header_${shelfItem.shelf.id}"),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -353,7 +357,9 @@ fun VocabularyScreen(
                                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                                 chunked.forEach { pair ->
                                                     Row(
-                                                        modifier = Modifier.fillMaxWidth(),
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .height(IntrinsicSize.Max),
                                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                                     ) {
                                                         pair.forEach { bookStats ->
@@ -361,7 +367,9 @@ fun VocabularyScreen(
                                                                 bookStats = bookStats,
                                                                 isDark = isDark,
                                                                 onClick = { onOpenBook(bookStats.book.id) },
-                                                                modifier = Modifier.weight(1f)
+                                                                modifier = Modifier
+                                                                    .weight(1f)
+                                                                    .fillMaxHeight()
                                                             )
                                                         }
                                                         if (pair.size == 1) {
@@ -411,7 +419,9 @@ fun VocabularyScreen(
                     style = MaterialTheme.typography.titleLarge
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     FilledTonalButton(
@@ -421,6 +431,8 @@ fun VocabularyScreen(
                         },
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
+                            .heightIn(min = 48.dp)
                             .testTag("create_shelf_action")
                     ) {
                         Icon(
@@ -429,7 +441,7 @@ fun VocabularyScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Tạo tủ mới")
+                        Text("Tạo tủ mới", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Button(
                         onClick = {
@@ -439,6 +451,8 @@ fun VocabularyScreen(
                         },
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
+                            .heightIn(min = 48.dp)
                             .testTag("create_book_action")
                     ) {
                         Icon(
@@ -447,7 +461,7 @@ fun VocabularyScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Tạo sách mới")
+                        Text("Tạo sách mới", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
@@ -796,11 +810,13 @@ private fun BookGridCard(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.testTag("book_card_${bookStats.book.id}")
+        modifier = modifier
+            .heightIn(min = 138.dp)
+            .testTag("book_card_${bookStats.book.id}")
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -827,7 +843,8 @@ private fun BookGridCard(
                     text = "${bookStats.totalWords} từ",
                     style = MaterialTheme.typography.labelMedium,
                     color = accent,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
                 )
             }
             Text(
@@ -835,9 +852,11 @@ private fun BookGridCard(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
+                minLines = 2,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+            Spacer(modifier = Modifier.weight(1f))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 LinearProgressIndicator(
                     progress = { bookStats.masteryFraction },
@@ -851,7 +870,9 @@ private fun BookGridCard(
                 Text(
                     text = "${bookStats.knownWords}/${bookStats.totalWords} đã thuộc",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -872,6 +893,7 @@ private fun BookListRow(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 68.dp)
             .testTag("book_row_${bookStats.book.id}")
     ) {
         Row(

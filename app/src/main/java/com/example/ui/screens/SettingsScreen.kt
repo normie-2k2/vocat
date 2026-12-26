@@ -11,11 +11,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,7 +47,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -79,6 +78,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.data.local.TtsAccent
@@ -103,7 +104,7 @@ private enum class SettingsSheetType {
     VERSION
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     preferences: UserPreferences,
@@ -312,33 +313,82 @@ fun SettingsScreen(
                     SettingsSheetType.APPEARANCE -> {
                         SheetHeader(icon = CatIcons.Appearance, title = "Giao diện & Kích thước")
 
-                        // Theme Modes including Black & White Monochrome
+                        // Theme Modes including Black & White Monochrome (uniform 2-column grid)
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = "Chế độ màu",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                AppThemeMode.entries.forEach { mode ->
-                                    FilterChip(
-                                        selected = preferences.themeMode == mode,
-                                        onClick = { onSetThemeMode(mode) },
-                                        label = { Text(mode.displayName) },
-                                        leadingIcon = if (preferences.themeMode == mode) {
-                                            {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Check,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
+                            val themeRows = remember { AppThemeMode.entries.chunked(2) }
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                themeRows.forEach { rowModes ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(IntrinsicSize.Max),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        rowModes.forEach { mode ->
+                                            val selected = preferences.themeMode == mode
+                                            Surface(
+                                                onClick = { onSetThemeMode(mode) },
+                                                shape = MaterialTheme.shapes.small,
+                                                color = if (selected) {
+                                                    MaterialTheme.colorScheme.primaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.surfaceContainerLow
+                                                },
+                                                border = BorderStroke(
+                                                    width = if (selected) 1.5.dp else 1.dp,
+                                                    color = if (selected) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.outlineVariant
+                                                    }
+                                                ),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight()
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("theme_option_${mode.key}")
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxSize()
+                                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                                    horizontalArrangement = Arrangement.Center,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    if (selected) {
+                                                        Icon(
+                                                            imageVector = Icons.Rounded.Check,
+                                                            contentDescription = null,
+                                                            tint = MaterialTheme.colorScheme.primary,
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
+                                                        Spacer(modifier = Modifier.width(6.dp))
+                                                    }
+                                                    Text(
+                                                        text = mode.displayName,
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                                        color = if (selected) {
+                                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                        },
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        textAlign = TextAlign.Center
+                                                    )
+                                                }
                                             }
-                                        } else null,
-                                        modifier = Modifier.testTag("theme_option_${mode.key}")
-                                    )
+                                        }
+                                        if (rowModes.size == 1) {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -419,6 +469,7 @@ fun SettingsScreen(
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .heightIn(min = 52.dp)
                                         .clip(MaterialTheme.shapes.small)
                                         .clickable { onSetFontOption(option) }
                                         .testTag("font_option_${option.key}")
@@ -484,7 +535,9 @@ fun SettingsScreen(
                             )
 
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Max),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Button(
@@ -492,6 +545,8 @@ fun SettingsScreen(
                                     enabled = !isSyncing,
                                     modifier = Modifier
                                         .weight(1f)
+                                        .fillMaxHeight()
+                                        .heightIn(min = 48.dp)
                                         .testTag("push_apps_script_button")
                                 ) {
                                     if (isSyncing) {
@@ -504,23 +559,27 @@ fun SettingsScreen(
                                         Icon(Icons.Rounded.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                                     }
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Đẩy lên")
+                                    Text("Đẩy lên", maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 OutlinedButton(
                                     onClick = { onPullAppsScript(appsScriptUrlInput) },
                                     enabled = !isSyncing,
                                     modifier = Modifier
                                         .weight(1f)
+                                        .fillMaxHeight()
+                                        .heightIn(min = 48.dp)
                                         .testTag("pull_apps_script_button")
                                 ) {
                                     Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Kéo về")
+                                    Text("Kéo về", maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
 
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Max),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 FilledTonalButton(
@@ -528,21 +587,25 @@ fun SettingsScreen(
                                     enabled = !isSyncing,
                                     modifier = Modifier
                                         .weight(1f)
+                                        .fillMaxHeight()
+                                        .heightIn(min = 48.dp)
                                         .testTag("test_apps_script_button")
                                 ) {
                                     Icon(Icons.Rounded.Verified, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Kiểm tra")
+                                    Text("Kiểm tra", maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 OutlinedButton(
                                     onClick = { showAppsScriptCodeDialog = true },
                                     modifier = Modifier
                                         .weight(1f)
+                                        .fillMaxHeight()
+                                        .heightIn(min = 48.dp)
                                         .testTag("view_apps_script_code_button")
                                 ) {
                                     Icon(Icons.Rounded.Code, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Mã mẫu")
+                                    Text("Mã mẫu", maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         } else {
@@ -561,6 +624,7 @@ fun SettingsScreen(
                                 enabled = !isSyncing,
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                                     .testTag("import_public_sheet_button")
                             ) {
                                 if (isSyncing) {
@@ -581,16 +645,56 @@ fun SettingsScreen(
                     SettingsSheetType.VOICE -> {
                         SheetHeader(icon = CatIcons.Voice, title = "Giọng đọc phát âm")
 
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Max),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             TtsAccent.entries.forEach { accent ->
-                                FilterChip(
-                                    selected = preferences.ttsAccent == accent,
+                                val selected = preferences.ttsAccent == accent
+                                Surface(
                                     onClick = { onSetTtsAccent(accent) },
-                                    label = { Text(accent.displayName) }
-                                )
+                                    shape = MaterialTheme.shapes.small,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerLow
+                                    },
+                                    border = BorderStroke(
+                                        width = if (selected) 1.5.dp else 1.dp,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.outlineVariant
+                                        }
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .heightIn(min = 48.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = accent.displayName,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
                             }
                         }
 
@@ -652,6 +756,7 @@ fun SettingsScreen(
                             onClick = { onSpeakSample("Welcome to VocaBook. Keep learning every day.") },
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = 48.dp)
                                 .testTag("test_tts_button")
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null)
@@ -664,28 +769,34 @@ fun SettingsScreen(
                         SheetHeader(icon = CatIcons.Backup, title = "Sao lưu & Khôi phục")
 
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Max),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             FilledTonalButton(
                                 onClick = { exportJsonLauncher.launch("vocabook_backup.json") },
                                 modifier = Modifier
                                     .weight(1f)
+                                    .fillMaxHeight()
+                                    .heightIn(min = 48.dp)
                                     .testTag("export_json_button")
                             ) {
                                 Icon(Icons.Rounded.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Xuất JSON")
+                                Text("Xuất JSON", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             FilledTonalButton(
                                 onClick = { exportCsvLauncher.launch("vocabook_words.csv") },
                                 modifier = Modifier
                                     .weight(1f)
+                                    .fillMaxHeight()
+                                    .heightIn(min = 48.dp)
                                     .testTag("export_csv_button")
                             ) {
                                 Icon(Icons.Rounded.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Xuất CSV")
+                                Text("Xuất CSV", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
 
@@ -697,6 +808,7 @@ fun SettingsScreen(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = 48.dp)
                                 .testTag("import_file_button")
                         ) {
                             Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -814,7 +926,7 @@ private fun CompactSettingsRow(
         shadowElevation = if (isDark) 0.dp else 1.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .heightIn(min = 72.dp)
             .testTag(testTag)
     ) {
         Row(
@@ -843,12 +955,16 @@ private fun CompactSettingsRow(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = summary,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             if (trailingBadge != null) {

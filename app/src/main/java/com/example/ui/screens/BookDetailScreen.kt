@@ -7,13 +7,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,13 +38,15 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -183,7 +188,9 @@ fun BookDetailScreen(
             // Quick Actions: Add word & Practice this book
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     FilledTonalButton(
@@ -191,11 +198,13 @@ fun BookDetailScreen(
                         shape = MaterialTheme.shapes.small,
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
+                            .heightIn(min = 48.dp)
                             .testTag("book_detail_add_word")
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Thêm từ")
+                        Text("Thêm từ", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Button(
                         onClick = { onPracticeThisBook(bookStats.book.id) },
@@ -203,19 +212,21 @@ fun BookDetailScreen(
                         shape = MaterialTheme.shapes.small,
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
+                            .heightIn(min = 48.dp)
                             .testTag("book_detail_practice")
                     ) {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Ôn sách này")
+                        Text("Ôn sách này", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
 
-            // Search + Filter chips + Swipe hint
+            // Search + Equal-Width Filter Bar
             if (words.isNotEmpty()) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
@@ -225,13 +236,23 @@ fun BookDetailScreen(
                             shape = MaterialTheme.shapes.small,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            WordFilterMode.entries.forEach { mode ->
-                                FilterChip(
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                            WordFilterMode.entries.forEachIndexed { idx, mode ->
+                                SegmentedButton(
                                     selected = filterMode == mode,
                                     onClick = { filterMode = mode },
-                                    label = { Text(mode.label) }
-                                )
+                                    shape = SegmentedButtonDefaults.itemShape(
+                                        index = idx,
+                                        count = WordFilterMode.entries.size
+                                    ),
+                                    modifier = Modifier.testTag("book_filter_${mode.name.lowercase()}")
+                                ) {
+                                    Text(
+                                        text = mode.label,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -557,6 +578,7 @@ private fun WordItemCard(
         shadowElevation = if (isDark) 0.dp else 1.5.dp,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 112.dp)
             .testTag("word_card_${word.id}")
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
