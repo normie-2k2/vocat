@@ -1,0 +1,519 @@
+package com.example.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.local.ActivityLogEntity
+import com.example.data.local.BookEntity
+import com.example.data.local.ShelfLayoutMode
+import com.example.data.local.ShelfWithBooks
+import com.example.data.local.TtsAccent
+import com.example.data.local.VocaBookDatabase
+import com.example.data.local.WordEntity
+import com.example.data.preferences.UserPreferences
+import com.example.data.preferences.UserPreferencesRepository
+import com.example.data.repository.VocaBookRepository
+import com.example.data.service.AiVocabularyRepository
+import com.example.data.service.ClozePassageResult
+import com.example.data.service.DictionaryImportProgress
+import com.example.data.service.LocalSampleAiVocabularyRepository
+import com.example.data.service.LocalWebServer
+import com.example.data.service.StarterDictionaryManager
+import com.example.data.service.TtsManager
+import com.example.data.service.WebServerStatus
+import com.example.data.service.WordSuggestionResult
+import com.example.ui.theme.AppFontOption
+import com.example.ui.theme.AppFontScale
+import com.example.ui.theme.AppThemeMode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+sealed interface WordSuggestionUiState {
+    data object Idle : WordSuggestionUiState
+    data object Loading : WordSuggestionUiState
+    data class Ready(val result: WordSuggestionResult) : WordSuggestionUiState
+    data class Error(val message: String) : WordSuggestionUiState
+}
+
+sealed interface ClozeUiState {
+    data object Idle : ClozeUiState
+    data object Loading : ClozeUiState
+    data class Ready(val passage: ClozePassageResult) : ClozeUiState
+    data class Error(val message: String) : ClozeUiState
+}
+
+class VocaBookViewModel(application: Application) : AndroidViewModel(application) {
+    private val database = VocaBookDatabase.getInstance(application)
+    val repository = VocaBookRepository(database.vocaBookDao())
+    val preferencesRepository = UserPreferencesRepository(application)
+    private val starterDictionaryManager = StarterDictionaryManager(application)
+    val aiRepository: AiVocabularyRepository = LocalSampleAiVocabularyRepository(
+        starterDictionaryManager = starterDictionaryManager
+    )
+    private val ttsManager = TtsManager(application)
+    private val localWebServer = LocalWebServer(
+        context = application,
+        repository = repository,
+        preferencesRepository = preferencesRepository,
+        aiRepository = aiRepository,
+        starterDictionaryManager = starterDictionaryManager
+    )
+
+    val webServerStatus: StateFlow<WebServerStatus> = localWebServer.status
+
+    private val _dictionaryImportProgress = MutableStateFlow(DictionaryImportProgress())
+    val dictionaryImportProgress: StateFlow<DictionaryImportProgress> = _dictionaryImportProgress.asStateFlow()
+
+    val shelvesWithBooks: StateFlow<List<ShelfWithBooks>> = repository.shelvesWithBooksFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val allWords: StateFlow<List<WordEntity>> = repository.allWordsFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val activityLogs: StateFlow<List<ActivityLogEntity>> = repository.activityLogsFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val preferences: StateFlow<UserPreferences> = preferencesRepository.preferencesFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UserPreferences())
+
+    private val _selectedAddBookId = MutableStateFlow(-1L)
+    val selectedAddBookId: StateFlow<Long> = _selectedAddBookId.asStateFlow()
+
+    private val _suggestionState = MutableStateFlow<WordSuggestionUiState>(WordSuggestionUiState.Idle)
+    val suggestionState: StateFlow<WordSuggestionUiState> = _suggestionState.asStateFlow()
+
+    private val _clozeState = MutableStateFlow<ClozeUiState>(ClozeUiState.Idle)
+    val clozeState: StateFlow<ClozeUiState> = _clozeState.asStateFlow()
+
+    private val _snackbarMessage = MutableStateFlow<String?>(null)
+    val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
+
+    private val _isSyncing = MutableStateFlow(false)
+    val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
+
+    private var suggestionJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            val prefs = preferencesRepository.preferencesFlow.first()
+            if (!prefs.starter5000Seeded) {
+                runStarter5000Import(autoSeed = true)
+            }
+            val defaultBookId = repository.ensureDefaultStructureExists()
+            val savedId = prefs.lastSelectedBookId
+            val allBooks = repository.allBooksFlow.first()
+            val resolvedId = if (allBooks.any { it.id == savedId }) savedId else defaultBookId
+            _selectedAddBookId.value = resolvedId
+        }
+    }
+
+    fun clearSnackbar() {
+        _snackbarMessage.value = null
+    }
+
+    fun showMessage(msg: String) {
+        _snackbarMessage.value = msg
+    }
+
+    fun selectAddBook(bookId: Long) {
+        _selectedAddBookId.value = bookId
+        viewModelScope.launch {
+            preferencesRepository.setLastSelectedBookId(bookId)
+        }
+    }
+
+    fun speak(
+        text: String,
+        accent: TtsAccent = preferences.value.ttsAccent,
+        speechRate: Float = preferences.value.ttsSpeechRate,
+        pitch: Float = preferences.value.ttsPitch
+    ) {
+        ttsManager.speak(text = text, accent = accent, speechRate = speechRate, pitch = pitch)
+    }
+
+    fun stopSpeaking() {
+        ttsManager.stop()
+    }
+
+    fun requestWordSuggestion(english: String, debounced: Boolean = false) {
+        suggestionJob?.cancel()
+        val trimmed = english.trim()
+        if (trimmed.length < 2) {
+            _suggestionState.value = WordSuggestionUiState.Idle
+            return
+        }
+        suggestionJob = viewModelScope.launch {
+            if (debounced) delay(450)
+            _suggestionState.value = WordSuggestionUiState.Loading
+            try {
+                val res = aiRepository.suggestWordDetails(trimmed)
+                _suggestionState.value = WordSuggestionUiState.Ready(res)
+            } catch (e: Exception) {
+                _suggestionState.value = WordSuggestionUiState.Error(
+                    e.localizedMessage ?: "Không thể gợi ý nghĩa lúc này."
+                )
+            }
+        }
+    }
+
+    fun clearSuggestion() {
+        suggestionJob?.cancel()
+        _suggestionState.value = WordSuggestionUiState.Idle
+    }
+
+    fun generateClozePassage(words: List<WordEntity>) {
+        viewModelScope.launch {
+            _clozeState.value = ClozeUiState.Loading
+            try {
+                val result = aiRepository.generateClozePassage(words)
+                _clozeState.value = ClozeUiState.Ready(result)
+            } catch (e: Exception) {
+                _clozeState.value = ClozeUiState.Error(
+                    e.localizedMessage ?: "Không thể tạo đoạn văn luyện tập."
+                )
+            }
+        }
+    }
+
+    fun resetClozeState() {
+        _clozeState.value = ClozeUiState.Idle
+    }
+
+    // Shelf & Book CRUD
+    fun createShelf(name: String) {
+        viewModelScope.launch {
+            try {
+                repository.createShelf(name)
+                showMessage("Đã tạo tủ sách \"$name\"")
+            } catch (e: Exception) {
+                showMessage(e.localizedMessage ?: "Không thể tạo tủ sách")
+            }
+        }
+    }
+
+    fun renameShelf(shelfId: Long, newName: String) {
+        viewModelScope.launch {
+            repository.renameShelf(shelfId, newName)
+            showMessage("Đã đổi tên tủ sách")
+        }
+    }
+
+    fun toggleShelfExpanded(shelfId: Long, expanded: Boolean) {
+        viewModelScope.launch {
+            repository.toggleShelfExpanded(shelfId, expanded)
+        }
+    }
+
+    fun deleteShelf(shelfId: Long) {
+        viewModelScope.launch {
+            repository.deleteShelf(shelfId)
+            ensureValidSelectedBook()
+            showMessage("Đã xóa tủ sách")
+        }
+    }
+
+    fun createBook(shelfId: Long, title: String, description: String, accentColorKey: String) {
+        viewModelScope.launch {
+            try {
+                val id = repository.createBook(shelfId, title, description, accentColorKey)
+                selectAddBook(id)
+                showMessage("Đã thêm sách \"$title\"")
+            } catch (e: Exception) {
+                showMessage(e.localizedMessage ?: "Không thể tạo sách")
+            }
+        }
+    }
+
+    fun updateBook(book: BookEntity) {
+        viewModelScope.launch {
+            repository.updateBook(book)
+            showMessage("Đã cập nhật sách \"${book.title}\"")
+        }
+    }
+
+    fun moveBookToShelf(bookId: Long, targetShelfId: Long) {
+        viewModelScope.launch {
+            repository.moveBookToShelf(bookId, targetShelfId)
+            showMessage("Đã di chuyển sách sang tủ mới")
+        }
+    }
+
+    fun deleteBook(bookId: Long) {
+        viewModelScope.launch {
+            repository.deleteBook(bookId)
+            ensureValidSelectedBook()
+            showMessage("Đã xóa sách")
+        }
+    }
+
+    private suspend fun ensureValidSelectedBook() {
+        val books = repository.allBooksFlow.first()
+        if (books.none { it.id == _selectedAddBookId.value } && books.isNotEmpty()) {
+            selectAddBook(books.first().id)
+        }
+    }
+
+    // Word CRUD
+    fun addWord(
+        bookId: Long,
+        english: String,
+        vietnamese: String,
+        ipa: String,
+        partOfSpeech: String,
+        example: String
+    ) {
+        viewModelScope.launch {
+            val targetBook = shelvesWithBooks.value
+                .flatMap { it.books }
+                .find { it.book.id == bookId }
+            val resolvedBookId = targetBook?.book?.id ?: repository.ensureDefaultStructureExists()
+            val bookTitle = targetBook?.book?.title ?: "Từ vựng chung"
+            repository.addWord(
+                bookId = resolvedBookId,
+                english = english,
+                vietnamese = vietnamese,
+                ipa = ipa,
+                partOfSpeech = partOfSpeech,
+                example = example,
+                bookTitle = bookTitle
+            )
+            showMessage("Đã thêm \"${english.trim()}\" vào $bookTitle")
+        }
+    }
+
+    fun updateWord(word: WordEntity) {
+        viewModelScope.launch {
+            repository.updateWord(word)
+            showMessage("Đã lưu chỉnh sửa \"${word.english}\"")
+        }
+    }
+
+    fun toggleWordKnown(word: WordEntity, isKnown: Boolean) {
+        viewModelScope.launch {
+            repository.toggleWordKnown(word, isKnown)
+        }
+    }
+
+    fun moveWordToBook(wordId: Long, targetBookId: Long) {
+        viewModelScope.launch {
+            repository.moveWordToBook(wordId, targetBookId)
+            showMessage("Đã chuyển từ sang sách mới")
+        }
+    }
+
+    fun deleteWord(word: WordEntity) {
+        viewModelScope.launch {
+            repository.deleteWord(word)
+            showMessage("Đã xóa \"${word.english}\"")
+        }
+    }
+
+    fun recordPracticeWordResult(wordId: Long, isCorrect: Boolean, autoMarkKnown: Boolean) {
+        viewModelScope.launch {
+            repository.recordWordPracticeResult(wordId, isCorrect, autoMarkKnown)
+        }
+    }
+
+    fun logPracticeSession(exerciseTitle: String, correctCount: Int, totalCount: Int) {
+        viewModelScope.launch {
+            repository.logPracticeSession(exerciseTitle, correctCount, totalCount)
+        }
+    }
+
+    // Preferences
+    fun setThemeMode(mode: AppThemeMode) {
+        viewModelScope.launch { preferencesRepository.setThemeMode(mode) }
+    }
+
+    fun setFontOption(option: AppFontOption) {
+        viewModelScope.launch { preferencesRepository.setFontOption(option) }
+    }
+
+    fun setFontScale(scale: AppFontScale) {
+        viewModelScope.launch { preferencesRepository.setFontScale(scale) }
+    }
+
+    fun setShelfLayoutMode(mode: ShelfLayoutMode) {
+        viewModelScope.launch { preferencesRepository.setShelfLayoutMode(mode) }
+    }
+
+    fun setTtsAccent(accent: TtsAccent) {
+        viewModelScope.launch { preferencesRepository.setTtsAccent(accent) }
+    }
+
+    fun setTtsSpeechRate(rate: Float) {
+        viewModelScope.launch { preferencesRepository.setTtsSpeechRate(rate) }
+    }
+
+    fun setTtsPitch(pitch: Float) {
+        viewModelScope.launch { preferencesRepository.setTtsPitch(pitch) }
+    }
+
+    fun setTtsAutoPlay(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setTtsAutoPlay(enabled) }
+    }
+
+    fun savePublicSheetUrl(url: String) {
+        viewModelScope.launch { preferencesRepository.setPublicSheetUrl(url) }
+    }
+
+    fun saveAppsScriptUrl(url: String) {
+        viewModelScope.launch { preferencesRepository.setAppsScriptUrl(url) }
+    }
+
+    // Google Sheets & Local Backup Sync
+    fun importFromPublicGoogleSheet(url: String) {
+        if (url.isBlank()) {
+            showMessage("Vui lòng dán liên kết Google Sheet công khai")
+            return
+        }
+        viewModelScope.launch {
+            _isSyncing.value = true
+            try {
+                preferencesRepository.setPublicSheetUrl(url)
+                val count = repository.importFromPublicGoogleSheet(url)
+                showMessage(
+                    if (count > 0) "Đã nhập $count từ từ Google Sheet"
+                    else "Không tìm thấy dòng từ vựng hợp lệ trong Sheet"
+                )
+            } catch (e: Exception) {
+                showMessage(e.localizedMessage ?: "Lỗi khi tải Google Sheet")
+            } finally {
+                _isSyncing.value = false
+            }
+        }
+    }
+
+    fun pushToAppsScript(url: String) {
+        if (url.isBlank()) {
+            showMessage("Vui lòng nhập đường dẫn Apps Script Web App")
+            return
+        }
+        viewModelScope.launch {
+            _isSyncing.value = true
+            try {
+                preferencesRepository.setAppsScriptUrl(url)
+                val reply = repository.pushToAppsScript(url)
+                showMessage(reply.take(120))
+            } catch (e: Exception) {
+                showMessage(e.localizedMessage ?: "Lỗi đẩy dữ liệu lên Apps Script")
+            } finally {
+                _isSyncing.value = false
+            }
+        }
+    }
+
+    fun pullFromAppsScript(url: String) {
+        if (url.isBlank()) {
+            showMessage("Vui lòng nhập đường dẫn Apps Script Web App")
+            return
+        }
+        viewModelScope.launch {
+            _isSyncing.value = true
+            try {
+                preferencesRepository.setAppsScriptUrl(url)
+                val count = repository.pullFromAppsScript(url)
+                showMessage("Đã đồng bộ về $count từ từ Google Sheet")
+            } catch (e: Exception) {
+                showMessage(e.localizedMessage ?: "Lỗi kéo dữ liệu từ Apps Script")
+            } finally {
+                _isSyncing.value = false
+            }
+        }
+    }
+
+    suspend fun generateJsonBackup(): String = repository.exportJson()
+
+    suspend fun generateCsvBackup(): String = repository.exportCsv()
+
+    fun importBackupContent(content: String, isJson: Boolean) {
+        viewModelScope.launch {
+            _isSyncing.value = true
+            try {
+                val count = if (isJson) {
+                    repository.importJsonBackup(content)
+                } else {
+                    repository.importCsvText(content)
+                }
+                showMessage("Đã nhập thành công $count từ vựng")
+            } catch (e: Exception) {
+                showMessage("Tệp nhập không hợp lệ: ${e.localizedMessage ?: "Lỗi định dạng"}")
+            } finally {
+                _isSyncing.value = false
+            }
+        }
+    }
+
+    fun toggleWebServer(enabled: Boolean) {
+        if (enabled) {
+            localWebServer.start()
+            showMessage("Đang khởi động máy chủ Web nội bộ...")
+        } else {
+            localWebServer.stop()
+            showMessage("Đã tắt máy chủ Web nội bộ")
+        }
+    }
+
+    fun importStarter5000Words(autoSeed: Boolean = false) {
+        viewModelScope.launch {
+            runStarter5000Import(autoSeed = autoSeed)
+        }
+    }
+
+    private suspend fun runStarter5000Import(autoSeed: Boolean) {
+        if (_dictionaryImportProgress.value.isImporting) return
+        withContext(Dispatchers.IO) {
+            _dictionaryImportProgress.value = DictionaryImportProgress(
+                isImporting = true,
+                processedWords = 0,
+                totalWords = StarterDictionaryManager.BUNDLE_WORD_COUNT,
+                currentShelfName = "Đang chuẩn bị 5.000 từ thông dụng..."
+            )
+            try {
+                val entries = starterDictionaryManager.loadAllEntries()
+                if (entries.isEmpty()) {
+                    throw IllegalStateException("Không tìm thấy dữ liệu từ điển trong ứng dụng")
+                }
+                val (addedWords, addedBooks) = repository.importStarterDictionaryBundle(entries) { processed, total, shelf ->
+                    _dictionaryImportProgress.value = DictionaryImportProgress(
+                        isImporting = true,
+                        processedWords = processed,
+                        totalWords = total,
+                        currentShelfName = shelf
+                    )
+                }
+                preferencesRepository.setStarter5000Seeded(true)
+                val allBooks = repository.allBooksFlow.first()
+                if (allBooks.isNotEmpty() && (_selectedAddBookId.value <= 0L || allBooks.none { it.id == _selectedAddBookId.value })) {
+                    selectAddBook(allBooks.first().id)
+                }
+                if (addedWords > 0) {
+                    showMessage("Đã nạp sẵn $addedWords từ thông dụng ($addedBooks sách, 10 tủ chủ đề)")
+                } else if (!autoSeed) {
+                    showMessage("Bộ 5.000 từ thông dụng đã có sẵn trong tủ sách của bạn")
+                }
+            } catch (e: Exception) {
+                showMessage("Lỗi nạp bộ 5.000 từ: ${e.localizedMessage ?: "Không thể đọc dữ liệu"}")
+            } finally {
+                _dictionaryImportProgress.value = DictionaryImportProgress(isImporting = false)
+            }
+        }
+    }
+
+    fun generateStandaloneWebAppHtml(): String = localWebServer.loadStandaloneWebHtml()
+
+    override fun onCleared() {
+        super.onCleared()
+        localWebServer.stop()
+        ttsManager.shutdown()
+    }
+}

@@ -1,0 +1,3507 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1D4ED8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="VocaBook" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <title>VocaBook — Học từ vựng tiếng Anh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Lora:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F0F4FA;
+      --surface: #FFFFFF;
+      --surface-2: #F6F9FE;
+      --surface-3: #E5ECF6;
+      --primary: #1D4ED8;
+      --primary-hover: #1E40AF;
+      --on-primary: #FFFFFF;
+      --primary-container: #DBEAFE;
+      --on-primary-container: #172554;
+      --secondary: #0369A1;
+      --tertiary: #0F766E;
+      --text: #090F1D;
+      --text-muted: #475569;
+      --border: #CBD5E1;
+      --border-strong: #94A3B8;
+      --hero-start: #1D4ED8;
+      --hero-end: #0284C7;
+      --success: #059669;
+      --success-bg: #D1FAE5;
+      --warning: #D97706;
+      --warning-bg: #FEF3C7;
+      --danger: #DC2626;
+      --danger-bg: #FEE2E2;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 20px;
+      --font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      --font-scale: 1;
+      --sidebar-w: 248px;
+      --nav-h: 68px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #060B16;
+      --surface: #10192D;
+      --surface-2: #15213A;
+      --surface-3: #1C2A46;
+      --primary: #60A5FA;
+      --primary-hover: #93C5FD;
+      --on-primary: #061A3D;
+      --primary-container: #1A3A70;
+      --on-primary-container: #EFF6FF;
+      --secondary: #38BDF8;
+      --tertiary: #2DD4BF;
+      --text: #F8FAFC;
+      --text-muted: #CBD5E1;
+      --border: #263859;
+      --border-strong: #475C82;
+      --hero-start: #1E3A8A;
+      --hero-end: #0C4A6E;
+      --success: #34D399;
+      --success-bg: rgba(5, 150, 105, 0.22);
+      --warning: #FBBF24;
+      --warning-bg: rgba(217, 119, 6, 0.22);
+      --danger: #F87171;
+      --danger-bg: rgba(220, 38, 38, 0.22);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: calc(16px * var(--font-scale)); }
+    body {
+      font-family: var(--font-family);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @media (max-width: 820px) {
+      input, textarea, select { font-size: 16px; }
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: background 0.16s ease, transform 0.12s ease, border-color 0.16s ease, opacity 0.16s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    /* Layout Shell */
+    .app-shell {
+      display: flex;
+      min-height: 100dvh;
+    }
+
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 10px 16px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--hero-start), var(--hero-end));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 0.72rem; color: var(--text-muted); }
+
+    .conn-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .conn-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--success);
+      flex-shrink: 0;
+    }
+    .conn-dot.local { background: var(--primary); }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.94rem;
+      text-align: left;
+    }
+    .nav-item:hover { background: var(--surface-2); color: var(--text); }
+    .nav-item.active {
+      background: var(--primary-container);
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .nav-item svg { width: 22px; height: 22px; flex-shrink: 0; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .main-area {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mobile-topbar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+
+    .content-wrap {
+      width: 100%;
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 20px 18px 36px;
+      flex: 1;
+    }
+
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      inset: auto 0 0 0;
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      z-index: 35;
+      grid-template-columns: repeat(5, 1fr);
+    }
+    .bottom-nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 48px;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .bottom-nav-btn.active { color: var(--primary); font-weight: 700; }
+    .bottom-nav-btn .pill {
+      padding: 4px 14px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+    }
+    .bottom-nav-btn.active .pill { background: var(--primary-container); }
+    .bottom-nav-btn svg { width: 22px; height: 22px; }
+
+    @media (max-width: 820px) {
+      .sidebar { display: none; }
+      .main-area { margin-left: 0; padding-bottom: calc(var(--nav-h) + 12px); }
+      .mobile-topbar { display: flex; }
+      .bottom-nav { display: grid; }
+      .content-wrap { padding: 14px 14px 28px; }
+    }
+
+    /* Typography & Common UI */
+    .page-title { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 14px; }
+    .section-title { font-size: 1.08rem; font-weight: 700; }
+    .muted { color: var(--text-muted); }
+    .small { font-size: 0.84rem; }
+    .xs { font-size: 0.76rem; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card + .card { margin-top: 14px; }
+
+    .hero-banner {
+      background: linear-gradient(135deg, var(--hero-start), var(--hero-end));
+      color: #FFFFFF;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-md);
+    }
+    .hero-banner .muted { color: rgba(255, 255, 255, 0.86); }
+
+    .row { display: flex; align-items: center; gap: 10px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .col { display: flex; flex-direction: column; gap: 12px; }
+    .wrap { flex-wrap: wrap; }
+    .grow { flex: 1; min-width: 0; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 560px) {
+      .grid-2.collapse-sm { grid-template-columns: 1fr; }
+    }
+
+    /* Inputs & Buttons */
+    .field-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .input, .textarea, .select {
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .textarea { min-height: 76px; resize: vertical; }
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      white-space: nowrap;
+    }
+    .btn-primary { background: var(--primary); color: var(--on-primary); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-tonal { background: var(--primary-container); color: var(--on-primary-container); }
+    .btn-outline { border: 1.5px solid var(--border); background: var(--surface); color: var(--text); }
+    .btn-outline:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
+    .btn-ghost { color: var(--primary); padding: 8px 12px; min-height: 44px; }
+    .btn-ghost:hover { background: var(--primary-container); }
+
+    .icon-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: inline-grid;
+      place-items: center;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .icon-btn:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
+    .icon-btn.tonal { background: var(--primary-container); color: var(--primary); }
+    .icon-btn.danger:hover { background: var(--danger-bg); color: var(--danger); }
+    .icon-btn svg { width: 21px; height: 21px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--surface-3);
+      color: var(--text-muted);
+    }
+    .badge.primary { background: var(--primary-container); color: var(--primary); }
+    .badge.success { background: var(--success-bg); color: var(--success); }
+    .badge.warning { background: var(--warning-bg); color: var(--warning); }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .chip.active {
+      border-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* Segmented Control */
+    .segmented {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      background: var(--surface-3);
+      padding: 4px;
+      border-radius: 14px;
+      gap: 4px;
+    }
+    .segmented button {
+      min-height: 42px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--primary);
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Meaning Option Rows (Editable underneath Vietnamese input) */
+    .meaning-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+      padding: 4px 4px 4px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .meaning-option.selected {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+      font-weight: 600;
+    }
+    .meaning-option-edit {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 4px 4px 8px;
+      border-radius: 12px;
+      border: 1.5px solid var(--primary);
+      background: var(--surface);
+    }
+
+    /* Bookshelf & Book Cards */
+    .book-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .book-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .book-accent-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 5px;
+    }
+    .progress-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+
+    /* Word Item Card */
+    .word-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Flashcard 3D */
+    .flashcard-stage {
+      perspective: 1100px;
+      width: 100%;
+      min-height: 280px;
+      cursor: pointer;
+    }
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      min-height: 280px;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flashcard-inner.flipped { transform: rotateY(180deg); }
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      box-shadow: var(--shadow-md);
+    }
+    .flashcard-back {
+      transform: rotateY(180deg);
+      background: var(--surface-2);
+      border-color: var(--primary);
+    }
+
+    /* Calendar Grid */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+    .cal-weekday {
+      text-align: center;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 4px 0;
+    }
+    .cal-day {
+      aspect-ratio: 1;
+      min-height: 44px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1.5px solid transparent;
+    }
+    .cal-day:hover:not(:disabled) { background: var(--surface-3); }
+    .cal-day.today { border-color: var(--primary); color: var(--primary); }
+    .cal-day.selected { background: var(--primary); color: var(--on-primary); }
+    .cal-dots { display: flex; gap: 3px; height: 6px; }
+    .cal-dot { width: 5px; height: 5px; border-radius: 50%; }
+    .cal-dot.vocab { background: var(--primary); }
+    .cal-dot.ex { background: var(--success); }
+    .cal-day.selected .cal-dot { background: #fff; }
+
+    /* Bar Chart */
+    .bar-chart {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      align-items: end;
+      height: 132px;
+      padding-top: 12px;
+    }
+    .bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+    .bar-fill {
+      width: 100%;
+      max-width: 34px;
+      border-radius: 8px 8px 4px 4px;
+      background: linear-gradient(180deg, var(--hero-start), var(--hero-end));
+      min-height: 6px;
+      transition: height 0.3s ease;
+    }
+
+    /* Modal & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 11, 22, 0.58);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .cloze-blank {
+      display: inline-block;
+      min-width: 92px;
+      padding: 3px 10px;
+      margin: 2px 4px;
+      border-radius: 8px;
+      border: 1.5px dashed var(--primary);
+      background: var(--surface-2);
+      font-weight: 700;
+      text-align: center;
+    }
+    .cloze-blank.ok { border-style: solid; border-color: var(--success); background: var(--success-bg); color: var(--success); }
+    .cloze-blank.bad { border-style: solid; border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+
+    .quiz-opt {
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      text-align: left;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--primary); background: var(--surface-2); }
+    .quiz-opt.correct { border-color: var(--success); background: var(--success-bg); color: var(--success); }
+    .quiz-opt.wrong { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .color-swatch {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 3px solid transparent;
+      display: grid; place-items: center;
+    }
+    .color-swatch.active { border-color: var(--text); transform: scale(1.08); }
+
+    pre.code-box {
+      background: var(--surface-3);
+      padding: 12px;
+      border-radius: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      max-height: 260px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">V</div>
+        <div>
+          <div class="brand-title">VocaBook</div>
+          <div class="brand-sub">Web &amp; Mobile • <span id="sb-version">p1.0.8</span></div>
+        </div>
+      </div>
+      <div class="conn-pill" id="sb-conn">
+        <span class="conn-dot" id="sb-conn-dot"></span>
+        <span id="sb-conn-text">Đang kết nối...</span>
+      </div>
+      <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
+      <div class="sidebar-footer">
+        <span id="sb-word-count">0 từ vựng</span>
+        <button class="icon-btn" id="sb-theme-btn" title="Đổi chủ đề Sáng/Tối" aria-label="Đổi chủ đề"></button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <header class="mobile-topbar">
+        <div class="row">
+          <div class="brand-icon" style="width: 34px; height: 34px; font-size: 0.95rem;">V</div>
+          <div>
+            <div style="font-weight: 800; font-size: 1rem;">VocaBook</div>
+            <div class="xs muted" id="mb-conn-text">p1.0.8</div>
+          </div>
+        </div>
+        <div class="row" style="gap: 4px;">
+          <button class="icon-btn" id="mb-sync-btn" title="Làm mới dữ liệu" aria-label="Làm mới"></button>
+          <button class="icon-btn" id="mb-theme-btn" title="Đổi chủ đề" aria-label="Đổi chủ đề"></button>
+        </div>
+      </header>
+
+      <main class="content-wrap" id="app-root"></main>
+    </div>
+
+    <!-- Mobile Bottom 5-Tab Navigation -->
+    <nav class="bottom-nav" id="bottom-nav"></nav>
+  </div>
+
+  <!-- Modal & Toast Roots -->
+  <div id="modal-root"></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const APP_VERSION = 'p1.0.8';
+      const STORAGE_KEY = 'vocabook_web_state_v1';
+      const IDB_NAME = 'VocaBookWebDB';
+      const IDB_STORE = 'kv';
+
+      const ACCENT_PALETTE = {
+        cobalt:  { label: 'Xanh Cobalt', light: '#1D4ED8', dark: '#60A5FA' },
+        sky:     { label: 'Xanh Trời',   light: '#0369A1', dark: '#38BDF8' },
+        teal:    { label: 'Xanh Ngọc',   light: '#0F766E', dark: '#2DD4BF' },
+        indigo:  { label: 'Tím Chàm',    light: '#4338CA', dark: '#818CF8' },
+        emerald: { label: 'Xanh Lá',     light: '#047857', dark: '#34D399' },
+        amber:   { label: 'Hổ Phách',    light: '#B45309', dark: '#FBBF24' },
+        rose:    { label: 'Hồng San Hô', light: '#BE123C', dark: '#FB7185' },
+        slate:   { label: 'Xám Đá',      light: '#334155', dark: '#CBD5E1' }
+      };
+
+      const FONT_OPTIONS = [
+        { key: 'be_vietnam', label: 'Be Vietnam Pro', css: "'Be Vietnam Pro', system-ui, sans-serif" },
+        { key: 'jakarta',    label: 'Plus Jakarta Sans', css: "'Plus Jakarta Sans', system-ui, sans-serif" },
+        { key: 'lora',       label: 'Lora (Serif)', css: "'Lora', Georgia, serif" },
+        { key: 'mono',       label: 'JetBrains Mono', css: "'JetBrains Mono', monospace" }
+      ];
+
+      const FONT_SCALES = [
+        { key: 'small', label: 'Nhỏ', val: 0.92 },
+        { key: 'normal', label: 'Chuẩn', val: 1 },
+        { key: 'large', label: 'Lớn', val: 1.1 }
+      ];
+
+      const OFFLINE_DICT = {
+        achieve: { ipa: '/əˈtʃiːv/', pos: 'v', meanings: ['đạt được', 'giành được', 'hoàn thành'], ex: 'She worked hard to achieve her goals.' },
+        ability: { ipa: '/əˈbɪl.ə.ti/', pos: 'n', meanings: ['khả năng', 'năng lực', 'tài năng'], ex: 'He has the ability to explain complex ideas clearly.' },
+        adapt: { ipa: '/əˈdæpt/', pos: 'v', meanings: ['thích nghi', 'điều chỉnh'], ex: 'It takes time to adapt to a new environment.' },
+        adventure: { ipa: '/ədˈven.tʃər/', pos: 'n', meanings: ['cuộc phiêu lưu', 'sự mạo hiểm'], ex: 'Their trip was an unforgettable adventure.' },
+        appreciate: { ipa: '/əˈpriː.ʃi.eɪt/', pos: 'v', meanings: ['trân trọng', 'cảm kích', 'đánh giá cao'], ex: 'I really appreciate your help today.' },
+        balance: { ipa: '/ˈbæl.əns/', pos: 'n / v', meanings: ['sự cân bằng', 'giữ thăng bằng'], ex: 'Maintain a healthy work-life balance.' },
+        brilliant: { ipa: '/ˈbrɪl.jənt/', pos: 'adj', meanings: ['xuất sắc', 'rực rỡ', 'thông minh'], ex: 'That was a brilliant idea.' },
+        challenge: { ipa: '/ˈtʃæl.ɪndʒ/', pos: 'n / v', meanings: ['thử thách', 'thách thức'], ex: 'Learning English is a rewarding challenge.' },
+        clarity: { ipa: '/ˈkler.ə.ti/', pos: 'n', meanings: ['sự rõ ràng', 'sự minh bạch'], ex: 'Clean notes bring clarity to your study.' },
+        confident: { ipa: '/ˈkɑːn.fə.dənt/', pos: 'adj', meanings: ['tự tin', 'chắc chắn'], ex: 'Practice helps you feel confident when speaking.' },
+        consistent: { ipa: '/kənˈsɪs.tənt/', pos: 'adj', meanings: ['kiên định', 'đều đặn', 'nhất quán'], ex: 'Consistent daily effort beats cramming.' },
+        creative: { ipa: '/kriˈeɪ.tɪv/', pos: 'adj', meanings: ['sáng tạo'], ex: 'Think of a creative way to remember the word.' },
+        curious: { ipa: '/ˈkjʊr.i.əs/', pos: 'adj', meanings: ['tò mò', 'ham học hỏi'], ex: 'Stay curious and keep exploring.' },
+        diligent: { ipa: '/ˈdɪl.ə.dʒənt/', pos: 'adj', meanings: ['chăm chỉ', 'siêng năng'], ex: 'Diligent learners improve steadily.' },
+        effective: { ipa: '/ɪˈfek.tɪv/', pos: 'adj', meanings: ['hiệu quả', 'có tác dụng'], ex: 'Active recall is an effective study method.' },
+        essential: { ipa: '/ɪˈsen.ʃəl/', pos: 'adj', meanings: ['thiết yếu', 'quan trọng'], ex: 'Vocabulary is essential for fluent reading.' },
+        fluent: { ipa: '/ˈfluː.ənt/', pos: 'adj', meanings: ['trôi chảy', 'lưu loát'], ex: 'He became fluent in English within two years.' },
+        focus: { ipa: '/ˈfoʊ.kəs/', pos: 'n / v', meanings: ['tập trung', 'trọng tâm'], ex: 'Focus on one bookshelf at a time.' },
+        grateful: { ipa: '/ˈɡreɪt.fəl/', pos: 'adj', meanings: ['biết ơn', 'cảm kích'], ex: 'I am grateful for supportive friends.' },
+        habit: { ipa: '/ˈhæb.ɪt/', pos: 'n', meanings: ['thói quen'], ex: 'Turn daily review into a natural habit.' },
+        improve: { ipa: '/ɪmˈpruːv/', pos: 'v', meanings: ['cải thiện', 'tiến bộ'], ex: 'Dictation quickly improves spelling.' },
+        inspire: { ipa: '/ɪnˈspaɪr/', pos: 'v', meanings: ['truyền cảm hứng', 'khơi nguồn'], ex: 'Great stories inspire us every day.' },
+        journey: { ipa: '/ˈdʒɜːr.ni/', pos: 'n', meanings: ['hành trình', 'chuyến đi'], ex: 'Enjoy every step of your learning journey.' },
+        knowledge: { ipa: '/ˈnɑː.lɪdʒ/', pos: 'n', meanings: ['kiến thức', 'tri thức'], ex: 'Sharing knowledge reinforces memory.' },
+        memory: { ipa: '/ˈmem.ər.i/', pos: 'n', meanings: ['trí nhớ', 'kỷ niệm'], ex: 'Flashcards strengthen long-term memory.' },
+        opportunity: { ipa: '/ˌɑː.pərˈtuː.nə.ti/', pos: 'n', meanings: ['cơ hội', 'thời cơ'], ex: 'Every conversation is an opportunity to learn.' },
+        patience: { ipa: '/ˈpeɪ.ʃəns/', pos: 'n', meanings: ['sự kiên nhẫn', 'lòng kiên trì'], ex: 'Fluency grows with patience and practice.' },
+        practice: { ipa: '/ˈpræk.tɪs/', pos: 'n / v', meanings: ['luyện tập', 'thực hành'], ex: 'Daily practice turns knowledge into skill.' },
+        progress: { ipa: '/ˈprɑː.ɡres/', pos: 'n / v', meanings: ['tiến bộ', 'tiến triển'], ex: 'Track your daily progress on the calendar.' },
+        resilient: { ipa: '/rɪˈzɪl.jənt/', pos: 'adj', meanings: ['kiên cường', 'bền bỉ', 'có sức bật'], ex: 'Resilient learners bounce back from mistakes.' },
+        serene: { ipa: '/səˈriːn/', pos: 'adj', meanings: ['thanh bình', 'yên tĩnh'], ex: 'The morning air felt crisp and serene.' },
+        strategy: { ipa: '/ˈstræt.ə.dʒi/', pos: 'n', meanings: ['chiến lược', 'kế sách'], ex: 'Mix flashcards and dictation for a strong strategy.' },
+        vocabulary: { ipa: '/voʊˈkæb.jə.ler.i/', pos: 'n', meanings: ['từ vựng', 'vốn từ'], ex: 'Build your personal vocabulary library.' }
+      };
+
+      const APPS_SCRIPT_FALLBACK = `function doGet() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var rows = sheet.getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (!rows[i][2]) continue;
+    out.push({
+      shelf: rows[i][0] || 'Tủ mặc định',
+      book: rows[i][1] || 'Từ vựng chung',
+      english: String(rows[i][2]),
+      vietnamese: String(rows[i][3] || ''),
+      ipa: String(rows[i][4] || ''),
+      partOfSpeech: String(rows[i][5] || ''),
+      example: String(rows[i][6] || ''),
+      isKnown: String(rows[i][7]).toLowerCase() === 'true'
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify({ words: out }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  sheet.clear();
+  sheet.appendRow(['Shelf','Book','English','Vietnamese','IPA','PartOfSpeech','Example','IsKnown']);
+  (data.words || []).forEach(function(w) {
+    sheet.appendRow([w.shelf, w.book, w.english, w.vietnamese, w.ipa, w.partOfSpeech, w.example, w.isKnown]);
+  });
+  return ContentService.createTextOutput(JSON.stringify({ message: 'Đã đồng bộ ' + (data.words || []).length + ' từ lên Google Sheet' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+      // Icons (inline SVG)
+      const ICONS = {
+        add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+        vocab: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+        practice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+        calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+        settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+        volume: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+        edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+        trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
+        check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+        checkCircle: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm-1.1 14.2L6.7 12l1.4-1.4 2.8 2.8 5-5L17.3 9.8z"/></svg>',
+        circle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>',
+        close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+        chevDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>',
+        chevRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="9 6 15 12 9 18"/></svg>',
+        back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>',
+        sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+        moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+        refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+        grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+        list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>'
+      };
+
+      const TABS = [
+        { key: 'add', label: 'Thêm vào', icon: ICONS.add },
+        { key: 'vocab', label: 'Từ vựng', icon: ICONS.vocab },
+        { key: 'practice', label: 'Bài tập', icon: ICONS.practice },
+        { key: 'calendar', label: 'Lịch', icon: ICONS.calendar },
+        { key: 'settings', label: 'Cài đặt', icon: ICONS.settings }
+      ];
+
+      // App State
+      const state = {
+        mode: 'local', // 'lan' or 'local'
+        version: APP_VERSION,
+        tab: 'add',
+        openBookId: null,
+        shelfLayout: 'grid',
+        shelves: [],
+        books: [],
+        words: [],
+        activityLogs: [],
+        preferences: {
+          themeMode: 'system',
+          fontOption: 'be_vietnam',
+          fontScale: 'normal',
+          ttsAccent: 'us',
+          ttsSpeechRate: 0.95,
+          ttsPitch: 1.0,
+          ttsAutoPlay: false,
+          publicSheetUrl: '',
+          appsScriptUrl: '',
+          appsScriptTemplate: APPS_SCRIPT_FALLBACK
+        },
+        // Add screen local state
+        addForm: {
+          bookId: null,
+          english: '',
+          vietnamese: '',
+          ipa: '',
+          partOfSpeech: '',
+          example: '',
+          meaningOptions: [],
+          loadingSuggest: false,
+          editingIdx: null,
+          editingDraft: '',
+          addingCustom: false,
+          newOptionDraft: '',
+          lastAutoVi: '',
+          lastAutoIpa: '',
+          lastAutoPos: '',
+          lastAutoEx: ''
+        },
+        // Book detail filters
+        bookSearch: '',
+        bookFilter: 'all', // all | unknown | known
+        // Practice session state
+        practiceSession: null,
+        // Calendar state
+        calYear: new Date().getFullYear(),
+        calMonth: new Date().getMonth(),
+        calSelectedDay: todayEpochDay(),
+        calCategory: 'ALL', // ALL | VOCABULARY | EXERCISE
+        syncing: false
+      };
+
+      let suggestTimer = null;
+      let toastTimer = null;
+      let pollTimer = null;
+
+      function todayEpochDay() {
+        const d = new Date();
+        return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+      }
+
+      function epochDayFromYMD(y, m, day) {
+        return Math.floor(Date.UTC(y, m, day) / 86400000);
+      }
+
+      function dateFromEpochDay(ed) {
+        return new Date(ed * 86400000);
+      }
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+      }
+
+      function isDarkActive() {
+        const m = state.preferences.themeMode;
+        if (m === 'dark') return true;
+        if (m === 'light') return false;
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+
+      function applyThemeAndTypography() {
+        const dark = isDarkActive();
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        const font = FONT_OPTIONS.find(f => f.key === state.preferences.fontOption) || FONT_OPTIONS[0];
+        const scale = FONT_SCALES.find(s => s.key === state.preferences.fontScale) || FONT_SCALES[1];
+        document.documentElement.style.setProperty('--font-family', font.css);
+        document.documentElement.style.setProperty('--font-scale', String(scale.val));
+        const themeIcon = dark ? ICONS.sun : ICONS.moon;
+        const sbTheme = document.getElementById('sb-theme-btn');
+        const mbTheme = document.getElementById('mb-theme-btn');
+        if (sbTheme) sbTheme.innerHTML = themeIcon;
+        if (mbTheme) mbTheme.innerHTML = themeIcon;
+      }
+
+      function accentColor(key) {
+        const entry = ACCENT_PALETTE[key] || ACCENT_PALETTE.cobalt;
+        return isDarkActive() ? entry.dark : entry.light;
+      }
+
+      function speakText(text, opts = {}) {
+        if (!text || !('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        const acc = opts.accent || state.preferences.ttsAccent || 'us';
+        u.lang = acc === 'uk' ? 'en-GB' : (acc === 'au' ? 'en-AU' : 'en-US');
+        u.rate = opts.rate || state.preferences.ttsSpeechRate || 0.95;
+        u.pitch = opts.pitch || state.preferences.ttsPitch || 1.0;
+        window.speechSynthesis.speak(u);
+      }
+
+      // ===== Dual Storage Adapter (LAN Live API <-> IndexedDB / LocalStorage) =====
+      let idbPromise = null;
+      let saveDebounceTimer = null;
+      let starter5000Seeded = false;
+
+      function openVocaIdb() {
+        if (idbPromise) return idbPromise;
+        if (!('indexedDB' in window)) return Promise.resolve(null);
+        idbPromise = new Promise((resolve) => {
+          try {
+            const req = indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(IDB_STORE)) {
+                db.createObjectStore(IDB_STORE);
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
+        });
+        return idbPromise;
+      }
+
+      async function idbGet(key) {
+        const db = await openVocaIdb();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(key);
+            req.onsuccess = () => resolve(req.result ?? null);
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function idbSet(key, val) {
+        const db = await openVocaIdb();
+        if (!db) return false;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put(val, key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (_) {
+            resolve(false);
+          }
+        });
+      }
+
+      function indexWordsIntoOfflineDict() {
+        for (let i = 0; i < state.words.length; i++) {
+          const w = state.words[i];
+          const k = String(w.english || '').trim().toLowerCase();
+          if (k && !OFFLINE_DICT[k]) {
+            const meanings = String(w.vietnamese || '')
+              .split(/[,;]+/)
+              .map(s => s.trim())
+              .filter(Boolean);
+            OFFLINE_DICT[k] = {
+              ipa: w.ipa || '',
+              pos: w.partOfSpeech || '',
+              meanings: meanings.length ? meanings : [w.vietnamese || ''],
+              ex: w.example || ''
+            };
+          }
+        }
+      }
+
+      async function loadLocalFallback() {
+        let parsed = null;
+        try {
+          parsed = await idbGet(STORAGE_KEY);
+        } catch (_) {}
+        if (!parsed) {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) parsed = JSON.parse(raw);
+          } catch (_) {}
+        }
+        if (parsed) {
+          state.shelves = parsed.shelves || [];
+          state.books = parsed.books || [];
+          state.words = parsed.words || [];
+          state.activityLogs = parsed.activityLogs || [];
+          state.preferences = { ...state.preferences, ...(parsed.preferences || {}) };
+          starter5000Seeded = !!parsed.starter5000Seeded;
+        }
+        indexWordsIntoOfflineDict();
+      }
+
+      function buildLocalPayload() {
+        return {
+          shelves: state.shelves,
+          books: state.books,
+          words: state.words,
+          activityLogs: state.activityLogs,
+          preferences: state.preferences,
+          starter5000Seeded
+        };
+      }
+
+      function saveLocalFallback() {
+        if (state.mode !== 'local') return;
+        clearTimeout(saveDebounceTimer);
+        saveDebounceTimer = setTimeout(async () => {
+          const payload = buildLocalPayload();
+          const savedIdb = await idbSet(STORAGE_KEY, payload);
+          if (!savedIdb) {
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (_) {}
+          }
+        }, 120);
+      }
+
+      async function autoSeedWebStarter5000IfNeeded() {
+        if (starter5000Seeded) return;
+        try {
+          const res = await fetch('./vocab_5000.tsv', { cache: 'default' });
+          if (!res.ok) return;
+          const tsv = await res.text();
+          const lines = tsv.split(/\r?\n/);
+          if (lines.length < 100) return;
+
+          showToast('Đang nạp sẵn 5.000 từ thông dụng...');
+          const now = Date.now();
+          let nextShelfId = nextLocalId(state.shelves);
+          let nextBookId = nextLocalId(state.books);
+          let nextWordId = nextLocalId(state.words);
+
+          const shelfMap = new Map();
+          state.shelves.forEach(s => shelfMap.set(s.name.toLowerCase(), s));
+          const bookMap = new Map();
+          state.books.forEach(b => bookMap.set(`${b.shelfId}::${b.title.toLowerCase()}`, b));
+          const wordSetByBook = new Map();
+          state.words.forEach(w => {
+            if (!wordSetByBook.has(w.bookId)) wordSetByBook.set(w.bookId, new Set());
+            wordSetByBook.get(w.bookId).add(String(w.english || '').toLowerCase());
+          });
+
+          let addedWords = 0;
+          let addedBooks = 0;
+          const totalLines = lines.length;
+          for (let i = 0; i < totalLines; i++) {
+            const line = lines[i];
+            if (!line) continue;
+            const p = line.split('\t');
+            if (p.length < 9) continue;
+            const shelfName = p[1].trim();
+            const bookTitle = p[2].trim();
+            const accentColorKey = p[3].trim() || 'cobalt';
+            const english = p[4].trim();
+            const vietnamese = p[5].trim();
+            const ipa = p[6].trim();
+            const partOfSpeech = p[7].trim();
+            const example = p[8].trim();
+            if (!shelfName || !bookTitle || !english) continue;
+
+            let shelf = shelfMap.get(shelfName.toLowerCase());
+            if (!shelf) {
+              shelf = {
+                id: nextShelfId++,
+                name: shelfName,
+                isExpanded: shelfMap.size === 0,
+                sortOrder: state.shelves.length,
+                createdAt: now + state.shelves.length
+              };
+              state.shelves.push(shelf);
+              shelfMap.set(shelfName.toLowerCase(), shelf);
+            }
+
+            const bKey = `${shelf.id}::${bookTitle.toLowerCase()}`;
+            let book = bookMap.get(bKey);
+            if (!book) {
+              addedBooks++;
+              book = {
+                id: nextBookId++,
+                shelfId: shelf.id,
+                title: bookTitle,
+                description: `Từ thông dụng • ${shelfName}`,
+                accentColorKey,
+                sortOrder: state.books.filter(b => b.shelfId === shelf.id).length,
+                createdAt: now + addedBooks
+              };
+              state.books.push(book);
+              bookMap.set(bKey, book);
+            }
+
+            if (!wordSetByBook.has(book.id)) wordSetByBook.set(book.id, new Set());
+            const wSet = wordSetByBook.get(book.id);
+            const engLower = english.toLowerCase();
+            if (!wSet.has(engLower)) {
+              wSet.add(engLower);
+              state.words.push({
+                id: nextWordId++,
+                bookId: book.id,
+                english,
+                vietnamese,
+                ipa,
+                partOfSpeech,
+                example,
+                isKnown: false,
+                reviewCount: 0,
+                correctCount: 0,
+                createdAt: now - (totalLines - i),
+                updatedAt: now
+              });
+              addedWords++;
+            }
+          }
+
+          if (addedWords > 0) {
+            state.activityLogs.unshift({
+              id: nextLocalId(state.activityLogs),
+              dateEpochDay: todayEpochDay(),
+              category: 'VOCABULARY',
+              actionTitle: 'Nạp sẵn bộ 5.000 từ thông dụng',
+              detailSummary: `${addedWords} từ • ${addedBooks} sách • 10 tủ chủ đề`,
+              itemCount: addedWords,
+              accuracyPercent: null,
+              timestamp: Date.now()
+            });
+            starter5000Seeded = true;
+            indexWordsIntoOfflineDict();
+            await idbSet(STORAGE_KEY, buildLocalPayload());
+            showToast(`Đã nạp sẵn ${addedWords} từ thông dụng (10 tủ, ${addedBooks} sách)`);
+          }
+        } catch (_) {}
+      }
+
+      function ensureLocalDefaultStructure() {
+        if (state.shelves.length === 0) {
+          state.shelves.push({ id: 1, name: 'Tủ từ vựng của tôi', isExpanded: true, sortOrder: 0, createdAt: Date.now() });
+        }
+        if (state.books.length === 0) {
+          state.books.push({
+            id: 1, shelfId: state.shelves[0].id, title: 'Từ vựng cơ bản',
+            description: 'Sổ từ vựng mặc định của bạn', accentColorKey: 'cobalt', sortOrder: 0, createdAt: Date.now()
+          });
+        }
+        if (!state.addForm.bookId || !state.books.some(b => b.id === state.addForm.bookId)) {
+          state.addForm.bookId = state.books[0]?.id || null;
+        }
+      }
+
+      function nextLocalId(arr) {
+        return arr.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1;
+      }
+
+      async function apiFetch(path, options = {}) {
+        const res = await fetch(path, {
+          headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+          ...options
+        });
+        if (!res.ok) {
+          let errText = 'Lỗi máy chủ (' + res.status + ')';
+          try { const j = await res.json(); if (j.error) errText = j.error; } catch (_) {}
+          throw new Error(errText);
+        }
+        const ct = res.headers.get('content-type') || '';
+        return ct.includes('application/json') ? res.json() : res.text();
+      }
+
+      async function syncFromLan(silent = false) {
+        if (state.mode !== 'lan') return;
+        try {
+          const data = await apiFetch('/api/state');
+          state.version = data.version || APP_VERSION;
+          state.shelves = data.shelves || [];
+          state.books = data.books || [];
+          state.words = data.words || [];
+          state.activityLogs = data.activityLogs || [];
+          if (data.preferences) {
+            state.preferences = { ...state.preferences, ...data.preferences };
+          }
+          if (!state.addForm.bookId || !state.books.some(b => b.id === state.addForm.bookId)) {
+            state.addForm.bookId = state.books[0]?.id || null;
+          }
+          applyThemeAndTypography();
+          updateShellMeta();
+          if (!silent) render();
+          else if (!state.practiceSession && !document.getElementById('modal-root').innerHTML && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+            render();
+          }
+        } catch (e) {
+          if (!silent) showToast('Không thể làm mới dữ liệu LAN: ' + e.message);
+        }
+      }
+
+      async function initApp() {
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
+          try {
+            const h = await apiFetch('/api/health');
+            if (h && h.ok && h.app === 'VocaBook') {
+              state.mode = 'lan';
+              state.version = h.version || APP_VERSION;
+              await syncFromLan(false);
+              pollTimer = setInterval(() => syncFromLan(true), 7000);
+              return;
+            }
+          } catch (_) {}
+        }
+        state.mode = 'local';
+        await loadLocalFallback();
+        if (!starter5000Seeded) {
+          await autoSeedWebStarter5000IfNeeded();
+        }
+        ensureLocalDefaultStructure();
+        applyThemeAndTypography();
+        updateShellMeta();
+        render();
+      }
+
+      function updateShellMeta() {
+        document.getElementById('sb-version').textContent = state.version;
+        document.getElementById('sb-word-count').textContent = `${state.words.length} từ vựng`;
+        const dot = document.getElementById('sb-conn-dot');
+        const txt = document.getElementById('sb-conn-text');
+        const mb = document.getElementById('mb-conn-text');
+        if (state.mode === 'lan') {
+          dot.classList.remove('local');
+          txt.textContent = 'Đồng bộ trực tiếp Wi-Fi';
+          mb.textContent = `LAN trực tiếp • ${state.version}`;
+        } else {
+          dot.classList.add('local');
+          txt.textContent = 'Chế độ Web độc lập';
+          mb.textContent = `Web cục bộ • ${state.version}`;
+        }
+        const mbSync = document.getElementById('mb-sync-btn');
+        if (mbSync) {
+          mbSync.innerHTML = ICONS.refresh;
+          mbSync.style.display = state.mode === 'lan' ? 'inline-grid' : 'none';
+        }
+      }
+
+      // ===== Mutations =====
+      const Store = {
+        async createShelf(name) {
+          if (state.mode === 'lan') {
+            await apiFetch('/api/shelves', { method: 'POST', body: JSON.stringify({ name }) });
+            await syncFromLan(false);
+          } else {
+            state.shelves.push({ id: nextLocalId(state.shelves), name: name.trim(), isExpanded: true, sortOrder: state.shelves.length, createdAt: Date.now() });
+            saveLocalFallback(); render();
+          }
+          showToast(`Đã tạo tủ "${name.trim()}"`);
+        },
+        async updateShelf(id, patch) {
+          if (state.mode === 'lan') {
+            await apiFetch(`/api/shelves/${id}`, { method: 'PUT', body: JSON.stringify(patch) });
+            await syncFromLan(false);
+          } else {
+            const s = state.shelves.find(x => x.id === id);
+            if (s) Object.assign(s, patch);
+            saveLocalFallback(); render();
+          }
+        },
+        async deleteShelf(id) {
+          if (state.mode === 'lan') {
+            await apiFetch(`/api/shelves/${id}`, { method: 'DELETE' });
+            await syncFromLan(false);
+          } else {
+            const bookIds = state.books.filter(b => b.shelfId === id).map(b => b.id);
+            state.words = state.words.filter(w => !bookIds.includes(w.bookId));
+            state.books = state.books.filter(b => b.shelfId !== id);
+            state.shelves = state.shelves.filter(s => s.id !== id);
+            ensureLocalDefaultStructure();
+            saveLocalFallback(); render();
+          }
+          showToast('Đã xóa tủ sách');
+        },
+        async createBook(shelfId, title, description, accentColorKey) {
+          if (state.mode === 'lan') {
+            const res = await apiFetch('/api/books', { method: 'POST', body: JSON.stringify({ shelfId, title, description, accentColorKey }) });
+            state.addForm.bookId = res.id;
+            await syncFromLan(false);
+          } else {
+            const id = nextLocalId(state.books);
+            state.books.push({ id, shelfId, title: title.trim(), description: description.trim(), accentColorKey, sortOrder: state.books.length, createdAt: Date.now() });
+            state.addForm.bookId = id;
+            saveLocalFallback(); render();
+          }
+          showToast(`Đã thêm sách "${title.trim()}"`);
+        },
+        async updateBook(id, patch) {
+          if (state.mode === 'lan') {
+            await apiFetch(`/api/books/${id}`, { method: 'PUT', body: JSON.stringify(patch) });
+            await syncFromLan(false);
+          } else {
+            const b = state.books.find(x => x.id === id);
+            if (b) Object.assign(b, patch);
+            saveLocalFallback(); render();
+          }
+          showToast('Đã cập nhật sách');
+        },
+        async deleteBook(id) {
+          if (state.mode === 'lan') {
+            await apiFetch(`/api/books/${id}`, { method: 'DELETE' });
+            if (state.openBookId === id) state.openBookId = null;
+            await syncFromLan(false);
+          } else {
+            state.words = state.words.filter(w => w.bookId !== id);
+            state.books = state.books.filter(b => b.id !== id);
+            if (state.openBookId === id) state.openBookId = null;
+            ensureLocalDefaultStructure();
+            saveLocalFallback(); render();
+          }
+          showToast('Đã xóa sách');
+        },
+        async addWord(payload) {
+          if (state.mode === 'lan') {
+            await apiFetch('/api/words', { method: 'POST', body: JSON.stringify(payload) });
+            await syncFromLan(false);
+          } else {
+            const now = Date.now();
+            const book = state.books.find(b => b.id === payload.bookId) || state.books[0];
+            state.words.unshift({
+              id: nextLocalId(state.words),
+              bookId: book.id,
+              english: payload.english.trim(),
+              vietnamese: payload.vietnamese.trim(),
+              ipa: (payload.ipa || '').trim(),
+              partOfSpeech: (payload.partOfSpeech || '').trim(),
+              example: (payload.example || '').trim(),
+              isKnown: false,
+              reviewCount: 0,
+              correctCount: 0,
+              createdAt: now,
+              updatedAt: now
+            });
+            state.activityLogs.unshift({
+              id: nextLocalId(state.activityLogs),
+              dateEpochDay: todayEpochDay(),
+              category: 'VOCABULARY',
+              actionTitle: `Thêm từ "${payload.english.trim()}"`,
+              detailSummary: `${payload.vietnamese.trim()} • ${book.title}`,
+              itemCount: 1,
+              timestamp: now
+            });
+            saveLocalFallback(); render();
+          }
+          showToast(`Đã lưu "${payload.english.trim()}"`);
+        },
+        async updateWord(id, patch) {
+          if (state.mode === 'lan') {
+            await apiFetch(`/api/words/${id}`, { method: 'PUT', body: JSON.stringify(patch) });
+            await syncFromLan(false);
+          } else {
+            const w = state.words.find(x => x.id === id);
+            if (w) {
+              Object.assign(w, patch, { updatedAt: Date.now() });
+              if ('isKnown' in patch && Object.keys(patch).length === 1) {
+                state.activityLogs.unshift({
+                  id: nextLocalId(state.activityLogs),
+                  dateEpochDay: todayEpochDay(),
+                  category: 'VOCABULARY',
+                  actionTitle: patch.isKnown ? `Đã thuộc "${w.english}"` : `Đánh dấu ôn lại "${w.english}"`,
+                  detailSummary: w.vietnamese,
+                  itemCount: 1,
+                  timestamp: Date.now()
+                });
+              }
+            }
+            saveLocalFallback(); render();
+          }
+        },
+        async deleteWord(id) {
+          if (state.mode === 'lan') {
+            await apiFetch(`/api/words/${id}`, { method: 'DELETE' });
+            await syncFromLan(false);
+          } else {
+            state.words = state.words.filter(w => w.id !== id);
+            saveLocalFallback(); render();
+          }
+          showToast('Đã xóa từ vựng');
+        },
+        async recordPracticeResult(wordId, isCorrect, autoMarkKnown) {
+          if (state.mode === 'lan') {
+            await apiFetch('/api/practice/result', { method: 'POST', body: JSON.stringify({ wordId, isCorrect, autoMarkKnown }) });
+          } else {
+            const w = state.words.find(x => x.id === wordId);
+            if (w) {
+              w.reviewCount = (w.reviewCount || 0) + 1;
+              if (isCorrect) w.correctCount = (w.correctCount || 0) + 1;
+              if (autoMarkKnown) w.isKnown = isCorrect;
+              w.updatedAt = Date.now();
+              saveLocalFallback();
+            }
+          }
+        },
+        async completePractice(exerciseTitle, correctCount, totalCount) {
+          if (state.mode === 'lan') {
+            await apiFetch('/api/practice/complete', { method: 'POST', body: JSON.stringify({ exerciseTitle, correctCount, totalCount }) });
+            await syncFromLan(true);
+          } else {
+            const acc = totalCount > 0 ? Math.round((correctCount * 100) / totalCount) : 0;
+            state.activityLogs.unshift({
+              id: nextLocalId(state.activityLogs),
+              dateEpochDay: todayEpochDay(),
+              category: 'EXERCISE',
+              actionTitle: exerciseTitle,
+              detailSummary: `Đúng ${correctCount}/${totalCount} câu (${acc}%)`,
+              itemCount: totalCount,
+              accuracyPercent: acc,
+              timestamp: Date.now()
+            });
+            saveLocalFallback();
+          }
+        },
+        async updatePreferences(patch) {
+          Object.assign(state.preferences, patch);
+          applyThemeAndTypography();
+          if (state.mode === 'lan') {
+            try { await apiFetch('/api/preferences', { method: 'PUT', body: JSON.stringify(patch) }); } catch (_) {}
+          } else {
+            saveLocalFallback();
+          }
+          render();
+        },
+        async suggestWord(word) {
+          const trimmed = word.trim();
+          if (trimmed.length < 2) return null;
+          if (state.mode === 'lan') {
+            return apiFetch(`/api/suggest?word=${encodeURIComponent(trimmed)}`);
+          }
+          // Standalone offline dictionary + Free Dictionary IPA attempt
+          const key = trimmed.toLowerCase();
+          const off = OFFLINE_DICT[key] || Object.entries(OFFLINE_DICT).find(([k]) => key.startsWith(k) && key.length - k.length <= 3)?.[1];
+          let ipa = off?.ipa || '';
+          let pos = off?.pos || '';
+          let example = off?.ex || '';
+          try {
+            const r = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(trimmed)}`);
+            if (r.ok) {
+              const arr = await r.json();
+              const first = arr[0];
+              if (!ipa) ipa = first?.phonetic || first?.phonetics?.find(p => p.text)?.text || '';
+              if (!pos) pos = first?.meanings?.[0]?.partOfSpeech || '';
+              if (!example) example = first?.meanings?.[0]?.definitions?.find(d => d.example)?.example || '';
+            }
+          } catch (_) {}
+          return {
+            english: trimmed,
+            ipa,
+            partOfSpeech: pos,
+            meanings: off ? [...off.meanings] : [],
+            example
+          };
+        }
+      };
+
+      // ===== Navigation Render =====
+      function renderNav() {
+        const sb = document.getElementById('sidebar-nav');
+        const bn = document.getElementById('bottom-nav');
+        sb.innerHTML = TABS.map(t => `
+          <button class="nav-item ${state.tab === t.key ? 'active' : ''}" data-tab="${t.key}">
+            ${t.icon}<span>${t.label}</span>
+          </button>
+        `).join('');
+        bn.innerHTML = TABS.map(t => `
+          <button class="bottom-nav-btn ${state.tab === t.key ? 'active' : ''}" data-tab="${t.key}">
+            <span class="pill">${t.icon}</span>
+            <span>${t.label}</span>
+          </button>
+        `).join('');
+
+        [...sb.querySelectorAll('[data-tab]'), ...bn.querySelectorAll('[data-tab]')].forEach(btn => {
+          btn.onclick = () => {
+            state.tab = btn.dataset.tab;
+            state.openBookId = null;
+            state.practiceSession = null;
+            render();
+          };
+        });
+      }
+
+      // ===== Meaning Helpers (Tab 1) =====
+      function parseMeanings(raw) {
+        return String(raw || '').split(',').map(s => s.trim()).filter(Boolean);
+      }
+
+      function triggerSuggest(val) {
+        clearTimeout(suggestTimer);
+        const trimmed = val.trim();
+        if (trimmed.length < 2) {
+          const f = state.addForm;
+          if (f.vietnamese === f.lastAutoVi) f.vietnamese = '';
+          if (f.ipa === f.lastAutoIpa) f.ipa = '';
+          if (f.partOfSpeech === f.lastAutoPos) f.partOfSpeech = '';
+          if (f.example === f.lastAutoEx) f.example = '';
+          f.meaningOptions = [];
+          f.loadingSuggest = false;
+          f.editingIdx = null;
+          f.addingCustom = false;
+          renderAddOptionsOnly();
+          return;
+        }
+        state.addForm.loadingSuggest = true;
+        renderAddOptionsOnly();
+        suggestTimer = setTimeout(async () => {
+          try {
+            const res = await Store.suggestWord(trimmed);
+            if (!res || state.addForm.english.trim().toLowerCase() !== trimmed.toLowerCase()) return;
+            const f = state.addForm;
+            f.loadingSuggest = false;
+            f.meaningOptions = Array.isArray(res.meanings) ? [...res.meanings] : [];
+            f.editingIdx = null;
+            const primary = f.meaningOptions[0] || '';
+            if (primary && (!f.vietnamese || f.vietnamese === f.lastAutoVi)) {
+              f.vietnamese = primary;
+              f.lastAutoVi = primary;
+              const viEl = document.getElementById('add-vi');
+              if (viEl) viEl.value = f.vietnamese;
+            }
+            if (res.ipa && (!f.ipa || f.ipa === f.lastAutoIpa)) {
+              f.ipa = res.ipa; f.lastAutoIpa = res.ipa;
+              const el = document.getElementById('add-ipa'); if (el) el.value = f.ipa;
+            }
+            if (res.partOfSpeech && (!f.partOfSpeech || f.partOfSpeech === f.lastAutoPos)) {
+              f.partOfSpeech = res.partOfSpeech; f.lastAutoPos = res.partOfSpeech;
+              const el = document.getElementById('add-pos'); if (el) el.value = f.partOfSpeech;
+            }
+            if (res.example && (!f.example || f.example === f.lastAutoEx)) {
+              f.example = res.example; f.lastAutoEx = res.example;
+              const el = document.getElementById('add-ex'); if (el) el.value = f.example;
+            }
+            renderAddOptionsOnly();
+          } catch (_) {
+            state.addForm.loadingSuggest = false;
+            renderAddOptionsOnly();
+          }
+        }, 420);
+      }
+
+      function renderAddOptionsHtml() {
+        const f = state.addForm;
+        const show = f.loadingSuggest || f.meaningOptions.length > 0 || f.addingCustom || f.english.trim().length >= 2;
+        if (!show) return '';
+        const active = parseMeanings(f.vietnamese);
+        return `
+          <div style="margin-top: 2px;" class="col" id="meaning-options-box">
+            <div class="row-between">
+              <div class="row" style="gap: 8px;">
+                <span class="small muted" style="font-weight: 700;">Tùy chọn nghĩa</span>
+                ${f.loadingSuggest ? '<span class="spinner"></span>' : ''}
+              </div>
+              <button type="button" class="btn-ghost small" id="btn-add-custom-opt" style="padding: 4px 10px; min-height: 38px;">
+                + Thêm tùy chọn
+              </button>
+            </div>
+            <div class="col" style="gap: 8px;">
+              ${f.meaningOptions.map((opt, idx) => {
+                const isSel = active.some(a => a.toLowerCase() === opt.toLowerCase());
+                if (f.editingIdx === idx) {
+                  return `
+                    <div class="meaning-option-edit">
+                      <input class="input" style="min-height: 40px; padding: 8px 10px;" id="edit-opt-input" value="${esc(f.editingDraft)}" placeholder="Chỉnh sửa nghĩa..." />
+                      <button type="button" class="icon-btn tonal" data-save-opt="${idx}" aria-label="Lưu">${ICONS.check}</button>
+                      <button type="button" class="icon-btn" data-cancel-opt aria-label="Hủy">${ICONS.close}</button>
+                    </div>
+                  `;
+                }
+                return `
+                  <div class="meaning-option ${isSel ? 'selected' : ''}" data-toggle-opt="${idx}">
+                    <span style="width:20px;height:20px;display:grid;place-items:center;color:${isSel ? 'var(--primary)' : 'var(--text-muted)'};flex-shrink:0;">
+                      ${isSel ? ICONS.checkCircle : ICONS.circle}
+                    </span>
+                    <span class="grow">${esc(opt)}</span>
+                    <button type="button" class="icon-btn" data-edit-opt="${idx}" aria-label="Chỉnh sửa nghĩa">${ICONS.edit}</button>
+                  </div>
+                `;
+              }).join('')}
+              ${f.addingCustom ? `
+                <div class="meaning-option-edit">
+                  <input class="input" style="min-height: 40px; padding: 8px 10px;" id="new-opt-input" value="${esc(f.newOptionDraft)}" placeholder="Nhập tùy chọn nghĩa mới..." />
+                  <button type="button" class="icon-btn tonal" id="btn-confirm-new-opt" aria-label="Thêm">${ICONS.check}</button>
+                  <button type="button" class="icon-btn" id="btn-cancel-new-opt" aria-label="Đóng">${ICONS.close}</button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAddOptionsOnly() {
+        const host = document.getElementById('meaning-options-host');
+        if (!host) return;
+        host.innerHTML = renderAddOptionsHtml();
+        bindMeaningOptionsEvents();
+      }
+
+      function bindMeaningOptionsEvents() {
+        const f = state.addForm;
+        const addBtn = document.getElementById('btn-add-custom-opt');
+        if (addBtn) {
+          addBtn.onclick = () => { f.addingCustom = true; f.editingIdx = null; renderAddOptionsOnly(); document.getElementById('new-opt-input')?.focus(); };
+        }
+        document.querySelectorAll('[data-toggle-opt]').forEach(el => {
+          el.onclick = (e) => {
+            if (e.target.closest('[data-edit-opt]')) return;
+            const opt = f.meaningOptions[Number(el.dataset.toggleOpt)];
+            if (!opt) return;
+            const list = parseMeanings(f.vietnamese);
+            const idx = list.findIndex(x => x.toLowerCase() === opt.toLowerCase());
+            if (idx >= 0) list.splice(idx, 1); else list.push(opt);
+            f.vietnamese = list.join(', ');
+            f.lastAutoVi = '';
+            const viEl = document.getElementById('add-vi');
+            if (viEl) viEl.value = f.vietnamese;
+            renderAddOptionsOnly();
+          };
+        });
+        document.querySelectorAll('[data-edit-opt]').forEach(btn => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            const idx = Number(btn.dataset.editOpt);
+            f.addingCustom = false;
+            f.editingIdx = idx;
+            f.editingDraft = f.meaningOptions[idx] || '';
+            renderAddOptionsOnly();
+            document.getElementById('edit-opt-input')?.focus();
+          };
+        });
+        const saveEdit = (idx) => {
+          const input = document.getElementById('edit-opt-input');
+          const next = (input ? input.value : f.editingDraft).trim();
+          const old = f.meaningOptions[idx];
+          if (!next) {
+            f.meaningOptions.splice(idx, 1);
+          } else {
+            f.meaningOptions[idx] = next;
+            const list = parseMeanings(f.vietnamese);
+            const selIdx = list.findIndex(x => x.toLowerCase() === old.toLowerCase());
+            if (selIdx >= 0) {
+              list[selIdx] = next;
+              f.vietnamese = list.join(', ');
+              f.lastAutoVi = '';
+              const viEl = document.getElementById('add-vi');
+              if (viEl) viEl.value = f.vietnamese;
+            }
+          }
+          f.editingIdx = null;
+          f.editingDraft = '';
+          renderAddOptionsOnly();
+        };
+        document.querySelectorAll('[data-save-opt]').forEach(btn => {
+          btn.onclick = () => saveEdit(Number(btn.dataset.saveOpt));
+        });
+        const editInput = document.getElementById('edit-opt-input');
+        if (editInput) {
+          editInput.oninput = () => { f.editingDraft = editInput.value; };
+          editInput.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); saveEdit(f.editingIdx); } };
+        }
+        document.querySelector('[data-cancel-opt]')?.addEventListener('click', () => {
+          f.editingIdx = null; f.editingDraft = ''; renderAddOptionsOnly();
+        });
+        const confirmNew = () => {
+          const inp = document.getElementById('new-opt-input');
+          const added = (inp ? inp.value : f.newOptionDraft).trim();
+          if (added) {
+            if (!f.meaningOptions.some(x => x.toLowerCase() === added.toLowerCase())) {
+              f.meaningOptions.push(added);
+            }
+            const list = parseMeanings(f.vietnamese);
+            if (!list.some(x => x.toLowerCase() === added.toLowerCase())) {
+              list.push(added);
+              f.vietnamese = list.join(', ');
+              f.lastAutoVi = '';
+              const viEl = document.getElementById('add-vi');
+              if (viEl) viEl.value = f.vietnamese;
+            }
+          }
+          f.newOptionDraft = '';
+          f.addingCustom = false;
+          renderAddOptionsOnly();
+        };
+        document.getElementById('btn-confirm-new-opt')?.addEventListener('click', confirmNew);
+        document.getElementById('btn-cancel-new-opt')?.addEventListener('click', () => {
+          f.newOptionDraft = ''; f.addingCustom = false; renderAddOptionsOnly();
+        });
+        const newInp = document.getElementById('new-opt-input');
+        if (newInp) {
+          newInp.oninput = () => { f.newOptionDraft = newInp.value; };
+          newInp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); confirmNew(); } };
+        }
+      }
+
+      // ===== TAB 1: ADD WORD =====
+      function renderAddTab(root) {
+        const f = state.addForm;
+        const selectedBook = state.books.find(b => b.id === f.bookId) || state.books[0];
+        const shelf = selectedBook ? state.shelves.find(s => s.id === selectedBook.shelfId) : null;
+        const bookWordCount = selectedBook ? state.words.filter(w => w.bookId === selectedBook.id).length : 0;
+        const acc = accentColor(selectedBook?.accentColorKey || 'cobalt');
+
+        root.innerHTML = `
+          <h1 class="page-title">Thêm từ vựng mới</h1>
+
+          <div class="card" id="book-picker-trigger" style="cursor: pointer; padding: 14px 16px; margin-bottom: 14px;">
+            <div class="row">
+              <div style="width: 42px; height: 42px; border-radius: 12px; background: ${acc}22; color: ${acc}; display: grid; place-items: center; flex-shrink: 0;">
+                ${ICONS.vocab}
+              </div>
+              <div class="grow">
+                <div class="xs" style="color: var(--primary); font-weight: 700;">${esc(shelf?.name || 'Chọn tủ sách')}</div>
+                <div style="font-weight: 700; font-size: 1rem;">${esc(selectedBook?.title || 'Chưa có sách')}</div>
+              </div>
+              <span class="badge">${bookWordCount} từ</span>
+              <span class="muted" style="width: 22px; height: 22px; display: grid; place-items: center;">${ICONS.chevDown}</span>
+            </div>
+          </div>
+
+          <form class="card col" id="add-word-form">
+            <div>
+              <label class="field-label" for="add-en">Từ vựng tiếng Anh *</label>
+              <div class="row">
+                <input class="input grow" id="add-en" placeholder="Nhập từ hoặc cụm từ tiếng Anh..." value="${esc(f.english)}" autocomplete="off" />
+                <button type="button" class="icon-btn tonal" id="btn-speak-preview" title="Nghe phát âm">${ICONS.volume}</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="add-vi">Nghĩa tiếng Việt *</label>
+              <input class="input" id="add-vi" placeholder="Nhập nghĩa hoặc chọn các tùy chọn bên dưới" value="${esc(f.vietnamese)}" autocomplete="off" />
+            </div>
+
+            <div id="meaning-options-host">${renderAddOptionsHtml()}</div>
+
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="add-ipa">Phiên âm (IPA)</label>
+                <input class="input" id="add-ipa" placeholder="/rɪˈzɪl.jənt/" value="${esc(f.ipa)}" />
+              </div>
+              <div>
+                <label class="field-label" for="add-pos">Từ loại</label>
+                <input class="input" id="add-pos" placeholder="n / v / adj" value="${esc(f.partOfSpeech)}" />
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="add-ex">Câu ví dụ (tùy chọn)</label>
+              <textarea class="textarea" id="add-ex" placeholder="Nhập một câu ngữ cảnh để nhớ lâu hơn...">${esc(f.example)}</textarea>
+            </div>
+
+            <div class="row-between" style="padding-top: 4px;">
+              <button type="button" class="btn-ghost" id="btn-reset-add">Xóa trắng</button>
+              <button type="submit" class="btn btn-primary">${ICONS.plus} Lưu từ vựng</button>
+            </div>
+          </form>
+
+          ${state.words.length > 0 ? `
+            <div class="row-between" style="margin: 22px 0 10px;">
+              <h2 class="section-title">Từ vừa thêm gần đây</h2>
+              <span class="small muted">${state.words.length} từ</span>
+            </div>
+            <div class="col" style="gap: 10px;">
+              ${state.words.slice(0, 8).map(w => {
+                const bk = state.books.find(b => b.id === w.bookId);
+                return `
+                  <div class="word-card">
+                    <button class="icon-btn tonal" data-speak-word="${esc(w.english)}" aria-label="Nghe ${esc(w.english)}">${ICONS.volume}</button>
+                    <div class="grow">
+                      <div class="row wrap" style="gap: 8px;">
+                        <strong style="font-size: 1rem;">${esc(w.english)}</strong>
+                        ${w.ipa ? `<span class="small" style="color: var(--primary);">${esc(w.ipa)}</span>` : ''}
+                      </div>
+                      <div class="small muted">${esc(w.vietnamese)}</div>
+                      <div class="xs muted">${esc(bk?.title || 'Sách')}</div>
+                    </div>
+                    <button class="icon-btn danger" data-del-word="${w.id}" aria-label="Xóa">${ICONS.trash}</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+        `;
+
+        document.getElementById('book-picker-trigger').onclick = () => openBookPickerModal();
+        const enEl = document.getElementById('add-en');
+        const viEl = document.getElementById('add-vi');
+        const ipaEl = document.getElementById('add-ipa');
+        const posEl = document.getElementById('add-pos');
+        const exEl = document.getElementById('add-ex');
+
+        enEl.oninput = () => { f.english = enEl.value; triggerSuggest(f.english); };
+        viEl.oninput = () => { f.vietnamese = viEl.value; f.lastAutoVi = ''; renderAddOptionsOnly(); };
+        ipaEl.oninput = () => { f.ipa = ipaEl.value; };
+        posEl.oninput = () => { f.partOfSpeech = posEl.value; };
+        exEl.oninput = () => { f.example = exEl.value; };
+
+        document.getElementById('btn-speak-preview').onclick = () => {
+          if (f.english.trim()) speakText(f.english.trim());
+        };
+        document.getElementById('btn-reset-add').onclick = () => {
+          Object.assign(f, {
+            english: '', vietnamese: '', ipa: '', partOfSpeech: '', example: '',
+            meaningOptions: [], loadingSuggest: false, editingIdx: null, addingCustom: false,
+            lastAutoVi: '', lastAutoIpa: '', lastAutoPos: '', lastAutoEx: ''
+          });
+          render();
+        };
+        document.getElementById('add-word-form').onsubmit = async (e) => {
+          e.preventDefault();
+          if (!selectedBook) return showToast('Vui lòng chọn sách lưu trữ');
+          if (!f.english.trim()) return showToast('Vui lòng nhập từ tiếng Anh');
+          if (!f.vietnamese.trim()) return showToast('Vui lòng nhập nghĩa tiếng Việt');
+          await Store.addWord({
+            bookId: selectedBook.id,
+            english: f.english,
+            vietnamese: f.vietnamese,
+            ipa: f.ipa,
+            partOfSpeech: f.partOfSpeech,
+            example: f.example
+          });
+          Object.assign(f, {
+            english: '', vietnamese: '', ipa: '', partOfSpeech: '', example: '',
+            meaningOptions: [], loadingSuggest: false, editingIdx: null, addingCustom: false,
+            lastAutoVi: '', lastAutoIpa: '', lastAutoPos: '', lastAutoEx: ''
+          });
+          render();
+          document.getElementById('add-en')?.focus();
+        };
+        bindMeaningOptionsEvents();
+        root.querySelectorAll('[data-speak-word]').forEach(b => b.onclick = () => speakText(b.dataset.speakWord));
+        root.querySelectorAll('[data-del-word]').forEach(b => b.onclick = () => Store.deleteWord(Number(b.dataset.delWord)));
+      }
+
+      function openBookPickerModal() {
+        openModal('Chọn sách lưu từ vựng', `
+          <div class="col" style="gap: 12px;">
+            ${state.shelves.map(s => {
+              const sBooks = state.books.filter(b => b.shelfId === s.id);
+              return `
+                <div>
+                  <div class="small" style="font-weight: 700; color: var(--primary); margin-bottom: 6px;">${esc(s.name)}</div>
+                  <div class="col" style="gap: 6px;">
+                    ${sBooks.length === 0 ? '<div class="xs muted">Chưa có sách trong tủ này</div>' : sBooks.map(b => {
+                      const sel = b.id === state.addForm.bookId;
+                      const cnt = state.words.filter(w => w.bookId === b.id).length;
+                      return `
+                        <button class="meaning-option ${sel ? 'selected' : ''}" style="width:100%; text-align:left; padding: 10px 14px;" data-pick-book="${b.id}">
+                          <span style="width:10px;height:10px;border-radius:50%;background:${accentColor(b.accentColorKey)};flex-shrink:0;"></span>
+                          <span class="grow"><strong>${esc(b.title)}</strong><div class="xs muted">${cnt} từ</div></span>
+                          ${sel ? `<span style="color:var(--primary);">${ICONS.check}</span>` : ''}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `, () => {
+          document.querySelectorAll('[data-pick-book]').forEach(btn => {
+            btn.onclick = () => {
+              state.addForm.bookId = Number(btn.dataset.pickBook);
+              closeModal();
+              render();
+            };
+          });
+        });
+      }
+
+      // ===== TAB 2: VOCABULARY (BOOKSHELVES + BOOK DETAIL) =====
+      function renderVocabTab(root) {
+        if (state.openBookId !== null) {
+          return renderBookDetail(root);
+        }
+        const totalWords = state.words.length;
+        const knownWords = state.words.filter(w => w.isKnown).length;
+
+        root.innerHTML = `
+          <div class="row-between" style="margin-bottom: 14px;">
+            <h1 class="page-title" style="margin: 0;">Tủ sách từ vựng</h1>
+            <div class="row" style="gap: 6px;">
+              <button class="icon-btn" id="btn-toggle-layout" title="Đổi bố cục Lưới/Danh sách">
+                ${state.shelfLayout === 'grid' ? ICONS.list : ICONS.grid}
+              </button>
+              <button class="btn btn-tonal" id="btn-manage-shelves">${ICONS.settings} Thiết lập</button>
+            </div>
+          </div>
+
+          <div class="hero-banner">
+            <div class="row-between wrap">
+              <div>
+                <div class="small muted">Tổng quan kho từ vựng</div>
+                <div style="font-size: 1.55rem; font-weight: 800; margin-top: 2px;">${totalWords} từ • ${state.books.length} sách</div>
+                <div class="small muted" style="margin-top: 2px;">Đã thuộc ${knownWords} / ${totalWords} từ (${totalWords ? Math.round(knownWords * 100 / totalWords) : 0}%)</div>
+              </div>
+              <button class="btn" style="background: rgba(255,255,255,0.2); color: #fff;" id="btn-quick-new-book">+ Thêm sách</button>
+            </div>
+          </div>
+
+          <div class="col" style="gap: 14px;">
+            ${state.shelves.map(shelf => {
+              const sBooks = state.books.filter(b => b.shelfId === shelf.id);
+              const sWords = sBooks.reduce((acc, b) => acc + state.words.filter(w => w.bookId === b.id).length, 0);
+              return `
+                <div class="card" style="padding: 14px 16px;">
+                  <div class="row-between" style="cursor: pointer;" data-toggle-shelf="${shelf.id}">
+                    <div class="row">
+                      <span style="width: 22px; height: 22px; display: grid; place-items: center; color: var(--primary);">
+                        ${shelf.isExpanded ? ICONS.chevDown : ICONS.chevRight}
+                      </span>
+                      <div>
+                        <div class="section-title">${esc(shelf.name)}</div>
+                        <div class="xs muted">${sBooks.length} sách • ${sWords} từ</div>
+                      </div>
+                    </div>
+                    <button class="icon-btn" data-edit-shelf="${shelf.id}" title="Đổi tên / Xóa tủ">${ICONS.edit}</button>
+                  </div>
+
+                  ${shelf.isExpanded ? `
+                    <div style="margin-top: 14px;" class="${state.shelfLayout === 'grid' ? 'grid-2 collapse-sm' : 'col'}">
+                      ${sBooks.length === 0 ? `<div class="small muted" style="padding: 8px 4px;">Chưa có sách nào trong tủ này.</div>` : sBooks.map(book => {
+                        const bWords = state.words.filter(w => w.bookId === book.id);
+                        const bKnown = bWords.filter(w => w.isKnown).length;
+                        const pct = bWords.length ? Math.round(bKnown * 100 / bWords.length) : 0;
+                        const acc = accentColor(book.accentColorKey);
+                        return `
+                          <div class="book-card" data-open-book="${book.id}">
+                            <div class="book-accent-bar" style="background: ${acc};"></div>
+                            <div class="row-between" style="margin-top: 4px;">
+                              <div style="font-weight: 700; font-size: 1rem;">${esc(book.title)}</div>
+                              <span class="badge primary">${bWords.length} từ</span>
+                            </div>
+                            ${book.description ? `<div class="xs muted" style="margin-top: 4px;">${esc(book.description)}</div>` : ''}
+                            <div class="row-between xs muted" style="margin-top: 10px;">
+                              <span>Đã thuộc ${bKnown}/${bWords.length}</span>
+                              <span>${pct}%</span>
+                            </div>
+                            <div class="progress-track">
+                              <div class="progress-fill" style="width: ${pct}%; background: ${acc};"></div>
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        document.getElementById('btn-toggle-layout').onclick = () => {
+          state.shelfLayout = state.shelfLayout === 'grid' ? 'list' : 'grid';
+          render();
+        };
+        document.getElementById('btn-manage-shelves').onclick = () => openShelfManagerModal();
+        document.getElementById('btn-quick-new-book').onclick = () => openCreateBookModal();
+
+        root.querySelectorAll('[data-toggle-shelf]').forEach(el => {
+          el.onclick = (e) => {
+            if (e.target.closest('[data-edit-shelf]')) return;
+            const id = Number(el.dataset.toggleShelf);
+            const s = state.shelves.find(x => x.id === id);
+            if (s) Store.updateShelf(id, { isExpanded: !s.isExpanded });
+          };
+        });
+        root.querySelectorAll('[data-edit-shelf]').forEach(btn => {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            const s = state.shelves.find(x => x.id === Number(btn.dataset.editShelf));
+            if (s) openEditShelfModal(s);
+          };
+        });
+        root.querySelectorAll('[data-open-book]').forEach(el => {
+          el.onclick = () => {
+            state.openBookId = Number(el.dataset.openBook);
+            state.bookSearch = '';
+            state.bookFilter = 'all';
+            render();
+          };
+        });
+      }
+
+      function renderBookDetail(root) {
+        const book = state.books.find(b => b.id === state.openBookId);
+        if (!book) { state.openBookId = null; return renderVocabTab(root); }
+        const shelf = state.shelves.find(s => s.id === book.shelfId);
+        const allBookWords = state.words.filter(w => w.bookId === book.id);
+        const filtered = allBookWords.filter(w => {
+          if (state.bookFilter === 'known' && !w.isKnown) return false;
+          if (state.bookFilter === 'unknown' && w.isKnown) return false;
+          const q = state.bookSearch.trim().toLowerCase();
+          if (q && !w.english.toLowerCase().includes(q) && !w.vietnamese.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        root.innerHTML = `
+          <div class="row-between" style="margin-bottom: 14px;">
+            <div class="row">
+              <button class="icon-btn" id="btn-back-shelves" aria-label="Quay lại">${ICONS.back}</button>
+              <div>
+                <div class="xs" style="color: var(--primary); font-weight: 700;">${esc(shelf?.name || 'Tủ sách')}</div>
+                <h1 style="font-size: 1.35rem; font-weight: 800;">${esc(book.title)}</h1>
+              </div>
+            </div>
+            <div class="row" style="gap: 6px;">
+              <button class="icon-btn" id="btn-edit-book" title="Chỉnh sửa sách">${ICONS.edit}</button>
+              <button class="btn btn-primary" id="btn-add-to-book">+ Thêm từ</button>
+            </div>
+          </div>
+
+          <div class="card col" style="margin-bottom: 14px; gap: 10px;">
+            <input class="input" id="book-search" placeholder="Tìm từ tiếng Anh hoặc nghĩa tiếng Việt..." value="${esc(state.bookSearch)}" />
+            <div class="row-between wrap">
+              <div class="row wrap" style="gap: 6px;">
+                <button class="chip ${state.bookFilter === 'all' ? 'active' : ''}" data-bf="all">Tất cả (${allBookWords.length})</button>
+                <button class="chip ${state.bookFilter === 'unknown' ? 'active' : ''}" data-bf="unknown">Chưa biết (${allBookWords.filter(w => !w.isKnown).length})</button>
+                <button class="chip ${state.bookFilter === 'known' ? 'active' : ''}" data-bf="known">Đã biết (${allBookWords.filter(w => w.isKnown).length})</button>
+              </div>
+              <button class="btn btn-tonal" id="btn-practice-book" style="min-height: 40px; padding: 6px 14px;">Luyện tập sách này</button>
+            </div>
+          </div>
+
+          <div class="col" style="gap: 10px;">
+            ${filtered.length === 0 ? `
+              <div class="card" style="text-align: center; padding: 32px;">
+                <div class="muted">Không có từ vựng nào phù hợp.</div>
+              </div>
+            ` : filtered.map(w => `
+              <div class="word-card">
+                <button class="icon-btn tonal" data-speak="${esc(w.english)}" aria-label="Nghe">${ICONS.volume}</button>
+                <div class="grow">
+                  <div class="row wrap" style="gap: 8px;">
+                    <strong style="font-size: 1.02rem;">${esc(w.english)}</strong>
+                    ${w.ipa ? `<span class="small" style="color: var(--primary);">${esc(w.ipa)}</span>` : ''}
+                    ${w.partOfSpeech ? `<span class="badge">${esc(w.partOfSpeech)}</span>` : ''}
+                  </div>
+                  <div class="small" style="margin-top: 2px;">${esc(w.vietnamese)}</div>
+                  ${w.example ? `<div class="xs muted" style="margin-top: 4px; font-style: italic;">"${esc(w.example)}"</div>` : ''}
+                </div>
+                <button class="chip ${w.isKnown ? 'active' : ''}" data-toggle-known="${w.id}" style="min-height: 38px; padding: 4px 12px;">
+                  ${w.isKnown ? 'Đã thuộc' : 'Chưa thuộc'}
+                </button>
+                <button class="icon-btn" data-edit-word="${w.id}" aria-label="Sửa từ">${ICONS.edit}</button>
+                <button class="icon-btn danger" data-del-word="${w.id}" aria-label="Xóa từ">${ICONS.trash}</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+        document.getElementById('btn-back-shelves').onclick = () => { state.openBookId = null; render(); };
+        document.getElementById('btn-add-to-book').onclick = () => {
+          state.addForm.bookId = book.id;
+          state.openBookId = null;
+          state.tab = 'add';
+          render();
+        };
+        document.getElementById('btn-practice-book').onclick = () => {
+          state.openBookId = null;
+          state.tab = 'practice';
+          render();
+          openPracticeSetupModal('flashcard', [book.id]);
+        };
+        document.getElementById('btn-edit-book').onclick = () => openEditBookModal(book);
+
+        const sEl = document.getElementById('book-search');
+        sEl.oninput = () => { state.bookSearch = sEl.value; render(); document.getElementById('book-search')?.focus(); };
+        root.querySelectorAll('[data-bf]').forEach(b => b.onclick = () => { state.bookFilter = b.dataset.bf; render(); });
+        root.querySelectorAll('[data-speak]').forEach(b => b.onclick = () => speakText(b.dataset.speak));
+        root.querySelectorAll('[data-toggle-known]').forEach(b => b.onclick = () => {
+          const w = state.words.find(x => x.id === Number(b.dataset.toggleKnown));
+          if (w) Store.updateWord(w.id, { isKnown: !w.isKnown });
+        });
+        root.querySelectorAll('[data-edit-word]').forEach(b => b.onclick = () => {
+          const w = state.words.find(x => x.id === Number(b.dataset.editWord));
+          if (w) openEditWordModal(w);
+        });
+        root.querySelectorAll('[data-del-word]').forEach(b => b.onclick = () => Store.deleteWord(Number(b.dataset.delWord)));
+      }
+
+      // Shelf & Book Modals
+      function openShelfManagerModal() {
+        openModal('Thiết lập tủ & sách', `
+          <div class="col">
+            <button class="btn btn-primary" id="m-new-shelf">+ Tạo tủ sách mới</button>
+            <button class="btn btn-tonal" id="m-new-book">+ Tạo sách mới trong tủ</button>
+            <button class="btn btn-outline" id="m-move-book">Di chuyển sách sang tủ khác</button>
+          </div>
+        `, () => {
+          document.getElementById('m-new-shelf').onclick = () => openCreateShelfModal();
+          document.getElementById('m-new-book').onclick = () => openCreateBookModal();
+          document.getElementById('m-move-book').onclick = () => openMoveBookModal();
+        });
+      }
+
+      function openCreateShelfModal() {
+        openModal('Tạo tủ sách mới', `
+          <div class="col">
+            <div>
+              <label class="field-label">Tên tủ sách</label>
+              <input class="input" id="m-shelf-name" placeholder="Ví dụ: Giao tiếp, IELTS, Công việc..." />
+            </div>
+            <div class="row-between">
+              <button class="btn btn-outline" id="m-cancel">Hủy</button>
+              <button class="btn btn-primary" id="m-save">Tạo tủ</button>
+            </div>
+          </div>
+        `, () => {
+          document.getElementById('m-cancel').onclick = closeModal;
+          document.getElementById('m-save').onclick = async () => {
+            const name = document.getElementById('m-shelf-name').value.trim();
+            if (!name) return showToast('Vui lòng nhập tên tủ sách');
+            closeModal();
+            await Store.createShelf(name);
+          };
+        });
+      }
+
+      function openEditShelfModal(shelf) {
+        openModal('Chỉnh sửa tủ sách', `
+          <div class="col">
+            <div>
+              <label class="field-label">Tên tủ sách</label>
+              <input class="input" id="m-shelf-rename" value="${esc(shelf.name)}" />
+            </div>
+            <div class="row-between">
+              <button class="btn btn-danger" id="m-del-shelf">Xóa tủ</button>
+              <div class="row">
+                <button class="btn btn-outline" id="m-cancel">Hủy</button>
+                <button class="btn btn-primary" id="m-save">Lưu</button>
+              </div>
+            </div>
+          </div>
+        `, () => {
+          document.getElementById('m-cancel').onclick = closeModal;
+          document.getElementById('m-del-shelf').onclick = async () => { closeModal(); await Store.deleteShelf(shelf.id); };
+          document.getElementById('m-save').onclick = async () => {
+            const name = document.getElementById('m-shelf-rename').value.trim();
+            if (!name) return;
+            closeModal();
+            await Store.updateShelf(shelf.id, { name });
+          };
+        });
+      }
+
+      function openCreateBookModal() {
+        let pickedColor = 'cobalt';
+        openModal('Tạo sách mới', `
+          <div class="col">
+            <div>
+              <label class="field-label">Chọn tủ sách</label>
+              <select class="select" id="m-bk-shelf">
+                ${state.shelves.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Tên sách *</label>
+              <input class="input" id="m-bk-title" placeholder="Ví dụ: 100 từ thông dụng..." />
+            </div>
+            <div>
+              <label class="field-label">Mô tả (tùy chọn)</label>
+              <input class="input" id="m-bk-desc" placeholder="Ghi chú ngắn cho sách..." />
+            </div>
+            <div>
+              <label class="field-label">Màu nhấn</label>
+              <div class="row wrap" id="m-bk-colors">
+                ${Object.entries(ACCENT_PALETTE).map(([k, v]) => `
+                  <button type="button" class="color-swatch ${k === pickedColor ? 'active' : ''}" data-ck="${k}" style="background:${v.light};" title="${v.label}"></button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="row-between">
+              <button class="btn btn-outline" id="m-cancel">Hủy</button>
+              <button class="btn btn-primary" id="m-save">Tạo sách</button>
+            </div>
+          </div>
+        `, () => {
+          document.querySelectorAll('[data-ck]').forEach(btn => {
+            btn.onclick = () => {
+              pickedColor = btn.dataset.ck;
+              document.querySelectorAll('[data-ck]').forEach(x => x.classList.toggle('active', x.dataset.ck === pickedColor));
+            };
+          });
+          document.getElementById('m-cancel').onclick = closeModal;
+          document.getElementById('m-save').onclick = async () => {
+            const shelfId = Number(document.getElementById('m-bk-shelf').value);
+            const title = document.getElementById('m-bk-title').value.trim();
+            const desc = document.getElementById('m-bk-desc').value.trim();
+            if (!title) return showToast('Vui lòng nhập tên sách');
+            closeModal();
+            await Store.createBook(shelfId, title, desc, pickedColor);
+          };
+        });
+      }
+
+      function openEditBookModal(book) {
+        let pickedColor = book.accentColorKey || 'cobalt';
+        openModal('Chỉnh sửa sách', `
+          <div class="col">
+            <div>
+              <label class="field-label">Tủ sách</label>
+              <select class="select" id="m-eb-shelf">
+                ${state.shelves.map(s => `<option value="${s.id}" ${s.id === book.shelfId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Tên sách</label>
+              <input class="input" id="m-eb-title" value="${esc(book.title)}" />
+            </div>
+            <div>
+              <label class="field-label">Mô tả</label>
+              <input class="input" id="m-eb-desc" value="${esc(book.description)}" />
+            </div>
+            <div>
+              <label class="field-label">Màu nhấn</label>
+              <div class="row wrap">
+                ${Object.entries(ACCENT_PALETTE).map(([k, v]) => `
+                  <button type="button" class="color-swatch ${k === pickedColor ? 'active' : ''}" data-eck="${k}" style="background:${v.light};"></button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="row-between">
+              <button class="btn btn-danger" id="m-eb-del">Xóa sách</button>
+              <div class="row">
+                <button class="btn btn-outline" id="m-cancel">Hủy</button>
+                <button class="btn btn-primary" id="m-save">Lưu</button>
+              </div>
+            </div>
+          </div>
+        `, () => {
+          document.querySelectorAll('[data-eck]').forEach(btn => {
+            btn.onclick = () => {
+              pickedColor = btn.dataset.eck;
+              document.querySelectorAll('[data-eck]').forEach(x => x.classList.toggle('active', x.dataset.eck === pickedColor));
+            };
+          });
+          document.getElementById('m-cancel').onclick = closeModal;
+          document.getElementById('m-eb-del').onclick = async () => { closeModal(); await Store.deleteBook(book.id); };
+          document.getElementById('m-save').onclick = async () => {
+            const title = document.getElementById('m-eb-title').value.trim();
+            if (!title) return;
+            closeModal();
+            await Store.updateBook(book.id, {
+              shelfId: Number(document.getElementById('m-eb-shelf').value),
+              title,
+              description: document.getElementById('m-eb-desc').value.trim(),
+              accentColorKey: pickedColor
+            });
+          };
+        });
+      }
+
+      function openMoveBookModal() {
+        openModal('Di chuyển sách sang tủ khác', `
+          <div class="col">
+            <div>
+              <label class="field-label">Chọn sách</label>
+              <select class="select" id="m-mv-book">
+                ${state.books.map(b => `<option value="${b.id}">${esc(b.title)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Chuyển đến tủ</label>
+              <select class="select" id="m-mv-shelf">
+                ${state.shelves.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="row-between">
+              <button class="btn btn-outline" id="m-cancel">Hủy</button>
+              <button class="btn btn-primary" id="m-save">Di chuyển</button>
+            </div>
+          </div>
+        `, () => {
+          document.getElementById('m-cancel').onclick = closeModal;
+          document.getElementById('m-save').onclick = async () => {
+            const bookId = Number(document.getElementById('m-mv-book').value);
+            const shelfId = Number(document.getElementById('m-mv-shelf').value);
+            closeModal();
+            await Store.updateBook(bookId, { shelfId });
+          };
+        });
+      }
+
+      function openEditWordModal(word) {
+        openModal('Chỉnh sửa từ vựng', `
+          <div class="col">
+            <div>
+              <label class="field-label">Sách lưu trữ</label>
+              <select class="select" id="ew-book">
+                ${state.books.map(b => `<option value="${b.id}" ${b.id === word.bookId ? 'selected' : ''}>${esc(b.title)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Tiếng Anh</label>
+              <input class="input" id="ew-en" value="${esc(word.english)}" />
+            </div>
+            <div>
+              <label class="field-label">Nghĩa tiếng Việt</label>
+              <input class="input" id="ew-vi" value="${esc(word.vietnamese)}" />
+            </div>
+            <div class="grid-2">
+              <div><label class="field-label">IPA</label><input class="input" id="ew-ipa" value="${esc(word.ipa)}" /></div>
+              <div><label class="field-label">Từ loại</label><input class="input" id="ew-pos" value="${esc(word.partOfSpeech)}" /></div>
+            </div>
+            <div>
+              <label class="field-label">Câu ví dụ</label>
+              <textarea class="textarea" id="ew-ex">${esc(word.example)}</textarea>
+            </div>
+            <div class="row-between">
+              <button class="btn btn-outline" id="m-cancel">Hủy</button>
+              <button class="btn btn-primary" id="m-save">Lưu thay đổi</button>
+            </div>
+          </div>
+        `, () => {
+          document.getElementById('m-cancel').onclick = closeModal;
+          document.getElementById('m-save').onclick = async () => {
+            const en = document.getElementById('ew-en').value.trim();
+            const vi = document.getElementById('ew-vi').value.trim();
+            if (!en || !vi) return showToast('Vui lòng nhập đầy đủ từ và nghĩa');
+            closeModal();
+            await Store.updateWord(word.id, {
+              bookId: Number(document.getElementById('ew-book').value),
+              english: en,
+              vietnamese: vi,
+              ipa: document.getElementById('ew-ipa').value.trim(),
+              partOfSpeech: document.getElementById('ew-pos').value.trim(),
+              example: document.getElementById('ew-ex').value.trim()
+            });
+            showToast(`Đã cập nhật "${en}"`);
+          };
+        });
+      }
+
+      // ===== TAB 3: PRACTICE HUB + 3-TAB SETUP + 4 MODES =====
+      const PRACTICE_MODES = [
+        { key: 'flashcard', title: 'Thẻ ghi nhớ', desc: 'Lật thẻ 3D hai mặt, tự đánh giá mức độ nhớ từ nhanh chóng.' },
+        { key: 'quiz', title: 'Trắc nghiệm', desc: 'Chọn đáp án đúng trong 4 phương án theo nghĩa hoặc từ vựng.' },
+        { key: 'dictation', title: 'Nghe chép chính tả', desc: 'Nghe phát âm chuẩn và gõ lại chính xác từng ký tự tiếng Anh.' },
+        { key: 'cloze', title: 'Đọc & hoàn thành đoạn văn', desc: 'Điền từ vào ngữ cảnh đoạn văn hoàn chỉnh với kho từ gợi ý.' }
+      ];
+
+      function renderPracticeTab(root) {
+        if (state.practiceSession) {
+          return renderPracticeSession(root);
+        }
+        const total = state.words.length;
+        const unknown = state.words.filter(w => !w.isKnown).length;
+
+        root.innerHTML = `
+          <h1 class="page-title">Luyện tập từ vựng</h1>
+          <div class="hero-banner">
+            <div class="small muted">Sẵn sàng củng cố trí nhớ</div>
+            <div style="font-size: 1.45rem; font-weight: 800; margin-top: 2px;">${unknown} từ cần ôn • ${total} tổng từ</div>
+            <div class="small muted" style="margin-top: 4px;">Chọn một chế độ bên dưới để tùy chỉnh phạm vi sách, hiển thị và giọng đọc.</div>
+          </div>
+
+          <div class="grid-2 collapse-sm">
+            ${PRACTICE_MODES.map(m => `
+              <div class="book-card col" style="gap: 8px; padding: 18px;" data-start-mode="${m.key}">
+                <div class="row-between">
+                  <span class="badge primary">${m.title}</span>
+                  <span class="muted" style="width:20px;height:20px;display:grid;place-items:center;">${ICONS.chevRight}</span>
+                </div>
+                <div class="section-title">${m.title}</div>
+                <div class="small muted">${m.desc}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+        root.querySelectorAll('[data-start-mode]').forEach(el => {
+          el.onclick = () => openPracticeSetupModal(el.dataset.startMode);
+        });
+      }
+
+      function openPracticeSetupModal(modeKey, preselectedBooks = null) {
+        const modeInfo = PRACTICE_MODES.find(m => m.key === modeKey) || PRACTICE_MODES[0];
+        const cfg = {
+          mode: modeKey,
+          title: modeInfo.title,
+          setupTab: 'goal', // goal | view | voice
+          selectedBookIds: preselectedBooks ? [...preselectedBooks] : state.books.map(b => b.id),
+          target: 'en_to_vi', // en_to_vi | vi_to_en
+          knownFilter: 'all', // all | unknown | known
+          sort: 'random', // random | newest | alpha | review
+          autoMarkKnown: true,
+          showIpa: true,
+          showPos: true,
+          showExample: true,
+          showHint: true,
+          accent: state.preferences.ttsAccent || 'us',
+          rate: state.preferences.ttsSpeechRate || 0.95,
+          pitch: state.preferences.ttsPitch || 1.0,
+          autoPlay: !!state.preferences.ttsAutoPlay
+        };
+
+        const getMatchingWords = () => {
+          let list = state.words.filter(w => cfg.selectedBookIds.includes(w.bookId));
+          if (cfg.knownFilter === 'unknown') list = list.filter(w => !w.isKnown);
+          if (cfg.knownFilter === 'known') list = list.filter(w => w.isKnown);
+          if (cfg.sort === 'random') list = [...list].sort(() => Math.random() - 0.5);
+          else if (cfg.sort === 'alpha') list = [...list].sort((a, b) => a.english.localeCompare(b.english));
+          else if (cfg.sort === 'review') list = [...list].sort((a, b) => (a.correctCount || 0) - (b.correctCount || 0));
+          else list = [...list].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          return list;
+        };
+
+        const drawModal = () => {
+          const matched = getMatchingWords();
+          let body = '';
+          if (cfg.setupTab === 'goal') {
+            body = `
+              <div class="col">
+                <div>
+                  <div class="field-label">Phạm vi sách (${cfg.selectedBookIds.length}/${state.books.length})</div>
+                  <div class="row wrap" style="gap: 6px;">
+                    ${state.books.map(b => {
+                      const on = cfg.selectedBookIds.includes(b.id);
+                      return `<button type="button" class="chip ${on ? 'active' : ''}" data-ps-book="${b.id}">${esc(b.title)}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+                <div>
+                  <div class="field-label">Mục tiêu kiểm tra</div>
+                  <div class="segmented">
+                    <button type="button" class="${cfg.target === 'en_to_vi' ? 'active' : ''}" data-ps-target="en_to_vi">Tiếng Anh → Nghĩa</button>
+                    <button type="button" class="${cfg.target === 'vi_to_en' ? 'active' : ''}" data-ps-target="vi_to_en">Nghĩa → Tiếng Anh</button>
+                  </div>
+                </div>
+                <div>
+                  <div class="field-label">Lọc trạng thái từ</div>
+                  <div class="segmented">
+                    <button type="button" class="${cfg.knownFilter === 'all' ? 'active' : ''}" data-ps-kf="all">Tất cả</button>
+                    <button type="button" class="${cfg.knownFilter === 'unknown' ? 'active' : ''}" data-ps-kf="unknown">Chưa biết</button>
+                    <button type="button" class="${cfg.knownFilter === 'known' ? 'active' : ''}" data-ps-kf="known">Đã biết</button>
+                  </div>
+                </div>
+                <div>
+                  <div class="field-label">Kiểu sắp xếp</div>
+                  <select class="select" id="ps-sort">
+                    <option value="random" ${cfg.sort === 'random' ? 'selected' : ''}>Ngẫu nhiên</option>
+                    <option value="newest" ${cfg.sort === 'newest' ? 'selected' : ''}>Mới thêm gần đây</option>
+                    <option value="alpha" ${cfg.sort === 'alpha' ? 'selected' : ''}>Thứ tự A → Z</option>
+                    <option value="review" ${cfg.sort === 'review' ? 'selected' : ''}>Ưu tiên từ hay quên</option>
+                  </select>
+                </div>
+                <label class="row" style="cursor: pointer;">
+                  <input type="checkbox" id="ps-automark" ${cfg.autoMarkKnown ? 'checked' : ''} style="width:18px;height:18px;" />
+                  <span class="small">Tự động đánh dấu Đã thuộc / Chưa thuộc theo kết quả</span>
+                </label>
+              </div>
+            `;
+          } else if (cfg.setupTab === 'view') {
+            body = `
+              <div class="col">
+                <label class="row-between card" style="padding: 12px 14px; cursor: pointer;">
+                  <span>Hiển thị phiên âm (IPA)</span>
+                  <input type="checkbox" data-ps-view="showIpa" ${cfg.showIpa ? 'checked' : ''} style="width:20px;height:20px;" />
+                </label>
+                <label class="row-between card" style="padding: 12px 14px; cursor: pointer;">
+                  <span>Hiển thị từ loại (n / v / adj)</span>
+                  <input type="checkbox" data-ps-view="showPos" ${cfg.showPos ? 'checked' : ''} style="width:20px;height:20px;" />
+                </label>
+                <label class="row-between card" style="padding: 12px 14px; cursor: pointer;">
+                  <span>Hiển thị câu ví dụ ngữ cảnh</span>
+                  <input type="checkbox" data-ps-view="showExample" ${cfg.showExample ? 'checked' : ''} style="width:20px;height:20px;" />
+                </label>
+                <label class="row-between card" style="padding: 12px 14px; cursor: pointer;">
+                  <span>Hiển thị gợi ý nghĩa khi làm bài</span>
+                  <input type="checkbox" data-ps-view="showHint" ${cfg.showHint ? 'checked' : ''} style="width:20px;height:20px;" />
+                </label>
+              </div>
+            `;
+          } else {
+            body = `
+              <div class="col">
+                <div>
+                  <div class="field-label">Giọng đọc tiếng Anh</div>
+                  <div class="segmented">
+                    <button type="button" class="${cfg.accent === 'us' ? 'active' : ''}" data-ps-acc="us">Anh - Mỹ</button>
+                    <button type="button" class="${cfg.accent === 'uk' ? 'active' : ''}" data-ps-acc="uk">Anh - Anh</button>
+                    <button type="button" class="${cfg.accent === 'au' ? 'active' : ''}" data-ps-acc="au">Anh - Úc</button>
+                  </div>
+                </div>
+                <div>
+                  <div class="row-between field-label"><span>Tốc độ đọc</span><span>${cfg.rate.toFixed(2)}x</span></div>
+                  <input type="range" id="ps-rate" min="0.6" max="1.4" step="0.05" value="${cfg.rate}" style="width:100%;" />
+                </div>
+                <div>
+                  <div class="row-between field-label"><span>Cao độ giọng</span><span>${cfg.pitch.toFixed(2)}</span></div>
+                  <input type="range" id="ps-pitch" min="0.7" max="1.3" step="0.05" value="${cfg.pitch}" style="width:100%;" />
+                </div>
+                <label class="row" style="cursor: pointer;">
+                  <input type="checkbox" id="ps-autoplay" ${cfg.autoPlay ? 'checked' : ''} style="width:18px;height:18px;" />
+                  <span class="small">Tự động phát âm khi chuyển câu mới</span>
+                </label>
+                <button type="button" class="btn btn-outline" id="ps-test-voice">${ICONS.volume} Nghe thử giọng đọc</button>
+              </div>
+            `;
+          }
+
+          openModal(`Thiết lập: ${modeInfo.title}`, `
+            <div class="col">
+              <div class="segmented">
+                <button type="button" class="${cfg.setupTab === 'goal' ? 'active' : ''}" data-ps-tab="goal">Mục tiêu</button>
+                <button type="button" class="${cfg.setupTab === 'view' ? 'active' : ''}" data-ps-tab="view">Xem</button>
+                <button type="button" class="${cfg.setupTab === 'voice' ? 'active' : ''}" data-ps-tab="voice">Giọng nói</button>
+              </div>
+              ${body}
+              <div class="row-between" style="padding-top: 8px; border-top: 1px solid var(--border);">
+                <span class="small muted">Tìm thấy <strong>${matched.length}</strong> từ</span>
+                <div class="row">
+                  <button type="button" class="btn btn-outline" id="ps-cancel">Đóng</button>
+                  <button type="button" class="btn btn-primary" id="ps-go" ${matched.length === 0 ? 'disabled' : ''}>Bắt đầu</button>
+                </div>
+              </div>
+            </div>
+          `, () => {
+            document.querySelectorAll('[data-ps-tab]').forEach(b => b.onclick = () => { cfg.setupTab = b.dataset.psTab; drawModal(); });
+            document.querySelectorAll('[data-ps-book]').forEach(b => b.onclick = () => {
+              const id = Number(b.dataset.psBook);
+              if (cfg.selectedBookIds.includes(id)) cfg.selectedBookIds = cfg.selectedBookIds.filter(x => x !== id);
+              else cfg.selectedBookIds.push(id);
+              drawModal();
+            });
+            document.querySelectorAll('[data-ps-target]').forEach(b => b.onclick = () => { cfg.target = b.dataset.psTarget; drawModal(); });
+            document.querySelectorAll('[data-ps-kf]').forEach(b => b.onclick = () => { cfg.knownFilter = b.dataset.psKf; drawModal(); });
+            document.getElementById('ps-sort')?.addEventListener('change', e => { cfg.sort = e.target.value; });
+            document.getElementById('ps-automark')?.addEventListener('change', e => { cfg.autoMarkKnown = e.target.checked; });
+            document.querySelectorAll('[data-ps-view]').forEach(cb => cb.onchange = () => { cfg[cb.dataset.psView] = cb.checked; });
+            document.querySelectorAll('[data-ps-acc]').forEach(b => b.onclick = () => { cfg.accent = b.dataset.psAcc; drawModal(); });
+            document.getElementById('ps-rate')?.addEventListener('input', e => { cfg.rate = parseFloat(e.target.value); drawModal(); });
+            document.getElementById('ps-pitch')?.addEventListener('input', e => { cfg.pitch = parseFloat(e.target.value); drawModal(); });
+            document.getElementById('ps-autoplay')?.addEventListener('change', e => { cfg.autoPlay = e.target.checked; });
+            document.getElementById('ps-test-voice')?.addEventListener('click', () => speakText('Practice makes progress every day.', cfg));
+            document.getElementById('ps-cancel').onclick = closeModal;
+            document.getElementById('ps-go').onclick = () => {
+              const words = getMatchingWords();
+              if (words.length === 0) return;
+              closeModal();
+              startPracticeSession(cfg, words);
+            };
+          });
+        };
+        drawModal();
+      }
+
+      async function startPracticeSession(cfg, words) {
+        state.practiceSession = {
+          cfg,
+          words,
+          index: 0,
+          correct: 0,
+          done: false,
+          flipped: false,
+          quizOptions: [],
+          quizPicked: null,
+          dictInput: '',
+          dictChecked: null,
+          cloze: null,
+          clozeAnswers: {},
+          clozeGraded: false
+        };
+        if (cfg.mode === 'quiz') prepareQuizOptions();
+        if (cfg.mode === 'cloze') await prepareClozePassage();
+        render();
+        if (cfg.autoPlay && cfg.mode !== 'cloze' && words[0]) {
+          speakText(words[0].english, cfg);
+        }
+      }
+
+      function prepareQuizOptions() {
+        const ps = state.practiceSession;
+        const current = ps.words[ps.index];
+        if (!current) return;
+        const pool = state.words.filter(w => w.id !== current.id);
+        const distractors = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+        ps.quizOptions = [current, ...distractors].sort(() => Math.random() - 0.5);
+        ps.quizPicked = null;
+      }
+
+      async function prepareClozePassage() {
+        const ps = state.practiceSession;
+        const sel = ps.words.slice(0, 8);
+        if (state.mode === 'lan') {
+          try {
+            ps.cloze = await apiFetch('/api/practice/cloze', {
+              method: 'POST',
+              body: JSON.stringify({ wordIds: sel.map(w => w.id) })
+            });
+            return;
+          } catch (_) {}
+        }
+        const templates = [
+          ['Every morning, Linh reviews her English notes and focuses on ', ' before starting her day.'],
+          ['During a lively conversation, she noticed how natural ', ' sounds in context.'],
+          ['While reading an article online, she spotted the word ', ' right in the opening paragraph.'],
+          ['Her teacher recommended linking ', ' with a memorable real-life story.'],
+          ['In the afternoon, she wrote a short journal sentence using ', ' to express her idea clearly.'],
+          ['Before dinner, she listened to a podcast that highlighted ', ' in everyday speech.'],
+          ['Whenever she feels unsure about ', ', she checks the pronunciation and says it aloud.'],
+          ['By the end of the week, mastering ', ' boosted her confidence in reading and speaking.']
+        ];
+        const segments = [];
+        const blanks = [];
+        let carry = '';
+        sel.forEach((w, i) => {
+          const [pre, suf] = templates[i % templates.length];
+          segments.push(i === 0 ? pre : `${carry} ${pre}`);
+          carry = suf;
+          blanks.push({ index: i + 1, wordId: w.id, answerEnglish: w.english, hintVietnamese: w.vietnamese, ipa: w.ipa });
+        });
+        segments.push(carry);
+        ps.cloze = {
+          title: `Đoạn văn luyện tập (${sel.length} chỗ trống)`,
+          segments,
+          blanks,
+          wordBank: sel.map(w => w.english).sort(() => Math.random() - 0.5),
+          vietnameseSummary: blanks.map(b => `(${b.index}) ${b.hintVietnamese}`).join(' · ')
+        };
+      }
+
+      function renderPracticeSession(root) {
+        const ps = state.practiceSession;
+        const { cfg, words } = ps;
+
+        if (ps.done) {
+          const total = cfg.mode === 'cloze' ? (ps.cloze?.blanks?.length || words.length) : words.length;
+          const pct = total ? Math.round(ps.correct * 100 / total) : 0;
+          root.innerHTML = `
+            <div class="card col" style="text-align: center; padding: 34px 22px; align-items: center;">
+              <span class="badge success">Hoàn thành bài tập</span>
+              <h1 style="font-size: 2.2rem; font-weight: 800; color: var(--primary);">${pct}%</h1>
+              <div class="section-title">${esc(cfg.title)}</div>
+              <div class="muted">Bạn trả lời đúng <strong>${ps.correct} / ${total}</strong> câu. Kết quả đã được ghi vào Lịch học tập!</div>
+              <div class="row" style="margin-top: 12px;">
+                <button class="btn btn-outline" id="ps-exit-done">Quay lại Bài tập</button>
+                <button class="btn btn-primary" id="ps-retry-done">Làm lại</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('ps-exit-done').onclick = () => { state.practiceSession = null; render(); };
+          document.getElementById('ps-retry-done').onclick = () => startPracticeSession(cfg, [...words].sort(() => Math.random() - 0.5));
+          return;
+        }
+
+        const header = `
+          <div class="row-between" style="margin-bottom: 14px;">
+            <div class="row">
+              <button class="icon-btn" id="ps-exit" aria-label="Thoát">${ICONS.back}</button>
+              <div>
+                <div class="section-title">${esc(cfg.title)}</div>
+                <div class="xs muted">${cfg.mode === 'cloze' ? 'Đọc hiểu ngữ cảnh' : `Câu ${ps.index + 1} / ${words.length}`}</div>
+              </div>
+            </div>
+            <span class="badge primary">Đúng ${ps.correct}</span>
+          </div>
+          ${cfg.mode !== 'cloze' ? `
+            <div class="progress-track" style="margin: 0 0 18px;">
+              <div class="progress-fill" style="width: ${Math.round(((ps.index + 1) * 100) / words.length)}%;"></div>
+            </div>
+          ` : ''}
+        `;
+
+        const w = words[ps.index];
+        let body = '';
+
+        if (cfg.mode === 'flashcard') {
+          const frontMain = cfg.target === 'en_to_vi' ? w.english : w.vietnamese;
+          const backMain = cfg.target === 'en_to_vi' ? w.vietnamese : w.english;
+          body = `
+            <div class="flashcard-stage" id="fc-stage">
+              <div class="flashcard-inner ${ps.flipped ? 'flipped' : ''}">
+                <div class="flashcard-face">
+                  <span class="badge">Mặt trước • Chạm để lật</span>
+                  <div style="font-size: 1.85rem; font-weight: 800;">${esc(frontMain)}</div>
+                  ${cfg.target === 'en_to_vi' && cfg.showIpa && w.ipa ? `<div style="color: var(--primary); font-weight: 600;">${esc(w.ipa)}</div>` : ''}
+                  ${cfg.showPos && w.partOfSpeech ? `<span class="badge primary">${esc(w.partOfSpeech)}</span>` : ''}
+                  <button type="button" class="icon-btn tonal" id="fc-speak" style="margin-top: 8px;">${ICONS.volume}</button>
+                </div>
+                <div class="flashcard-face flashcard-back">
+                  <span class="badge primary">Đáp án</span>
+                  <div style="font-size: 1.65rem; font-weight: 800;">${esc(backMain)}</div>
+                  ${cfg.showIpa && w.ipa ? `<div style="color: var(--primary);">${esc(w.ipa)}</div>` : ''}
+                  ${cfg.showExample && w.example ? `<div class="small muted" style="max-width: 420px; font-style: italic;">"${esc(w.example)}"</div>` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top: 18px;">
+              <button class="btn btn-danger" id="fc-no">Chưa nhớ</button>
+              <button class="btn btn-primary" id="fc-yes">Đã thuộc</button>
+            </div>
+          `;
+        } else if (cfg.mode === 'quiz') {
+          const promptText = cfg.target === 'en_to_vi' ? w.english : w.vietnamese;
+          body = `
+            <div class="card col" style="align-items: center; text-align: center; padding: 26px 18px; margin-bottom: 16px;">
+              <span class="badge">${cfg.target === 'en_to_vi' ? 'Chọn nghĩa tiếng Việt đúng' : 'Chọn từ tiếng Anh đúng'}</span>
+              <div style="font-size: 1.7rem; font-weight: 800;">${esc(promptText)}</div>
+              ${cfg.target === 'en_to_vi' && cfg.showIpa && w.ipa ? `<div style="color: var(--primary);">${esc(w.ipa)}</div>` : ''}
+              ${cfg.target === 'en_to_vi' ? `<button class="icon-btn tonal" id="qz-speak">${ICONS.volume}</button>` : ''}
+            </div>
+            <div class="col" style="gap: 10px;">
+              ${ps.quizOptions.map(opt => {
+                const label = cfg.target === 'en_to_vi' ? opt.vietnamese : opt.english;
+                let cls = '';
+                if (ps.quizPicked !== null) {
+                  if (opt.id === w.id) cls = 'correct';
+                  else if (opt.id === ps.quizPicked) cls = 'wrong';
+                }
+                return `
+                  <button class="quiz-opt ${cls}" data-qz-opt="${opt.id}" ${ps.quizPicked !== null ? 'disabled' : ''}>
+                    <span>${esc(label)}</span>
+                    ${cls === 'correct' ? ICONS.check : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            ${ps.quizPicked !== null ? `
+              <div class="row-between" style="margin-top: 16px;">
+                <span class="small muted">${ps.quizPicked === w.id ? 'Chính xác!' : `Đáp án đúng: ${esc(cfg.target === 'en_to_vi' ? w.vietnamese : w.english)}`}</span>
+                <button class="btn btn-primary" id="qz-next">${ps.index + 1 >= words.length ? 'Xem kết quả' : 'Câu tiếp theo'}</button>
+              </div>
+            ` : ''}
+          `;
+        } else if (cfg.mode === 'dictation') {
+          body = `
+            <div class="card col" style="align-items: center; text-align: center; padding: 24px 18px;">
+              <span class="badge primary">Nghe và gõ lại từ tiếng Anh</span>
+              <div class="row" style="margin: 8px 0;">
+                <button class="btn btn-primary" id="dc-play">${ICONS.volume} Nghe phát âm</button>
+                <button class="btn btn-outline" id="dc-slow">Chậm (0.7x)</button>
+              </div>
+              ${cfg.showHint ? `<div class="small muted">Gợi ý nghĩa: <strong>${esc(w.vietnamese)}</strong></div>` : ''}
+              ${cfg.showIpa && w.ipa ? `<div class="xs" style="color: var(--primary);">${esc(w.ipa)}</div>` : ''}
+              <input class="input" id="dc-input" style="max-width: 420px; text-align: center; font-size: 1.1rem; font-weight: 700; margin-top: 8px;" placeholder="Gõ từ bạn nghe được..." value="${esc(ps.dictInput)}" ${ps.dictChecked !== null ? 'disabled' : ''} autocomplete="off" />
+              ${ps.dictChecked !== null ? `
+                <div class="badge ${ps.dictChecked ? 'success' : 'warning'}" style="padding: 8px 14px;">
+                  ${ps.dictChecked ? 'Chính xác tuyệt đối!' : `Đáp án đúng: ${esc(w.english)}`}
+                </div>
+                <button class="btn btn-primary" id="dc-next">${ps.index + 1 >= words.length ? 'Hoàn thành' : 'Từ tiếp theo'}</button>
+              ` : `
+                <div class="row">
+                  <button class="btn btn-outline" id="dc-hint">Gợi ý chữ cái</button>
+                  <button class="btn btn-primary" id="dc-check">Kiểm tra</button>
+                </div>
+              `}
+            </div>
+          `;
+        } else if (cfg.mode === 'cloze' && ps.cloze) {
+          const c = ps.cloze;
+          const passageHtml = c.segments.map((seg, i) => {
+            const b = c.blanks[i];
+            if (!b) return `<span>${esc(seg)}</span>`;
+            const val = ps.clozeAnswers[b.index] || '';
+            let cls = '';
+            if (ps.clozeGraded) {
+              cls = val.trim().toLowerCase() === b.answerEnglish.trim().toLowerCase() ? 'ok' : 'bad';
+            }
+            return `<span>${esc(seg)}</span><input class="cloze-blank ${cls}" data-cloze-idx="${b.index}" value="${esc(val)}" placeholder="(${b.index})" ${ps.clozeGraded ? 'disabled' : ''} />`;
+          }).join('');
+          body = `
+            <div class="card col">
+              <div class="section-title">${esc(c.title)}</div>
+              <div style="line-height: 2.2; font-size: 1.02rem;">${passageHtml}</div>
+              ${cfg.showHint && c.vietnameseSummary ? `<div class="small muted" style="padding: 10px 12px; background: var(--surface-2); border-radius: 10px;">${esc(c.vietnameseSummary)}</div>` : ''}
+              <div>
+                <div class="xs muted" style="font-weight: 700; margin-bottom: 6px;">Kho từ gợi ý (chạm để điền vào chỗ trống tiếp theo):</div>
+                <div class="row wrap" style="gap: 6px;">
+                  ${c.wordBank.map(wb => `<button type="button" class="chip" data-cloze-bank="${esc(wb)}">${esc(wb)}</button>`).join('')}
+                </div>
+              </div>
+              <div class="row-between" style="padding-top: 8px;">
+                ${ps.clozeGraded ? `
+                  <div class="small muted">Đáp án: ${c.blanks.map(b => `(${b.index}) <strong>${esc(b.answerEnglish)}</strong>`).join(' • ')}</div>
+                  <button class="btn btn-primary" id="cl-finish">Xem tổng kết</button>
+                ` : `
+                  <button class="btn btn-outline" id="cl-clear">Xóa điền lại</button>
+                  <button class="btn btn-primary" id="cl-grade">Chấm bài</button>
+                `}
+              </div>
+            </div>
+          `;
+        }
+
+        root.innerHTML = header + body;
+        document.getElementById('ps-exit').onclick = () => { window.speechSynthesis?.cancel(); state.practiceSession = null; render(); };
+
+        const advance = async (isCorrect) => {
+          if (isCorrect) ps.correct++;
+          await Store.recordPracticeResult(w.id, isCorrect, cfg.autoMarkKnown);
+          if (ps.index + 1 >= words.length) {
+            ps.done = true;
+            await Store.completePractice(cfg.title, ps.correct, words.length);
+            render();
+          } else {
+            ps.index++;
+            ps.flipped = false;
+            ps.dictInput = '';
+            ps.dictChecked = null;
+            if (cfg.mode === 'quiz') prepareQuizOptions();
+            render();
+            if (cfg.autoPlay && words[ps.index]) speakText(words[ps.index].english, cfg);
+          }
+        };
+
+        if (cfg.mode === 'flashcard') {
+          document.getElementById('fc-stage').onclick = (e) => {
+            if (e.target.closest('#fc-speak')) return;
+            ps.flipped = !ps.flipped; render();
+          };
+          document.getElementById('fc-speak').onclick = (e) => { e.stopPropagation(); speakText(w.english, cfg); };
+          document.getElementById('fc-no').onclick = () => advance(false);
+          document.getElementById('fc-yes').onclick = () => advance(true);
+        } else if (cfg.mode === 'quiz') {
+          document.getElementById('qz-speak')?.addEventListener('click', () => speakText(w.english, cfg));
+          root.querySelectorAll('[data-qz-opt]').forEach(btn => {
+            btn.onclick = () => {
+              ps.quizPicked = Number(btn.dataset.qzOpt);
+              render();
+            };
+          });
+          document.getElementById('qz-next')?.addEventListener('click', () => advance(ps.quizPicked === w.id));
+        } else if (cfg.mode === 'dictation') {
+          document.getElementById('dc-play').onclick = () => speakText(w.english, cfg);
+          document.getElementById('dc-slow').onclick = () => speakText(w.english, { ...cfg, rate: 0.68 });
+          const inp = document.getElementById('dc-input');
+          inp.oninput = () => { ps.dictInput = inp.value; };
+          const doCheck = () => {
+            ps.dictChecked = ps.dictInput.trim().toLowerCase() === w.english.trim().toLowerCase();
+            render();
+          };
+          inp.onkeydown = (e) => { if (e.key === 'Enter' && ps.dictChecked === null) doCheck(); };
+          document.getElementById('dc-hint')?.addEventListener('click', () => {
+            const target = w.english.trim();
+            ps.dictInput = target.slice(0, Math.min(target.length, ps.dictInput.length + 1));
+            render();
+          });
+          document.getElementById('dc-check')?.addEventListener('click', doCheck);
+          document.getElementById('dc-next')?.addEventListener('click', () => advance(!!ps.dictChecked));
+        } else if (cfg.mode === 'cloze' && ps.cloze) {
+          root.querySelectorAll('[data-cloze-idx]').forEach(inp => {
+            inp.oninput = () => { ps.clozeAnswers[Number(inp.dataset.clozeIdx)] = inp.value; };
+          });
+          root.querySelectorAll('[data-cloze-bank]').forEach(btn => {
+            btn.onclick = () => {
+              if (ps.clozeGraded) return;
+              const nextEmpty = ps.cloze.blanks.find(b => !(ps.clozeAnswers[b.index] || '').trim());
+              if (nextEmpty) {
+                ps.clozeAnswers[nextEmpty.index] = btn.dataset.clozeBank;
+                render();
+              }
+            };
+          });
+          document.getElementById('cl-clear')?.addEventListener('click', () => { ps.clozeAnswers = {}; render(); });
+          document.getElementById('cl-grade')?.addEventListener('click', async () => {
+            let ok = 0;
+            for (const b of ps.cloze.blanks) {
+              const matched = (ps.clozeAnswers[b.index] || '').trim().toLowerCase() === b.answerEnglish.trim().toLowerCase();
+              if (matched) ok++;
+              await Store.recordPracticeResult(b.wordId, matched, cfg.autoMarkKnown);
+            }
+            ps.correct = ok;
+            ps.clozeGraded = true;
+            await Store.completePractice(cfg.title, ok, ps.cloze.blanks.length);
+            render();
+          });
+          document.getElementById('cl-finish')?.addEventListener('click', () => { ps.done = true; render(); });
+        }
+      }
+
+      // ===== TAB 4: PROGRESS CALENDAR =====
+      function renderCalendarTab(root) {
+        const y = state.calYear, m = state.calMonth;
+        const firstDay = new Date(y, m, 1);
+        const startOffset = (firstDay.getDay() + 6) % 7; // Mon=0
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const todayEd = todayEpochDay();
+
+        const filteredLogs = state.activityLogs.filter(l => state.calCategory === 'ALL' || l.category === state.calCategory);
+        const byDay = {};
+        filteredLogs.forEach(l => {
+          if (!byDay[l.dateEpochDay]) byDay[l.dateEpochDay] = [];
+          byDay[l.dateEpochDay].push(l);
+        });
+
+        const selectedLogs = byDay[state.calSelectedDay] || [];
+        const activeDays = new Set(state.activityLogs.map(l => l.dateEpochDay));
+        let streak = 0;
+        for (let d = todayEd; activeDays.has(d); d--) streak++;
+        const exLogs = state.activityLogs.filter(l => l.category === 'EXERCISE' && l.accuracyPercent != null);
+        const avgAcc = exLogs.length ? Math.round(exLogs.reduce((a, b) => a + b.accuracyPercent, 0) / exLogs.length) : 0;
+
+        // 7-day chart
+        const last7 = [];
+        for (let i = 6; i >= 0; i--) {
+          const ed = todayEd - i;
+          const dt = dateFromEpochDay(ed);
+          const count = (state.activityLogs.filter(l => l.dateEpochDay === ed)).length;
+          last7.push({ label: `${dt.getUTCDate()}/${dt.getUTCMonth() + 1}`, count });
+        }
+        const maxBar = Math.max(1, ...last7.map(x => x.count));
+
+        let cells = '';
+        for (let i = 0; i < startOffset; i++) cells += '<div></div>';
+        for (let d = 1; d <= daysInMonth; d++) {
+          const ed = epochDayFromYMD(y, m, d);
+          const logs = byDay[ed] || [];
+          const hasV = logs.some(l => l.category === 'VOCABULARY');
+          const hasE = logs.some(l => l.category === 'EXERCISE');
+          cells += `
+            <button class="cal-day ${ed === todayEd ? 'today' : ''} ${ed === state.calSelectedDay ? 'selected' : ''}" data-cal-day="${ed}">
+              <span>${d}</span>
+              <span class="cal-dots">
+                ${hasV ? '<span class="cal-dot vocab"></span>' : ''}
+                ${hasE ? '<span class="cal-dot ex"></span>' : ''}
+              </span>
+            </button>
+          `;
+        }
+
+        const selDate = dateFromEpochDay(state.calSelectedDay);
+        root.innerHTML = `
+          <h1 class="page-title">Tiến độ &amp; Lịch học</h1>
+
+          <div class="grid-3" style="margin-bottom: 14px;">
+            <div class="card" style="padding: 14px;">
+              <div class="xs muted">Chuỗi ngày học</div>
+              <div style="font-size: 1.4rem; font-weight: 800; color: var(--primary);">${streak} ngày</div>
+            </div>
+            <div class="card" style="padding: 14px;">
+              <div class="xs muted">Đã thuộc</div>
+              <div style="font-size: 1.4rem; font-weight: 800; color: var(--success);">${state.words.filter(w => w.isKnown).length}/${state.words.length}</div>
+            </div>
+            <div class="card" style="padding: 14px;">
+              <div class="xs muted">Độ chính xác TB</div>
+              <div style="font-size: 1.4rem; font-weight: 800;">${avgAcc}%</div>
+            </div>
+          </div>
+
+          <div class="card col">
+            <div class="segmented">
+              <button class="${state.calCategory === 'ALL' ? 'active' : ''}" data-cal-cat="ALL">Tất cả</button>
+              <button class="${state.calCategory === 'VOCABULARY' ? 'active' : ''}" data-cal-cat="VOCABULARY">Từ vựng</button>
+              <button class="${state.calCategory === 'EXERCISE' ? 'active' : ''}" data-cal-cat="EXERCISE">Bài tập</button>
+            </div>
+
+            <div class="row-between">
+              <button class="icon-btn" id="cal-prev">${ICONS.back}</button>
+              <div class="section-title">Tháng ${m + 1} / ${y}</div>
+              <button class="icon-btn" id="cal-next">${ICONS.chevRight}</button>
+            </div>
+
+            <div class="cal-grid">
+              ${['T2','T3','T4','T5','T6','T7','CN'].map(w => `<div class="cal-weekday">${w}</div>`).join('')}
+              ${cells}
+            </div>
+          </div>
+
+          <div class="card col" style="margin-top: 14px;">
+            <div class="row-between">
+              <div class="section-title">Hoạt động ngày ${selDate.getUTCDate()}/${selDate.getUTCMonth() + 1}/${selDate.getUTCFullYear()}</div>
+              <span class="badge">${selectedLogs.length} mục</span>
+            </div>
+            ${selectedLogs.length === 0 ? '<div class="small muted">Chưa có hoạt động nào trong ngày này.</div>' : selectedLogs.map(l => `
+              <div class="row-between" style="padding: 10px 12px; border-radius: 12px; background: var(--surface-2);">
+                <div>
+                  <div style="font-weight: 700; font-size: 0.92rem;">${esc(l.actionTitle)}</div>
+                  <div class="xs muted">${esc(l.detailSummary)}</div>
+                </div>
+                <span class="badge ${l.category === 'EXERCISE' ? 'success' : 'primary'}">${l.category === 'EXERCISE' ? 'Bài tập' : 'Từ vựng'}</span>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="card col" style="margin-top: 14px;">
+            <div class="section-title">Thống kê 7 ngày gần nhất</div>
+            <div class="bar-chart">
+              ${last7.map(item => `
+                <div class="bar-col">
+                  <span class="xs muted" style="font-weight: 700;">${item.count}</span>
+                  <div class="bar-fill" style="height: ${Math.max(8, Math.round(item.count * 84 / maxBar))}px;"></div>
+                  <span class="xs muted">${item.label}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        document.getElementById('cal-prev').onclick = () => {
+          if (state.calMonth === 0) { state.calMonth = 11; state.calYear--; } else state.calMonth--;
+          render();
+        };
+        document.getElementById('cal-next').onclick = () => {
+          if (state.calMonth === 11) { state.calMonth = 0; state.calYear++; } else state.calMonth++;
+          render();
+        };
+        root.querySelectorAll('[data-cal-cat]').forEach(b => b.onclick = () => { state.calCategory = b.dataset.calCat; render(); });
+        root.querySelectorAll('[data-cal-day]').forEach(b => b.onclick = () => { state.calSelectedDay = Number(b.dataset.calDay); render(); });
+      }
+
+      // ===== TAB 5: SETTINGS =====
+      function renderSettingsTab(root) {
+        const p = state.preferences;
+        root.innerHTML = `
+          <h1 class="page-title">Cài đặt</h1>
+
+          <div class="card col">
+            <div class="row-between wrap">
+              <div>
+                <div class="section-title">Chế độ kết nối Web &amp; Mobile</div>
+                <div class="small muted">
+                  ${state.mode === 'lan'
+                    ? 'Đang kết nối trực tiếp qua Wi-Fi nội bộ với ứng dụng VocaBook Android — mọi thay đổi tự động đồng bộ tức thì.'
+                    : 'Đang chạy độc lập trên trình duyệt. Bạn có thể đồng bộ 2 chiều với điện thoại bằng Google Sheet hoặc tệp JSON/CSV bên dưới.'}
+                </div>
+              </div>
+              ${state.mode === 'lan' ? `<button class="btn btn-tonal" id="st-refresh-lan">${ICONS.refresh} Đồng bộ ngay</button>` : '<span class="badge primary">Web độc lập</span>'}
+            </div>
+          </div>
+
+          <div class="card col">
+            <div class="section-title">Chủ đề hiển thị</div>
+            <div class="segmented">
+              <button class="${p.themeMode === 'system' ? 'active' : ''}" data-st-theme="system">Theo hệ thống</button>
+              <button class="${p.themeMode === 'light' ? 'active' : ''}" data-st-theme="light">Sáng</button>
+              <button class="${p.themeMode === 'dark' ? 'active' : ''}" data-st-theme="dark">Tối</button>
+            </div>
+          </div>
+
+          <div class="card col">
+            <div class="section-title">Kết nối Google Sheet</div>
+            <div>
+              <label class="field-label">1. Liên kết Google Sheet công khai (CSV)</label>
+              <div class="row">
+                <input class="input grow" id="st-pub-url" placeholder="https://docs.google.com/spreadsheets/d/..." value="${esc(p.publicSheetUrl)}" />
+                <button class="btn btn-primary" id="st-pub-import" ${state.syncing ? 'disabled' : ''}>Nhập</button>
+              </div>
+            </div>
+            <div>
+              <label class="field-label">2. Google Apps Script Web App (Đồng bộ 2 chiều)</label>
+              <input class="input" id="st-as-url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(p.appsScriptUrl)}" />
+              <div class="row wrap" style="margin-top: 8px;">
+                <button class="btn btn-tonal" id="st-as-push" ${state.syncing ? 'disabled' : ''}>Đẩy lên Sheet</button>
+                <button class="btn btn-outline" id="st-as-pull" ${state.syncing ? 'disabled' : ''}>Kéo về máy</button>
+                <button class="btn-ghost" id="st-as-code">Xem mã Apps Script mẫu</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card col">
+            <div class="section-title">Tải &amp; Xuất dữ liệu</div>
+            <div class="row wrap">
+              <button class="btn btn-tonal" id="st-exp-json">Xuất JSON</button>
+              <button class="btn btn-outline" id="st-exp-csv">Xuất CSV</button>
+              <label class="btn btn-outline" style="cursor: pointer;">
+                Nhập JSON / CSV
+                <input type="file" id="st-imp-file" accept=".json,.csv,application/json,text/csv" style="display:none;" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card col">
+            <div class="section-title">Phông chữ &amp; Cỡ chữ</div>
+            <div class="row wrap" style="gap: 8px;">
+              ${FONT_OPTIONS.map(f => `<button class="chip ${p.fontOption === f.key ? 'active' : ''}" data-st-font="${f.key}">${f.label}</button>`).join('')}
+            </div>
+            <div class="segmented">
+              ${FONT_SCALES.map(s => `<button class="${p.fontScale === s.key ? 'active' : ''}" data-st-scale="${s.key}">${s.label}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="card col">
+            <div class="section-title">Giọng nói phát âm</div>
+            <div class="segmented">
+              <button class="${p.ttsAccent === 'us' ? 'active' : ''}" data-st-acc="us">Anh - Mỹ (US)</button>
+              <button class="${p.ttsAccent === 'uk' ? 'active' : ''}" data-st-acc="uk">Anh - Anh (UK)</button>
+              <button class="${p.ttsAccent === 'au' ? 'active' : ''}" data-st-acc="au">Anh - Úc (AU)</button>
+            </div>
+            <div>
+              <div class="row-between field-label"><span>Tốc độ đọc</span><span>${Number(p.ttsSpeechRate).toFixed(2)}x</span></div>
+              <input type="range" id="st-rate" min="0.6" max="1.4" step="0.05" value="${p.ttsSpeechRate}" style="width:100%;" />
+            </div>
+            <div>
+              <div class="row-between field-label"><span>Cao độ</span><span>${Number(p.ttsPitch).toFixed(2)}</span></div>
+              <input type="range" id="st-pitch" min="0.7" max="1.3" step="0.05" value="${p.ttsPitch}" style="width:100%;" />
+            </div>
+            <div class="row-between">
+              <label class="row" style="cursor:pointer;">
+                <input type="checkbox" id="st-autoplay" ${p.ttsAutoPlay ? 'checked' : ''} style="width:18px;height:18px;" />
+                <span class="small">Tự động phát âm trong bài tập</span>
+              </label>
+              <button class="btn btn-outline" id="st-test-tts">${ICONS.volume} Nghe thử</button>
+            </div>
+          </div>
+
+          <div class="card row-between">
+            <div>
+              <div class="section-title">VocaBook — Học từ vựng tiếng Anh</div>
+              <div class="small muted">Phiên bản kép Web &amp; Mobile hiện tại: ${esc(state.version)}</div>
+            </div>
+            <span class="badge primary" style="font-size: 0.88rem; padding: 6px 14px;">${esc(state.version)}</span>
+          </div>
+        `;
+
+        document.getElementById('st-refresh-lan')?.addEventListener('click', () => syncFromLan(false));
+        root.querySelectorAll('[data-st-theme]').forEach(b => b.onclick = () => Store.updatePreferences({ themeMode: b.dataset.stTheme }));
+        root.querySelectorAll('[data-st-font]').forEach(b => b.onclick = () => Store.updatePreferences({ fontOption: b.dataset.stFont }));
+        root.querySelectorAll('[data-st-scale]').forEach(b => b.onclick = () => Store.updatePreferences({ fontScale: b.dataset.stScale }));
+        root.querySelectorAll('[data-st-acc]').forEach(b => b.onclick = () => Store.updatePreferences({ ttsAccent: b.dataset.stAcc }));
+        document.getElementById('st-rate').onchange = e => Store.updatePreferences({ ttsSpeechRate: parseFloat(e.target.value) });
+        document.getElementById('st-pitch').onchange = e => Store.updatePreferences({ ttsPitch: parseFloat(e.target.value) });
+        document.getElementById('st-autoplay').onchange = e => Store.updatePreferences({ ttsAutoPlay: e.target.checked });
+        document.getElementById('st-test-tts').onclick = () => speakText('Welcome to VocaBook on Web and Mobile!');
+
+        document.getElementById('st-as-code').onclick = () => {
+          openModal('Mã Google Apps Script mẫu', `
+            <div class="col">
+              <div class="small muted">Mở Google Sheet → Tiện ích mở rộng → Apps Script → dán mã bên dưới → Triển khai dưới dạng Ứng dụng web (Quyền truy cập: Bất kỳ ai).</div>
+              <pre class="code-box">${esc(p.appsScriptTemplate || APPS_SCRIPT_FALLBACK)}</pre>
+              <div class="row-between">
+                <button class="btn btn-outline" id="m-close-as">Đóng</button>
+                <button class="btn btn-primary" id="m-copy-as">Sao chép mã</button>
+              </div>
+            </div>
+          `, () => {
+            document.getElementById('m-close-as').onclick = closeModal;
+            document.getElementById('m-copy-as').onclick = () => {
+              navigator.clipboard?.writeText(p.appsScriptTemplate || APPS_SCRIPT_FALLBACK);
+              showToast('Đã sao chép mã Apps Script');
+              closeModal();
+            };
+          });
+        };
+
+        // Export / Import
+        document.getElementById('st-exp-json').onclick = () => {
+          if (state.mode === 'lan') {
+            window.location.href = '/api/export/json';
+          } else {
+            downloadBlob(buildLocalJsonExport(), 'vocabook-backup.json', 'application/json');
+          }
+          showToast('Đã tải tệp sao lưu JSON');
+        };
+        document.getElementById('st-exp-csv').onclick = () => {
+          if (state.mode === 'lan') {
+            window.location.href = '/api/export/csv';
+          } else {
+            downloadBlob(buildLocalCsvExport(), 'vocabook-words.csv', 'text/csv;charset=utf-8');
+          }
+          showToast('Đã tải tệp CSV');
+        };
+        document.getElementById('st-imp-file').onchange = async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const text = await file.text();
+          const isJson = text.trimStart().startsWith('{') || text.trimStart().startsWith('[');
+          try {
+            if (state.mode === 'lan') {
+              const res = await apiFetch('/api/import', { method: 'POST', body: JSON.stringify({ content: text, isJson }) });
+              await syncFromLan(false);
+              showToast(`Đã nhập ${res.imported} từ vựng`);
+            } else {
+              const count = importLocalBackup(text, isJson);
+              showToast(`Đã nhập ${count} từ vựng`);
+            }
+          } catch (err) {
+            showToast('Lỗi nhập tệp: ' + err.message);
+          }
+        };
+
+        // Google Sheet Sync
+        document.getElementById('st-pub-import').onclick = async () => {
+          const url = document.getElementById('st-pub-url').value.trim();
+          if (!url) return showToast('Vui lòng dán liên kết Google Sheet công khai');
+          state.syncing = true; render();
+          try {
+            if (state.mode === 'lan') {
+              const res = await apiFetch('/api/sync/sheet-import', { method: 'POST', body: JSON.stringify({ url }) });
+              await syncFromLan(false);
+              showToast(`Đã nhập ${res.imported} từ từ Google Sheet`);
+            } else {
+              await Store.updatePreferences({ publicSheetUrl: url });
+              const csvUrl = toCsvExportUrl(url);
+              const resp = await fetch(csvUrl);
+              if (!resp.ok) throw new Error('Không thể tải Google Sheet (kiểm tra quyền chia sẻ công khai)');
+              const csv = await resp.text();
+              const count = importLocalBackup(csv, false);
+              showToast(`Đã nhập ${count} từ từ Google Sheet`);
+            }
+          } catch (err) {
+            showToast(err.message || 'Lỗi tải Google Sheet');
+          } finally {
+            state.syncing = false; render();
+          }
+        };
+
+        document.getElementById('st-as-push').onclick = async () => {
+          const url = document.getElementById('st-as-url').value.trim();
+          if (!url) return showToast('Vui lòng nhập URL Apps Script');
+          state.syncing = true; render();
+          try {
+            if (state.mode === 'lan') {
+              const res = await apiFetch('/api/sync/apps-script-push', { method: 'POST', body: JSON.stringify({ url }) });
+              showToast(res.message || 'Đã đẩy dữ liệu lên Google Sheet');
+            } else {
+              await Store.updatePreferences({ appsScriptUrl: url });
+              await fetch(url, { method: 'POST', mode: 'no-cors', body: buildLocalJsonExport() });
+              showToast('Đã gửi yêu cầu đẩy dữ liệu lên Apps Script');
+            }
+          } catch (err) {
+            showToast(err.message || 'Lỗi đẩy dữ liệu');
+          } finally {
+            state.syncing = false; render();
+          }
+        };
+
+        document.getElementById('st-as-pull').onclick = async () => {
+          const url = document.getElementById('st-as-url').value.trim();
+          if (!url) return showToast('Vui lòng nhập URL Apps Script');
+          state.syncing = true; render();
+          try {
+            if (state.mode === 'lan') {
+              const res = await apiFetch('/api/sync/apps-script-pull', { method: 'POST', body: JSON.stringify({ url }) });
+              await syncFromLan(false);
+              showToast(`Đã đồng bộ về ${res.imported} từ`);
+            } else {
+              await Store.updatePreferences({ appsScriptUrl: url });
+              const resp = await fetch(url);
+              const txt = await resp.text();
+              const count = importLocalBackup(txt, true);
+              showToast(`Đã đồng bộ về ${count} từ`);
+            }
+          } catch (err) {
+            showToast(err.message || 'Lỗi kéo dữ liệu');
+          } finally {
+            state.syncing = false; render();
+          }
+        };
+      }
+
+      // Local Export / Import helpers
+      function buildLocalJsonExport() {
+        const shelfById = Object.fromEntries(state.shelves.map(s => [s.id, s]));
+        const bookById = Object.fromEntries(state.books.map(b => [b.id, b]));
+        return JSON.stringify({
+          app: 'VocaBook',
+          version: state.version,
+          exportedAt: Date.now(),
+          words: state.words.map(w => {
+            const b = bookById[w.bookId];
+            const s = b ? shelfById[b.shelfId] : null;
+            return {
+              shelf: s?.name || 'Tủ mặc định',
+              book: b?.title || 'Từ vựng chung',
+              english: w.english, vietnamese: w.vietnamese, ipa: w.ipa || '',
+              partOfSpeech: w.partOfSpeech || '', example: w.example || '', isKnown: !!w.isKnown
+            };
+          }),
+          activityLogs: state.activityLogs
+        }, null, 2);
+      }
+
+      function buildLocalCsvExport() {
+        const shelfById = Object.fromEntries(state.shelves.map(s => [s.id, s]));
+        const bookById = Object.fromEntries(state.books.map(b => [b.id, b]));
+        const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const lines = ['Shelf,Book,English,Vietnamese,IPA,PartOfSpeech,Example,IsKnown'];
+        state.words.forEach(w => {
+          const b = bookById[w.bookId];
+          const s = b ? shelfById[b.shelfId] : null;
+          lines.push([s?.name || 'Tủ mặc định', b?.title || 'Từ vựng chung', w.english, w.vietnamese, w.ipa, w.partOfSpeech, w.example, !!w.isKnown].map(csvEsc).join(','));
+        });
+        return '\uFEFF' + lines.join('\n');
+      }
+
+      function toCsvExportUrl(raw) {
+        const m = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+        if (m) return `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv`;
+        return raw;
+      }
+
+      function importLocalBackup(text, isJson) {
+        let rows = [];
+        if (isJson) {
+          const parsed = JSON.parse(text);
+          rows = Array.isArray(parsed) ? parsed : (parsed.words || parsed.data || []);
+        } else {
+          const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].match(/(".*?"|[^,]+)(?=\s*,|\s*$)/g)?.map(c => c.replace(/^"|"$/g, '').replace(/""/g, '"')) || [];
+            if (cols.length >= 4) {
+              rows.push({ shelf: cols[0], book: cols[1], english: cols[2], vietnamese: cols[3], ipa: cols[4] || '', partOfSpeech: cols[5] || '', example: cols[6] || '', isKnown: String(cols[7]).toLowerCase() === 'true' });
+            } else if (cols.length >= 2) {
+              rows.push({ shelf: 'Tủ nhập mới', book: 'Google Sheet', english: cols[0], vietnamese: cols[1] });
+            }
+          }
+        }
+        let count = 0;
+        rows.forEach(r => {
+          const eng = String(r.english || r.word || '').trim();
+          if (!eng) return;
+          const sName = String(r.shelf || 'Tủ mặc định').trim() || 'Tủ mặc định';
+          let shelf = state.shelves.find(s => s.name.toLowerCase() === sName.toLowerCase());
+          if (!shelf) {
+            shelf = { id: nextLocalId(state.shelves), name: sName, isExpanded: true, sortOrder: state.shelves.length, createdAt: Date.now() };
+            state.shelves.push(shelf);
+          }
+          const bTitle = String(r.book || 'Từ vựng chung').trim() || 'Từ vựng chung';
+          let book = state.books.find(b => b.shelfId === shelf.id && b.title.toLowerCase() === bTitle.toLowerCase());
+          if (!book) {
+            book = { id: nextLocalId(state.books), shelfId: shelf.id, title: bTitle, description: '', accentColorKey: 'cobalt', sortOrder: state.books.length, createdAt: Date.now() };
+            state.books.push(book);
+          }
+          const existing = state.words.find(w => w.bookId === book.id && w.english.toLowerCase() === eng.toLowerCase());
+          if (existing) {
+            existing.vietnamese = r.vietnamese || existing.vietnamese;
+            existing.ipa = r.ipa || existing.ipa;
+            existing.partOfSpeech = r.partOfSpeech || existing.partOfSpeech;
+            existing.example = r.example || existing.example;
+            existing.isKnown = !!r.isKnown;
+          } else {
+            state.words.unshift({
+              id: nextLocalId(state.words), bookId: book.id, english: eng,
+              vietnamese: String(r.vietnamese || r.meaning || '(Chưa có nghĩa)'),
+              ipa: String(r.ipa || ''), partOfSpeech: String(r.partOfSpeech || ''), example: String(r.example || ''),
+              isKnown: !!r.isKnown, reviewCount: 0, correctCount: 0, createdAt: Date.now(), updatedAt: Date.now()
+            });
+          }
+          count++;
+        });
+        saveLocalFallback();
+        render();
+        return count;
+      }
+
+      function downloadBlob(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      // Modal Helpers
+      function openModal(title, innerHtml, onMount) {
+        const root = document.getElementById('modal-root');
+        root.innerHTML = `
+          <div class="modal-backdrop" id="modal-bg">
+            <div class="modal-card">
+              <div class="row-between" style="margin-bottom: 14px;">
+                <div class="section-title">${esc(title)}</div>
+                <button class="icon-btn" id="modal-x" aria-label="Đóng">${ICONS.close}</button>
+              </div>
+              ${innerHtml}
+            </div>
+          </div>
+        `;
+        document.getElementById('modal-x').onclick = closeModal;
+        document.getElementById('modal-bg').onclick = (e) => { if (e.target.id === 'modal-bg') closeModal(); };
+        if (onMount) onMount();
+      }
+
+      function closeModal() {
+        document.getElementById('modal-root').innerHTML = '';
+      }
+
+      // Master Render
+      function render() {
+        renderNav();
+        updateShellMeta();
+        const root = document.getElementById('app-root');
+        if (state.tab === 'add') renderAddTab(root);
+        else if (state.tab === 'vocab') renderVocabTab(root);
+        else if (state.tab === 'practice') renderPracticeTab(root);
+        else if (state.tab === 'calendar') renderCalendarTab(root);
+        else if (state.tab === 'settings') renderSettingsTab(root);
+      }
+
+      // Global Top/Sidebar Quick Controls
+      const toggleQuickTheme = () => {
+        const next = isDarkActive() ? 'light' : 'dark';
+        Store.updatePreferences({ themeMode: next });
+      };
+      document.getElementById('sb-theme-btn').onclick = toggleQuickTheme;
+      document.getElementById('mb-theme-btn').onclick = toggleQuickTheme;
+      document.getElementById('mb-sync-btn').onclick = () => syncFromLan(false);
+
+      initApp();
+    })();
+  </script>
+</body>
+</html>
