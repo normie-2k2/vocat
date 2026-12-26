@@ -34,7 +34,8 @@ data class UserPreferences(
     val publicSheetUrl: String = "",
     val appsScriptUrl: String = "",
     val lastSelectedBookId: Long = -1L,
-    val starter5000Seeded: Boolean = false
+    val starter5000Seeded: Boolean = false,
+    val savedPracticeDraftJson: String = ""
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -52,6 +53,7 @@ class UserPreferencesRepository(private val context: Context) {
         val APPS_SCRIPT_URL = stringPreferencesKey("apps_script_url")
         val LAST_SELECTED_BOOK_ID = longPreferencesKey("last_selected_book_id")
         val STARTER_5000_SEEDED = booleanPreferencesKey("starter_5000_seeded")
+        val SAVED_PRACTICE_DRAFT = stringPreferencesKey("saved_practice_draft")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.vocaBookDataStore.data.map { prefs ->
@@ -70,7 +72,8 @@ class UserPreferencesRepository(private val context: Context) {
             publicSheetUrl = prefs[Keys.PUBLIC_SHEET_URL] ?: "",
             appsScriptUrl = prefs[Keys.APPS_SCRIPT_URL] ?: "",
             lastSelectedBookId = prefs[Keys.LAST_SELECTED_BOOK_ID] ?: -1L,
-            starter5000Seeded = prefs[Keys.STARTER_5000_SEEDED] ?: false
+            starter5000Seeded = prefs[Keys.STARTER_5000_SEEDED] ?: false,
+            savedPracticeDraftJson = prefs[Keys.SAVED_PRACTICE_DRAFT] ?: ""
         )
     }
 
@@ -128,5 +131,13 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setStarter5000Seeded(seeded: Boolean) {
         context.vocaBookDataStore.edit { it[Keys.STARTER_5000_SEEDED] = seeded }
+    }
+
+    suspend fun setSavedPracticeDraftJson(json: String) {
+        context.vocaBookDataStore.edit { it[Keys.SAVED_PRACTICE_DRAFT] = json }
+    }
+
+    suspend fun clearSavedPracticeDraft() {
+        context.vocaBookDataStore.edit { it.remove(Keys.SAVED_PRACTICE_DRAFT) }
     }
 }

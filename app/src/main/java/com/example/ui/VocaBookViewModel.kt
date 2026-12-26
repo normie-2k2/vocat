@@ -5,11 +5,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.ActivityLogEntity
 import com.example.data.local.BookEntity
+import com.example.data.local.SavedPracticeDraft
 import com.example.data.local.ShelfLayoutMode
 import com.example.data.local.ShelfWithBooks
 import com.example.data.local.TtsAccent
 import com.example.data.local.VocaBookDatabase
 import com.example.data.local.WordEntity
+import com.example.data.local.WordMastery
 import com.example.data.preferences.UserPreferences
 import com.example.data.preferences.UserPreferencesRepository
 import com.example.data.repository.VocaBookRepository
@@ -49,6 +51,13 @@ sealed interface ClozeUiState {
     data class Error(val message: String) : ClozeUiState
 }
 
+data class SnackbarEvent(
+    val id: Long = System.nanoTime(),
+    val message: String,
+    val actionLabel: String? = null,
+    val onAction: (() -> Unit)? = null
+)
+
 class VocaBookViewModel(application: Application) : AndroidViewModel(application) {
     private val database = VocaBookDatabase.getInstance(application)
     val repository = VocaBookRepository(database.vocaBookDao())
@@ -83,8 +92,8 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
     private val _clozeState = MutableStateFlow<ClozeUiState>(ClozeUiState.Idle)
     val clozeState: StateFlow<ClozeUiState> = _clozeState.asStateFlow()
 
-    private val _snackbarMessage = MutableStateFlow<String?>(null)
-    val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
+    private val _snackbarEvent = MutableStateFlow<SnackbarEvent?>(null)
+    val snackbarEvent: StateFlow<SnackbarEvent?> = _snackbarEvent.asStateFlow()
 
     private val _isSyncing = MutableStateFlow(false)
     val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
@@ -106,11 +115,19 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun clearSnackbar() {
-        _snackbarMessage.value = null
+        _snackbarEvent.value = null
     }
 
     fun showMessage(msg: String) {
-        _snackbarMessage.value = msg
+        _snackbarEvent.value = SnackbarEvent(message = msg)
+    }
+
+    fun showUndoSnackbar(msg: String, actionLabel: String, onAction: () -> Unit) {
+        _snackbarEvent.value = SnackbarEvent(
+            message = msg,
+            actionLabel = actionLabel,
+            onAction = onAction
+        )
     }
 
     fun selectAddBook(bookId: Long) {
@@ -292,6 +309,13 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun cycleWordMastery(word: WordEntity) {
+        viewModelScope.launch {
+            val nextStatus = WordMastery.next(word.masteryStatus)
+            repository.setWordMastery(word, nextStatus)
+        }
+    }
+
     fun moveWordToBook(wordId: Long, targetBookId: Long) {
         viewModelScope.launch {
             repository.moveWordToBook(wordId, targetBookId)
@@ -302,7 +326,15 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
     fun deleteWord(word: WordEntity) {
         viewModelScope.launch {
             repository.deleteWord(word)
-            showMessage("Đã xóa \"${word.english}\"")
+            showUndoSnackbar(
+                msg = "Đã xóa \"${word.english}\"",
+                actionLabel = "Hoàn tác",
+                onAction = {
+                    viewModelScope.launch {
+                        repository.restoreWord(word)
+                    }
+                }
+            )
         }
     }
 
@@ -312,9 +344,22 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun savePracticeDraft(draft: SavedPracticeDraft) {
+        viewModelScope.launch {
+            preferencesRepository.setSavedPracticeDraftJson(draft.toJson())
+        }
+    }
+
+    fun clearPracticeDraft() {
+        viewModelScope.launch {
+            preferencesRepository.clearSavedPracticeDraft()
+        }
+    }
+
     fun logPracticeSession(exerciseTitle: String, correctCount: Int, totalCount: Int) {
         viewModelScope.launch {
             repository.logPracticeSession(exerciseTitle, correctCount, totalCount)
+            preferencesRepository.clearSavedPracticeDraft()
         }
     }
 

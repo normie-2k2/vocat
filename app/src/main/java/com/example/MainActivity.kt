@@ -39,8 +39,10 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -60,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.local.PracticeConfig
+import com.example.data.local.SavedPracticeDraft
 import com.example.data.local.WordEntity
 import com.example.ui.VocaBookViewModel
 import com.example.ui.screens.AddWordScreen
@@ -91,6 +94,14 @@ private enum class AppLayer {
     PRACTICE_SESSION
 }
 
+private data class ActivePracticeState(
+    val config: PracticeConfig,
+    val words: List<WordEntity>,
+    val initialIndex: Int = 0,
+    val initialCorrectCount: Int = 0,
+    val initialClozeAnswers: Map<Int, String> = emptyMap()
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,21 +121,33 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
     val selectedAddBookId by viewModel.selectedAddBookId.collectAsStateWithLifecycle()
     val suggestionState by viewModel.suggestionState.collectAsStateWithLifecycle()
     val clozeState by viewModel.clozeState.collectAsStateWithLifecycle()
-    val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
+    val snackbarEvent by viewModel.snackbarEvent.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
     val dictionaryImportProgress by viewModel.dictionaryImportProgress.collectAsStateWithLifecycle()
+
+    val savedPracticeDraft = remember(preferences.savedPracticeDraftJson) {
+        SavedPracticeDraft.fromJson(preferences.savedPracticeDraftJson)
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
     var currentTab by rememberSaveable { mutableStateOf(MainTab.ADD) }
     var openBookId by rememberSaveable { mutableStateOf<Long?>(null) }
     var practicePreselectedBookId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var activePracticeSession by remember { mutableStateOf<Pair<PracticeConfig, List<WordEntity>>?>(null) }
+    var activePracticeSession by remember { mutableStateOf<ActivePracticeState?>(null) }
 
-    LaunchedEffect(snackbarMessage) {
-        val msg = snackbarMessage
-        if (!msg.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(msg)
+    LaunchedEffect(snackbarEvent?.id) {
+        val event = snackbarEvent
+        if (event != null && event.message.isNotBlank()) {
+            val result = snackbarHostState.showSnackbar(
+                message = event.message,
+                actionLabel = event.actionLabel,
+                withDismissAction = event.actionLabel != null,
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                event.onAction?.invoke()
+            }
             viewModel.clearSnackbar()
         }
     }
@@ -322,10 +345,24 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                                     val activeSession = activePracticeSession
                                     if (activeSession != null) {
                                         PracticeSessionScreen(
-                                            config = activeSession.first,
-                                            sessionWords = activeSession.second,
+                                            config = activeSession.config,
+                                            sessionWords = activeSession.words,
                                             allWordsPool = allWords,
                                             clozeState = clozeState,
+                                            initialIndex = activeSession.initialIndex,
+                                            initialCorrectCount = activeSession.initialCorrectCount,
+                                            initialClozeAnswers = activeSession.initialClozeAnswers,
+                                            onSaveProgress = { idx, corr, clozeMap ->
+                                                viewModel.savePracticeDraft(
+                                                    SavedPracticeDraft(
+                                                        config = activeSession.config,
+                                                        wordIds = activeSession.words.map { it.id },
+                                                        currentIndex = idx,
+                                                        correctCount = corr,
+                                                        clozeAnswers = clozeMap
+                                                    )
+                                                )
+                                            },
                                             onGenerateCloze = { viewModel.generateClozePassage(it) },
                                             onSpeak = { text, accent, rate, pitch ->
                                                 viewModel.speak(text, accent, rate, pitch)
@@ -370,7 +407,7 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                                                 currentTab = MainTab.PRACTICE
                                             },
                                             onSpeak = { viewModel.speak(it) },
-                                            onToggleKnown = { word, known -> viewModel.toggleWordKnown(word, known) },
+                                            onCycleMastery = { word -> viewModel.cycleWordMastery(word) },
                                             onUpdateWord = { viewModel.updateWord(it) },
                                             onMoveWord = { wordId, targetBookId ->
                                                 viewModel.moveWordToBook(wordId, targetBookId)
@@ -435,14 +472,28 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                                                 shelvesWithBooks = shelvesWithBooks,
                                                 allWords = allWords,
                                                 preferences = preferences,
+                                                savedDraft = savedPracticeDraft,
                                                 preselectedBookId = practicePreselectedBookId,
                                                 onClearPreselectedBook = { practicePreselectedBookId = null },
                                                 onSpeakSample = { text, accent, rate, pitch ->
                                                     viewModel.speak(text, accent, rate, pitch)
                                                 },
                                                 onStartPractice = { config, filteredWords ->
-                                                    activePracticeSession = config to filteredWords
-                                                }
+                                                    activePracticeSession = ActivePracticeState(
+                                                        config = config,
+                                                        words = filteredWords
+                                                    )
+                                                },
+                                                onResumeDraft = { draft, words ->
+                                                    activePracticeSession = ActivePracticeState(
+                                                        config = draft.config,
+                                                        words = words,
+                                                        initialIndex = draft.currentIndex,
+                                                        initialCorrectCount = draft.correctCount,
+                                                        initialClozeAnswers = draft.clozeAnswers
+                                                    )
+                                                },
+                                                onDiscardDraft = { viewModel.clearPracticeDraft() }
                                             )
 
                                             MainTab.CALENDAR -> ProgressCalendarScreen(

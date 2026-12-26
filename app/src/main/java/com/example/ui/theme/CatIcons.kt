@@ -356,4 +356,89 @@ object CatIcons {
             }
         }
     }
+
+    // Cat Paw (Word Mastery Indicator: Outlined = Uncolored/None, Filled = Known Green / Unknown Red)
+    val PawOutlined: ImageVector by lazy { makePaw(filled = false) }
+    val PawFilled: ImageVector by lazy { makePaw(filled = true) }
+
+    private fun makePaw(filled: Boolean) = buildCatIcon("CatPaw_$filled", filled) { _ ->
+        val fillBrush = if (filled) SolidColor(Color.Black) else null
+        val strokeBrush = SolidColor(Color.Black)
+        val strokeW = if (filled) 1.0f else 1.75f
+
+        // Main palm pad (soft bean shape)
+        path(
+            fill = fillBrush,
+            stroke = strokeBrush,
+            strokeLineWidth = strokeW,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(12f, 11.4f)
+            curveTo(9.4f, 11.4f, 7.2f, 13.8f, 6.9f, 16.4f)
+            curveTo(6.6f, 18.6f, 8.2f, 20.0f, 10.1f, 19.7f)
+            curveTo(11.1f, 19.5f, 11.5f, 19.2f, 12f, 19.2f)
+            curveTo(12.5f, 19.2f, 12.9f, 19.5f, 13.9f, 19.7f)
+            curveTo(15.8f, 20.0f, 17.4f, 18.6f, 17.1f, 16.4f)
+            curveTo(16.8f, 13.8f, 14.6f, 11.4f, 12f, 11.4f)
+            close()
+        }
+
+        // Outer left toe bean
+        path(
+            fill = fillBrush,
+            stroke = strokeBrush,
+            strokeLineWidth = strokeW
+        ) {
+            moveTo(5.6f, 9.0f)
+            curveTo(4.4f, 9.3f, 3.8f, 10.7f, 4.3f, 12.0f)
+            curveTo(4.8f, 13.2f, 6.0f, 13.7f, 7.0f, 13.2f)
+            curveTo(8.0f, 12.7f, 8.3f, 11.4f, 7.8f, 10.2f)
+            curveTo(7.4f, 9.2f, 6.4f, 8.8f, 5.6f, 9.0f)
+            close()
+        }
+
+        // Inner left toe bean
+        path(
+            fill = fillBrush,
+            stroke = strokeBrush,
+            strokeLineWidth = strokeW
+        ) {
+            moveTo(9.4f, 4.9f)
+            curveTo(8.2f, 5.1f, 7.6f, 6.4f, 8.0f, 7.8f)
+            curveTo(8.4f, 9.1f, 9.5f, 9.8f, 10.5f, 9.5f)
+            curveTo(11.5f, 9.2f, 11.9f, 7.9f, 11.5f, 6.6f)
+            curveTo(11.1f, 5.4f, 10.2f, 4.7f, 9.4f, 4.9f)
+            close()
+        }
+
+        // Inner right toe bean
+        path(
+            fill = fillBrush,
+            stroke = strokeBrush,
+            strokeLineWidth = strokeW
+        ) {
+            moveTo(14.6f, 4.9f)
+            curveTo(13.8f, 4.7f, 12.9f, 5.4f, 12.5f, 6.6f)
+            curveTo(12.1f, 7.9f, 12.5f, 9.2f, 13.5f, 9.5f)
+            curveTo(14.5f, 9.8f, 15.6f, 9.1f, 16.0f, 7.8f)
+            curveTo(16.4f, 6.4f, 15.8f, 5.1f, 14.6f, 4.9f)
+            close()
+        }
+
+        // Outer right toe bean
+        path(
+            fill = fillBrush,
+            stroke = strokeBrush,
+            strokeLineWidth = strokeW
+        ) {
+            moveTo(18.4f, 9.0f)
+            curveTo(17.6f, 8.8f, 16.6f, 9.2f, 16.2f, 10.2f)
+            curveTo(15.7f, 11.4f, 16.0f, 12.7f, 17.0f, 13.2f)
+            curveTo(18.0f, 13.7f, 19.2f, 13.2f, 19.7f, 12.0f)
+            curveTo(20.2f, 10.7f, 19.6f, 9.3f, 18.4f, 9.0f)
+            close()
+        }
+    }
 }
+

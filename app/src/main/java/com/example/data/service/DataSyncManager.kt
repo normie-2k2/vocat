@@ -22,7 +22,8 @@ data class ImportedWordRow(
     val ipa: String = "",
     val partOfSpeech: String = "",
     val example: String = "",
-    val isKnown: Boolean = false
+    val isKnown: Boolean = false,
+    val masteryStatus: Int? = null
 )
 
 data class FullBackupPayload(
@@ -67,6 +68,7 @@ class DataSyncManager {
                     put("partOfSpeech", w.partOfSpeech)
                     put("example", w.example)
                     put("isKnown", w.isKnown)
+                    put("masteryStatus", w.masteryStatus)
                 }
             )
         }
@@ -146,7 +148,10 @@ class DataSyncManager {
                     ipa = obj.optString("ipa", "").trim(),
                     partOfSpeech = obj.optString("partOfSpeech", obj.optString("pos", "")).trim(),
                     example = obj.optString("example", "").trim(),
-                    isKnown = obj.optBoolean("isKnown", false)
+                    isKnown = obj.optBoolean("isKnown", false),
+                    masteryStatus = if (obj.has("masteryStatus") && !obj.isNull("masteryStatus")) {
+                        obj.optInt("masteryStatus")
+                    } else null
                 )
             )
         }

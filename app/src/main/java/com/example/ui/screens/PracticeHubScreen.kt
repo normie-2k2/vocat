@@ -1,5 +1,13 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,6 +31,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
@@ -30,21 +39,27 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CheckBox
 import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Hearing
+import androidx.compose.material.icons.rounded.LibraryBooks
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -64,15 +79,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.PracticeConfig
 import com.example.data.local.PracticeType
+import com.example.data.local.SavedPracticeDraft
 import com.example.data.local.ShelfWithBooks
 import com.example.data.local.TestTarget
 import com.example.data.local.TtsAccent
@@ -80,10 +97,6 @@ import com.example.data.local.WordEntity
 import com.example.data.local.WordFilterMode
 import com.example.data.local.WordSortOrder
 import com.example.data.preferences.UserPreferences
-import com.example.ui.theme.HeroBlueEndDark
-import com.example.ui.theme.HeroBlueEndLight
-import com.example.ui.theme.HeroBlueStartDark
-import com.example.ui.theme.HeroBlueStartLight
 import com.example.ui.theme.LocalIsDarkTheme
 import kotlin.math.roundToInt
 
@@ -92,10 +105,13 @@ fun PracticeHubScreen(
     shelvesWithBooks: List<ShelfWithBooks>,
     allWords: List<WordEntity>,
     preferences: UserPreferences,
+    savedDraft: SavedPracticeDraft?,
     preselectedBookId: Long?,
     onClearPreselectedBook: () -> Unit,
     onSpeakSample: (String, TtsAccent, Float, Float) -> Unit,
     onStartPractice: (PracticeConfig, List<WordEntity>) -> Unit,
+    onResumeDraft: (SavedPracticeDraft, List<WordEntity>) -> Unit,
+    onDiscardDraft: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var pendingPracticeType by remember { mutableStateOf<PracticeType?>(null) }
@@ -109,8 +125,14 @@ fun PracticeHubScreen(
         }
     }
 
-    val knownCount = remember(allWords) { allWords.count { it.isKnown } }
-    val unknownCount = remember(allWords) { allWords.count { !it.isKnown } }
+    val resumableWords = remember(savedDraft, allWords) {
+        if (savedDraft == null) {
+            emptyList()
+        } else {
+            val byId = allWords.associateBy { it.id }
+            savedDraft.wordIds.mapNotNull { byId[it] }
+        }
+    }
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -123,70 +145,15 @@ fun PracticeHubScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Vocabulary Readiness Hero Strip (no screen title)
-            item {
-                val isDark = LocalIsDarkTheme.current
-                val isMono = com.example.ui.theme.LocalIsMonochromeTheme.current
-                val gradient = Brush.linearGradient(
-                    colors = when {
-                        isMono && isDark -> listOf(com.example.ui.theme.HeroMonoStartDark, com.example.ui.theme.HeroMonoEndDark)
-                        isMono -> listOf(com.example.ui.theme.HeroMonoStartLight, com.example.ui.theme.HeroMonoEndLight)
-                        isDark -> listOf(HeroBlueStartDark, HeroBlueEndDark)
-                        else -> listOf(HeroBlueStartLight, HeroBlueEndLight)
-                    }
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.large)
-                        .background(gradient)
-                        .padding(horizontal = 18.dp, vertical = 16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "Kho từ sẵn sàng ôn tập",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color.White.copy(alpha = 0.85f)
-                            )
-                            Text(
-                                text = "${allWords.size} từ vựng",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.2f)
-                            ) {
-                                Text(
-                                    text = "$unknownCount chưa thuộc",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.2f)
-                            ) {
-                                Text(
-                                    text = "$knownCount đã biết",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-                    }
+            // Resume Incomplete Practice Session Card (persisted across restarts)
+            if (savedDraft != null && resumableWords.isNotEmpty()) {
+                item(key = "resume_practice_card") {
+                    ResumePracticeCard(
+                        draft = savedDraft,
+                        resolvedWords = resumableWords,
+                        onResume = { onResumeDraft(savedDraft, resumableWords) },
+                        onDiscard = onDiscardDraft
+                    )
                 }
             }
 
@@ -219,6 +186,122 @@ fun PracticeHubScreen(
                 onStartPractice(config, filteredWords)
             }
         )
+    }
+}
+
+@Composable
+private fun ResumePracticeCard(
+    draft: SavedPracticeDraft,
+    resolvedWords: List<WordEntity>,
+    onResume: () -> Unit,
+    onDiscard: () -> Unit
+) {
+    val isDark = LocalIsDarkTheme.current
+    val total = resolvedWords.size.coerceAtLeast(1)
+    val isCloze = draft.config.practiceType == PracticeType.READING_CLOZE
+    val doneUnits = if (isCloze) {
+        draft.clozeAnswers.values.count { it.isNotBlank() }.coerceAtMost(total)
+    } else {
+        draft.currentIndex.coerceIn(0, total)
+    }
+    val progressLabel = if (isCloze) {
+        "Đã điền $doneUnits / $total chỗ trống"
+    } else {
+        "Đang ở câu ${(draft.currentIndex + 1).coerceAtMost(total)} / $total • Đúng ${draft.correctCount}"
+    }
+    val progressFraction = (doneUnits.toFloat() / total).coerceIn(0.05f, 1f)
+
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.35f else 0.55f)),
+        border = BorderStroke(1.25.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("resume_practice_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Restore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Bài kiểm tra đang làm dở",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = draft.config.practiceType.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(
+                    text = progressLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                LinearProgressIndicator(
+                    progress = { progressFraction },
+                    strokeCap = StrokeCap.Round,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onDiscard,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier
+                        .weight(0.85f)
+                        .testTag("discard_practice_draft_button")
+                ) {
+                    Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Hủy")
+                }
+                Button(
+                    onClick = onResume,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier
+                        .weight(1.35f)
+                        .testTag("resume_practice_button")
+                ) {
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Làm tiếp")
+                }
+            }
+        }
     }
 }
 
@@ -326,16 +409,32 @@ fun PracticeConfigBottomSheet(
     }
 
     var activeTab by remember { mutableIntStateOf(0) }
+    // Default unchecked unless launched specifically from a book ("Ôn sách này")
     var selectedBookIds by remember {
-        mutableStateOf(initialSelectedBookIds ?: allBookIds)
+        mutableStateOf(initialSelectedBookIds ?: emptySet())
     }
+    // Shelf-first picker: show bookshelves first, expand only when tapped
+    var expandedShelfIds by remember {
+        mutableStateOf(
+            if (initialSelectedBookIds.isNullOrEmpty()) {
+                emptySet()
+            } else {
+                shelvesWithBooks
+                    .filter { shelf -> shelf.books.any { it.book.id in initialSelectedBookIds } }
+                    .map { it.shelf.id }
+                    .toSet()
+            }
+        )
+    }
+
     var customWordSelectionEnabled by remember { mutableStateOf(false) }
     var selectedWordIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var testTarget by remember { mutableStateOf(TestTarget.WORD_TO_MEANING) }
     var filterMode by remember { mutableStateOf(WordFilterMode.ALL) }
     var sortOrder by remember { mutableStateOf(WordSortOrder.RANDOM) }
     var autoMarkKnown by remember { mutableStateOf(true) }
-    var questionLimit by remember { mutableFloatStateOf(if (practiceType == PracticeType.READING_CLOZE) 6f else 15f) }
+    var questionCount by remember { mutableIntStateOf(if (practiceType == PracticeType.READING_CLOZE) 6 else 15) }
+    var questionCountText by remember { mutableStateOf(questionCount.toString()) }
 
     // View tab
     var showEnglish by remember { mutableStateOf(true) }
@@ -359,25 +458,40 @@ fun PracticeConfigBottomSheet(
         }
     }
 
-    val finalCandidateWords = remember(
-        wordsInSelectedBooks,
-        customWordSelectionEnabled,
-        selectedWordIds,
-        sortOrder,
-        questionLimit
-    ) {
-        val base = if (customWordSelectionEnabled && selectedWordIds.isNotEmpty()) {
+    val eligibleBaseWords = remember(wordsInSelectedBooks, customWordSelectionEnabled, selectedWordIds) {
+        if (customWordSelectionEnabled && selectedWordIds.isNotEmpty()) {
             wordsInSelectedBooks.filter { it.id in selectedWordIds }
         } else {
             wordsInSelectedBooks
         }
-        val sorted = when (sortOrder) {
-            WordSortOrder.RANDOM -> base.shuffled()
-            WordSortOrder.NEWEST -> base.sortedByDescending { it.createdAt }
-            WordSortOrder.OLDEST -> base.sortedBy { it.createdAt }
-            WordSortOrder.ALPHABETICAL -> base.sortedBy { it.english.lowercase() }
+    }
+
+    val maxSelectableCount = remember(eligibleBaseWords.size, practiceType) {
+        val rawMax = eligibleBaseWords.size.coerceAtLeast(1)
+        if (practiceType == PracticeType.READING_CLOZE) rawMax.coerceAtMost(8) else rawMax
+    }
+
+    LaunchedEffect(maxSelectableCount, eligibleBaseWords.size) {
+        if (eligibleBaseWords.isNotEmpty() && questionCount > maxSelectableCount) {
+            questionCount = maxSelectableCount
+            questionCountText = maxSelectableCount.toString()
         }
-        sorted.take(questionLimit.roundToInt().coerceAtLeast(1))
+    }
+
+    val effectiveLimit = questionCount.coerceIn(1, maxSelectableCount)
+
+    val finalCandidateWords = remember(
+        eligibleBaseWords,
+        sortOrder,
+        effectiveLimit
+    ) {
+        val sorted = when (sortOrder) {
+            WordSortOrder.RANDOM -> eligibleBaseWords.shuffled()
+            WordSortOrder.NEWEST -> eligibleBaseWords.sortedByDescending { it.createdAt }
+            WordSortOrder.OLDEST -> eligibleBaseWords.sortedBy { it.createdAt }
+            WordSortOrder.ALPHABETICAL -> eligibleBaseWords.sortedBy { it.english.lowercase() }
+        }
+        sorted.take(effectiveLimit)
     }
 
     ModalBottomSheet(
@@ -401,7 +515,11 @@ fun PracticeConfigBottomSheet(
                     style = MaterialTheme.typography.titleLarge
                 )
                 Text(
-                    text = "${finalCandidateWords.size} từ được chọn cho phiên luyện tập",
+                    text = if (selectedBookIds.isEmpty()) {
+                        "Chưa chọn sách nào"
+                    } else {
+                        "${finalCandidateWords.size} từ được chọn (${selectedBookIds.size} sách)"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -435,64 +553,175 @@ fun PracticeConfigBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(380.dp)
+                    .height(400.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 when (activeTab) {
                     0 -> {
-                        // Phạm vi kiểm tra: Chọn sách theo tủ
+                        // Shelf-First Scope Picker Header + Select All / Clear Selected
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Phạm vi sách kiểm tra",
+                                text = "Phạm vi sách",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            TextButton(
-                                onClick = {
-                                    selectedBookIds = if (selectedBookIds.size == allBookIds.size) {
-                                        emptySet()
-                                    } else {
-                                        allBookIds
-                                    }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton(
+                                    onClick = {
+                                        selectedBookIds = allBookIds
+                                    },
+                                    enabled = selectedBookIds.size < allBookIds.size,
+                                    modifier = Modifier.testTag("practice_select_all_books")
+                                ) {
+                                    Text("Chọn hết")
                                 }
-                            ) {
-                                Text(
-                                    if (selectedBookIds.size == allBookIds.size) "Bỏ chọn hết" else "Chọn tất cả"
-                                )
+                                TextButton(
+                                    onClick = {
+                                        selectedBookIds = emptySet()
+                                        selectedWordIds = emptySet()
+                                    },
+                                    enabled = selectedBookIds.isNotEmpty(),
+                                    modifier = Modifier.testTag("practice_clear_selected_books")
+                                ) {
+                                    Text("Xóa đã chọn")
+                                }
                             }
                         }
 
-                        shelvesWithBooks.forEach { shelfItem ->
-                            if (shelfItem.books.isNotEmpty()) {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        text = shelfItem.shelf.name,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary
+                        // Bookshelves First — Tap a shelf to reveal its books
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            shelvesWithBooks.forEach { shelfItem ->
+                                if (shelfItem.books.isNotEmpty()) {
+                                    val isExpanded = shelfItem.shelf.id in expandedShelfIds
+                                    val shelfBookIds = shelfItem.books.map { it.book.id }.toSet()
+                                    val selectedInShelf = shelfBookIds.count { it in selectedBookIds }
+                                    val chevronRot by animateFloatAsState(
+                                        targetValue = if (isExpanded) 180f else 0f,
+                                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                                        label = "practice_shelf_chevron_${shelfItem.shelf.id}"
                                     )
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+
+                                    Surface(
+                                        shape = MaterialTheme.shapes.small,
+                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (selectedInShelf > 0) {
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            }
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        shelfItem.books.forEach { b ->
-                                            val checked = b.book.id in selectedBookIds
-                                            FilterChip(
-                                                selected = checked,
-                                                onClick = {
-                                                    selectedBookIds = if (checked) {
-                                                        selectedBookIds - b.book.id
-                                                    } else {
-                                                        selectedBookIds + b.book.id
+                                        Column(modifier = Modifier.fillMaxWidth()) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        expandedShelfIds = if (isExpanded) {
+                                                            expandedShelfIds - shelfItem.shelf.id
+                                                        } else {
+                                                            expandedShelfIds + shelfItem.shelf.id
+                                                        }
                                                     }
-                                                },
-                                                label = { Text("${b.book.title} (${b.totalWords})") }
-                                            )
+                                                    .padding(horizontal = 12.dp, vertical = 12.dp)
+                                                    .testTag("practice_shelf_row_${shelfItem.shelf.id}"),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.LibraryBooks,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(19.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(10.dp))
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = shelfItem.shelf.name,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    Text(
+                                                        text = if (selectedInShelf > 0) {
+                                                            "Đã chọn $selectedInShelf/${shelfItem.books.size} sách"
+                                                        } else {
+                                                            "${shelfItem.books.size} sách • ${shelfItem.totalWords} từ"
+                                                        },
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = if (selectedInShelf > 0) {
+                                                            MaterialTheme.colorScheme.primary
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                                        }
+                                                    )
+                                                }
+                                                Icon(
+                                                    imageVector = Icons.Rounded.ExpandMore,
+                                                    contentDescription = if (isExpanded) "Thu gọn tủ" else "Mở tủ sách",
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.rotate(chevronRot)
+                                                )
+                                            }
+
+                                            AnimatedVisibility(
+                                                visible = isExpanded,
+                                                enter = expandVertically() + fadeIn(),
+                                                exit = shrinkVertically() + fadeOut()
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.End
+                                                    ) {
+                                                        val allInShelf = selectedInShelf == shelfBookIds.size
+                                                        TextButton(
+                                                            onClick = {
+                                                                selectedBookIds = if (allInShelf) {
+                                                                    selectedBookIds - shelfBookIds
+                                                                } else {
+                                                                    selectedBookIds + shelfBookIds
+                                                                }
+                                                            }
+                                                        ) {
+                                                            Text(if (allInShelf) "Bỏ chọn tủ này" else "Chọn cả tủ này")
+                                                        }
+                                                    }
+                                                    FlowRow(
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                    ) {
+                                                        shelfItem.books.forEach { b ->
+                                                            val checked = b.book.id in selectedBookIds
+                                                            FilterChip(
+                                                                selected = checked,
+                                                                onClick = {
+                                                                    selectedBookIds = if (checked) {
+                                                                        selectedBookIds - b.book.id
+                                                                    } else {
+                                                                        selectedBookIds + b.book.id
+                                                                    }
+                                                                },
+                                                                label = { Text("${b.book.title} (${b.totalWords})") }
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -597,6 +826,65 @@ fun PracticeConfigBottomSheet(
                             }
                         }
 
+                        // Word count: Slider + Numeric Input Box synced bidirectionally
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Số lượng từ kiểm tra",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = if (eligibleBaseWords.isEmpty()) {
+                                            "Chọn sách để xác định giới hạn tối đa"
+                                        } else {
+                                            "Tối đa $maxSelectableCount từ khả dụng"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                OutlinedTextField(
+                                    value = questionCountText,
+                                    onValueChange = { raw ->
+                                        val digits = raw.filter { it.isDigit() }.take(4)
+                                        questionCountText = digits
+                                        digits.toIntOrNull()?.let { parsed ->
+                                            val upper = if (eligibleBaseWords.isEmpty()) 999 else maxSelectableCount
+                                            questionCount = parsed.coerceIn(1, upper)
+                                        }
+                                    },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier
+                                        .width(88.dp)
+                                        .testTag("practice_word_count_input")
+                                )
+                            }
+                            val sliderUpper = if (eligibleBaseWords.isEmpty()) {
+                                if (practiceType == PracticeType.READING_CLOZE) 8f else 30f
+                            } else {
+                                maxSelectableCount.coerceAtLeast(2).toFloat()
+                            }
+                            Slider(
+                                value = questionCount.toFloat().coerceIn(1f, sliderUpper),
+                                onValueChange = { v ->
+                                    val rounded = v.roundToInt().coerceIn(1, sliderUpper.roundToInt())
+                                    questionCount = rounded
+                                    questionCountText = rounded.toString()
+                                },
+                                enabled = eligibleBaseWords.isEmpty() || maxSelectableCount > 1,
+                                valueRange = 1f..sliderUpper,
+                                modifier = Modifier.testTag("practice_word_count_slider")
+                            )
+                        }
+
                         // Mục tiêu kiểm tra (EN -> VI or VI -> EN)
                         if (practiceType == PracticeType.FLASHCARD || practiceType == PracticeType.MULTIPLE_CHOICE) {
                             Text(
@@ -664,12 +952,12 @@ fun PracticeConfigBottomSheet(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Tự động đánh dấu Đã biết / Chưa biết",
+                                    text = "Tự động đổi màu dấu chân mèo",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Text(
-                                    text = "Cập nhật trạng thái từ vựng dựa trên kết quả làm bài",
+                                    text = "Thuộc → xanh lục, chưa thuộc → đỏ sau khi làm bài",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -677,31 +965,6 @@ fun PracticeConfigBottomSheet(
                             Switch(
                                 checked = autoMarkKnown,
                                 onCheckedChange = { autoMarkKnown = it }
-                            )
-                        }
-
-                        // Question limit slider
-                        Column {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "Số lượng từ tối đa",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = "${questionLimit.roundToInt()} từ",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            val maxSlider = if (practiceType == PracticeType.READING_CLOZE) 8f else 30f
-                            Slider(
-                                value = questionLimit.coerceIn(3f, maxSlider),
-                                onValueChange = { questionLimit = it },
-                                valueRange = 3f..maxSlider
                             )
                         }
                     }
@@ -834,7 +1097,11 @@ fun PracticeConfigBottomSheet(
             ) {
                 if (finalCandidateWords.isEmpty()) {
                     Text(
-                        text = "Không có từ vựng nào phù hợp. Hãy thêm từ mới hoặc nới lỏng bộ lọc.",
+                        text = if (selectedBookIds.isEmpty()) {
+                            "Hãy mở tủ sách phía trên và chọn ít nhất 1 sách để bắt đầu."
+                        } else {
+                            "Không có từ vựng nào phù hợp. Hãy thêm từ mới hoặc nới lỏng bộ lọc."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -849,7 +1116,7 @@ fun PracticeConfigBottomSheet(
                             filterMode = filterMode,
                             sortOrder = sortOrder,
                             autoMarkKnown = autoMarkKnown,
-                            questionLimit = questionLimit.roundToInt(),
+                            questionLimit = effectiveLimit,
                             showEnglish = showEnglish,
                             showVietnamese = showVietnamese,
                             showIpa = showIpa,

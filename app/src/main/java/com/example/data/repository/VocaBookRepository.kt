@@ -8,6 +8,7 @@ import com.example.data.local.BookshelfEntity
 import com.example.data.local.ShelfWithBooks
 import com.example.data.local.VocaBookDao
 import com.example.data.local.WordEntity
+import com.example.data.local.WordMastery
 import com.example.data.service.DataSyncManager
 import com.example.data.service.ImportedWordRow
 import kotlinx.coroutines.flow.Flow
@@ -185,13 +186,23 @@ class VocaBookRepository(
     }
 
     suspend fun toggleWordKnown(word: WordEntity, isKnown: Boolean) {
+        setWordMastery(word, if (isKnown) WordMastery.KNOWN else WordMastery.NONE)
+    }
+
+    suspend fun setWordMastery(word: WordEntity, masteryStatus: Int) {
         val now = System.currentTimeMillis()
-        dao.setWordKnown(word.id, isKnown, now)
+        val isKnown = masteryStatus == WordMastery.KNOWN
+        dao.setWordMastery(word.id, isKnown, masteryStatus, now)
+        val title = when (masteryStatus) {
+            WordMastery.KNOWN -> "Đã thuộc \"${word.english}\""
+            WordMastery.UNKNOWN -> "Chưa thuộc \"${word.english}\""
+            else -> "Bỏ đánh dấu \"${word.english}\""
+        }
         dao.insertActivityLog(
             ActivityLogEntity(
                 dateEpochDay = todayEpochDay(),
                 category = ActivityCategory.VOCABULARY,
-                actionTitle = if (isKnown) "Đã thuộc \"${word.english}\"" else "Đánh dấu ôn lại \"${word.english}\"",
+                actionTitle = title,
                 detailSummary = word.vietnamese,
                 itemCount = 1,
                 timestamp = now
@@ -205,6 +216,10 @@ class VocaBookRepository(
 
     suspend fun deleteWord(word: WordEntity) {
         dao.deleteWord(word)
+    }
+
+    suspend fun restoreWord(word: WordEntity) {
+        dao.insertWord(word)
     }
 
     suspend fun deleteWordById(wordId: Long) {
@@ -229,11 +244,17 @@ class VocaBookRepository(
     suspend fun recordWordPracticeResult(wordId: Long, isCorrect: Boolean, autoMarkKnown: Boolean) {
         val all = dao.getAllWordsOnce()
         val existing = all.find { it.id == wordId } ?: return
-        val newKnown = if (autoMarkKnown) isCorrect else existing.isKnown
+        val newMastery = if (autoMarkKnown) {
+            if (isCorrect) WordMastery.KNOWN else WordMastery.UNKNOWN
+        } else {
+            existing.masteryStatus
+        }
+        val newKnown = newMastery == WordMastery.KNOWN
         dao.recordWordReview(
             wordId = wordId,
             correctDelta = if (isCorrect) 1 else 0,
-            isKnown = newKnown
+            isKnown = newKnown,
+            masteryStatus = newMastery
         )
     }
 
@@ -309,6 +330,8 @@ class VocaBookRepository(
                 id
             }
 
+            val resolvedMastery = row.masteryStatus ?: if (row.isKnown) WordMastery.KNOWN else WordMastery.NONE
+            val resolvedKnown = resolvedMastery == WordMastery.KNOWN
             val existingWord = dao.findWordInBook(bookId, row.english)
             if (existingWord != null) {
                 dao.updateWord(
@@ -317,7 +340,8 @@ class VocaBookRepository(
                         ipa = row.ipa.ifBlank { existingWord.ipa },
                         partOfSpeech = row.partOfSpeech.ifBlank { existingWord.partOfSpeech },
                         example = row.example.ifBlank { existingWord.example },
-                        isKnown = row.isKnown,
+                        isKnown = resolvedKnown,
+                        masteryStatus = resolvedMastery,
                         updatedAt = System.currentTimeMillis()
                     )
                 )
@@ -330,7 +354,8 @@ class VocaBookRepository(
                         ipa = row.ipa,
                         partOfSpeech = row.partOfSpeech,
                         example = row.example,
-                        isKnown = row.isKnown
+                        isKnown = resolvedKnown,
+                        masteryStatus = resolvedMastery
                     )
                 )
             }

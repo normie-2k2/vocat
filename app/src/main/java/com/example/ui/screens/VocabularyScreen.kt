@@ -75,8 +75,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -88,10 +86,6 @@ import com.example.data.local.BookshelfEntity
 import com.example.data.local.ShelfLayoutMode
 import com.example.data.local.ShelfWithBooks
 import com.example.ui.theme.BookAccentPalette
-import com.example.ui.theme.HeroBlueEndDark
-import com.example.ui.theme.HeroBlueEndLight
-import com.example.ui.theme.HeroBlueStartDark
-import com.example.ui.theme.HeroBlueStartLight
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.bookAccentColor
 
@@ -137,7 +131,7 @@ fun VocabularyScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Compact Action Row (no screen title)
+            // Compact Action Row (no summary banner, clear Grid/List switcher)
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -145,32 +139,65 @@ fun VocabularyScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "${shelvesWithBooks.size} tủ • $totalWords từ ($knownWords đã biết)",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = "${shelvesWithBooks.size} tủ • $totalWords từ",
+                        style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = {
-                                val next = if (layoutMode == ShelfLayoutMode.GRID) {
-                                    ShelfLayoutMode.LIST
-                                } else {
-                                    ShelfLayoutMode.GRID
-                                }
-                                onToggleLayout(next)
-                            },
-                            modifier = Modifier.testTag("toggle_shelf_layout_button")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
-                            Icon(
-                                imageVector = if (layoutMode == ShelfLayoutMode.GRID) {
-                                    Icons.AutoMirrored.Rounded.ViewList
-                                } else {
-                                    Icons.Rounded.GridView
-                                },
-                                contentDescription = "Đổi bố cục xem tủ sách",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                val gridSelected = layoutMode == ShelfLayoutMode.GRID
+                                IconButton(
+                                    onClick = {
+                                        onToggleLayout(ShelfLayoutMode.GRID)
+                                        if (shelvesWithBooks.none { it.shelf.isExpanded }) {
+                                            shelvesWithBooks.firstOrNull()?.let {
+                                                onToggleShelfExpanded(it.shelf.id, true)
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("toggle_shelf_layout_grid")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.GridView,
+                                        contentDescription = "Xem dạng lưới",
+                                        tint = if (gridSelected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                        }
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        onToggleLayout(ShelfLayoutMode.LIST)
+                                        if (shelvesWithBooks.none { it.shelf.isExpanded }) {
+                                            shelvesWithBooks.firstOrNull()?.let {
+                                                onToggleShelfExpanded(it.shelf.id, true)
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("toggle_shelf_layout_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ViewList,
+                                        contentDescription = "Xem dạng danh sách",
+                                        tint = if (!gridSelected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                        }
+                                    )
+                                }
+                            }
                         }
                         IconButton(
                             onClick = { showManageSheet = true },
@@ -182,75 +209,6 @@ fun VocabularyScreen(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
-                    }
-                }
-            }
-
-            // Library Summary Banner
-            item(key = "vocab_hero_banner") {
-                val isMono = com.example.ui.theme.LocalIsMonochromeTheme.current
-                val masteryTarget = if (totalWords == 0) 0f else knownWords.toFloat() / totalWords
-                val animatedMastery by animateFloatAsState(
-                    targetValue = masteryTarget,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
-                    label = "library_mastery"
-                )
-                val heroGradient = Brush.linearGradient(
-                    colors = when {
-                        isMono && isDark -> listOf(com.example.ui.theme.HeroMonoStartDark, com.example.ui.theme.HeroMonoEndDark)
-                        isMono -> listOf(com.example.ui.theme.HeroMonoStartLight, com.example.ui.theme.HeroMonoEndLight)
-                        isDark -> listOf(HeroBlueStartDark, HeroBlueEndDark)
-                        else -> listOf(HeroBlueStartLight, HeroBlueEndLight)
-                    }
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.large)
-                        .background(heroGradient)
-                        .padding(16.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = "Tổng quan thư viện",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = Color.White.copy(alpha = 0.85f)
-                                )
-                                Text(
-                                    text = "$totalWords từ vựng • ${shelvesWithBooks.size} tủ sách",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                            }
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.2f)
-                            ) {
-                                Text(
-                                    text = "${(masteryTarget * 100).toInt()}% thuộc",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-                        LinearProgressIndicator(
-                            progress = { animatedMastery },
-                            color = Color.White,
-                            trackColor = Color.White.copy(alpha = 0.24f),
-                            strokeCap = StrokeCap.Round,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                        )
                     }
                 }
             }

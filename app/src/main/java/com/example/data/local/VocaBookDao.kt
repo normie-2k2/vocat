@@ -129,8 +129,13 @@ interface VocaBookDao {
     @Update
     suspend fun updateWord(word: WordEntity)
 
-    @Query("UPDATE words SET isKnown = :isKnown, updatedAt = :updatedAt WHERE id = :wordId")
-    suspend fun setWordKnown(wordId: Long, isKnown: Boolean, updatedAt: Long = System.currentTimeMillis())
+    @Query("UPDATE words SET isKnown = :isKnown, masteryStatus = :masteryStatus, updatedAt = :updatedAt WHERE id = :wordId")
+    suspend fun setWordMastery(
+        wordId: Long,
+        isKnown: Boolean,
+        masteryStatus: Int,
+        updatedAt: Long = System.currentTimeMillis()
+    )
 
     @Query("UPDATE words SET bookId = :targetBookId, updatedAt = :updatedAt WHERE id = :wordId")
     suspend fun moveWordToBook(wordId: Long, targetBookId: Long, updatedAt: Long = System.currentTimeMillis())
@@ -138,12 +143,13 @@ interface VocaBookDao {
     @Query(
         "UPDATE words SET reviewCount = reviewCount + 1, " +
             "correctCount = correctCount + :correctDelta, " +
-            "isKnown = :isKnown, updatedAt = :updatedAt WHERE id = :wordId"
+            "isKnown = :isKnown, masteryStatus = :masteryStatus, updatedAt = :updatedAt WHERE id = :wordId"
     )
     suspend fun recordWordReview(
         wordId: Long,
         correctDelta: Int,
         isKnown: Boolean,
+        masteryStatus: Int,
         updatedAt: Long = System.currentTimeMillis()
     )
 

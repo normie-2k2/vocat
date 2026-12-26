@@ -102,6 +102,10 @@ fun PracticeSessionScreen(
     sessionWords: List<WordEntity>,
     allWordsPool: List<WordEntity>,
     clozeState: ClozeUiState,
+    initialIndex: Int = 0,
+    initialCorrectCount: Int = 0,
+    initialClozeAnswers: Map<Int, String> = emptyMap(),
+    onSaveProgress: (currentIndex: Int, correctCount: Int, clozeAnswers: Map<Int, String>) -> Unit,
     onGenerateCloze: (List<WordEntity>) -> Unit,
     onSpeak: (String, TtsAccent, Float, Float) -> Unit,
     onRecordWordResult: (Long, Boolean, Boolean) -> Unit,
@@ -109,8 +113,6 @@ fun PracticeSessionScreen(
     onExit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BackHandler { onExit() }
-
     val isDark = LocalIsDarkTheme.current
     val successColor = if (isDark) SuccessGreenDark else SuccessGreenLight
 
@@ -118,6 +120,35 @@ fun PracticeSessionScreen(
     var finalCorrect by remember { mutableIntStateOf(0) }
     var finalTotal by remember { mutableIntStateOf(sessionWords.size) }
     var sessionNonce by remember { mutableIntStateOf(0) }
+
+    var trackedIndex by remember { mutableIntStateOf(initialIndex.coerceIn(0, (sessionWords.size - 1).coerceAtLeast(0))) }
+    var trackedCorrect by remember { mutableIntStateOf(initialCorrectCount.coerceAtLeast(0)) }
+    var trackedClozeAnswers by remember { mutableStateOf(initialClozeAnswers) }
+
+    fun persistProgress(index: Int, correct: Int, clozeMap: Map<Int, String> = trackedClozeAnswers) {
+        trackedIndex = index
+        trackedCorrect = correct
+        trackedClozeAnswers = clozeMap
+        if (!isFinished && sessionWords.isNotEmpty()) {
+            onSaveProgress(index, correct, clozeMap)
+        }
+    }
+
+    fun exitWithSave() {
+        if (!isFinished && sessionWords.isNotEmpty()) {
+            onSaveProgress(trackedIndex, trackedCorrect, trackedClozeAnswers)
+        }
+        onExit()
+    }
+
+    BackHandler { exitWithSave() }
+
+    // Ensure a resumable draft exists even if the app is closed mid-session
+    LaunchedEffect(sessionNonce) {
+        if (!isFinished && sessionWords.isNotEmpty()) {
+            onSaveProgress(trackedIndex, trackedCorrect, trackedClozeAnswers)
+        }
+    }
 
     fun finish(correct: Int, total: Int) {
         finalCorrect = correct
@@ -142,7 +173,7 @@ fun PracticeSessionScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
-                    onClick = onExit,
+                    onClick = { exitWithSave() },
                     modifier = Modifier.testTag("practice_exit_button")
                 ) {
                     Icon(
@@ -173,6 +204,9 @@ fun PracticeSessionScreen(
                     successColor = successColor,
                     onRestart = {
                         isFinished = false
+                        trackedIndex = 0
+                        trackedCorrect = 0
+                        trackedClozeAnswers = emptyMap()
                         sessionNonce++
                         if (config.practiceType == PracticeType.READING_CLOZE) {
                             onGenerateCloze(sessionWords)
@@ -181,40 +215,54 @@ fun PracticeSessionScreen(
                     onDone = onExit
                 )
             } else {
+                val startIdx = if (sessionNonce == 0) initialIndex.coerceIn(0, (sessionWords.size - 1).coerceAtLeast(0)) else 0
+                val startCorrect = if (sessionNonce == 0) initialCorrectCount.coerceAtLeast(0) else 0
+                val startCloze = if (sessionNonce == 0) initialClozeAnswers else emptyMap()
+
                 when (config.practiceType) {
                     PracticeType.FLASHCARD -> FlashcardPracticeBody(
                         keyNonce = sessionNonce,
+                        initialIndex = startIdx,
+                        initialKnownCount = startCorrect,
                         config = config,
                         words = sessionWords,
                         successColor = successColor,
                         onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
                         onMarkWord = { id, known -> onRecordWordResult(id, known, true) },
+                        onProgressChange = { idx, known -> persistProgress(idx, known) },
                         onFinished = { correct, total -> finish(correct, total) }
                     )
 
                     PracticeType.MULTIPLE_CHOICE -> MultipleChoicePracticeBody(
                         keyNonce = sessionNonce,
+                        initialIndex = startIdx,
+                        initialCorrectCount = startCorrect,
                         config = config,
                         words = sessionWords,
                         pool = allWordsPool,
                         successColor = successColor,
                         onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
                         onRecordResult = { id, ok -> onRecordWordResult(id, ok, config.autoMarkKnown) },
+                        onProgressChange = { idx, corr -> persistProgress(idx, corr) },
                         onFinished = { correct, total -> finish(correct, total) }
                     )
 
                     PracticeType.DICTATION -> DictationPracticeBody(
                         keyNonce = sessionNonce,
+                        initialIndex = startIdx,
+                        initialCorrectCount = startCorrect,
                         config = config,
                         words = sessionWords,
                         successColor = successColor,
                         onSpeak = { text, rate -> onSpeak(text, config.ttsAccent, rate, config.pitch) },
                         onRecordResult = { id, ok -> onRecordWordResult(id, ok, config.autoMarkKnown) },
+                        onProgressChange = { idx, corr -> persistProgress(idx, corr) },
                         onFinished = { correct, total -> finish(correct, total) }
                     )
 
                     PracticeType.READING_CLOZE -> ReadingClozePracticeBody(
                         keyNonce = sessionNonce,
+                        initialClozeAnswers = startCloze,
                         config = config,
                         words = sessionWords,
                         clozeState = clozeState,
@@ -222,6 +270,7 @@ fun PracticeSessionScreen(
                         onGenerateCloze = { onGenerateCloze(sessionWords) },
                         onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
                         onRecordResult = { id, ok -> onRecordWordResult(id, ok, config.autoMarkKnown) },
+                        onAnswersChange = { map -> persistProgress(0, 0, map) },
                         onFinished = { correct, total -> finish(correct, total) }
                     )
                 }
@@ -233,16 +282,19 @@ fun PracticeSessionScreen(
 @Composable
 private fun FlashcardPracticeBody(
     keyNonce: Int,
+    initialIndex: Int,
+    initialKnownCount: Int,
     config: PracticeConfig,
     words: List<WordEntity>,
     successColor: androidx.compose.ui.graphics.Color,
     onSpeak: (String) -> Unit,
     onMarkWord: (Long, Boolean) -> Unit,
+    onProgressChange: (Int, Int) -> Unit,
     onFinished: (Int, Int) -> Unit
 ) {
-    var currentIndex by remember(keyNonce) { mutableIntStateOf(0) }
+    var currentIndex by remember(keyNonce) { mutableIntStateOf(initialIndex) }
     var isFlipped by remember(keyNonce) { mutableStateOf(false) }
-    var knownCount by remember(keyNonce) { mutableIntStateOf(0) }
+    var knownCount by remember(keyNonce) { mutableIntStateOf(initialKnownCount) }
 
     val currentWord = words.getOrNull(currentIndex) ?: return
 
@@ -456,7 +508,9 @@ private fun FlashcardPracticeBody(
                 onClick = {
                     onMarkWord(currentWord.id, false)
                     if (currentIndex + 1 < words.size) {
-                        currentIndex++
+                        val nextIdx = currentIndex + 1
+                        currentIndex = nextIdx
+                        onProgressChange(nextIdx, knownCount)
                     } else {
                         onFinished(knownCount, words.size)
                     }
@@ -477,7 +531,9 @@ private fun FlashcardPracticeBody(
                     knownCount = nextKnown
                     onMarkWord(currentWord.id, true)
                     if (currentIndex + 1 < words.size) {
-                        currentIndex++
+                        val nextIdx = currentIndex + 1
+                        currentIndex = nextIdx
+                        onProgressChange(nextIdx, nextKnown)
                     } else {
                         onFinished(nextKnown, words.size)
                     }
@@ -500,16 +556,19 @@ private fun FlashcardPracticeBody(
 @Composable
 private fun MultipleChoicePracticeBody(
     keyNonce: Int,
+    initialIndex: Int,
+    initialCorrectCount: Int,
     config: PracticeConfig,
     words: List<WordEntity>,
     pool: List<WordEntity>,
     successColor: androidx.compose.ui.graphics.Color,
     onSpeak: (String) -> Unit,
     onRecordResult: (Long, Boolean) -> Unit,
+    onProgressChange: (Int, Int) -> Unit,
     onFinished: (Int, Int) -> Unit
 ) {
-    var currentIndex by remember(keyNonce) { mutableIntStateOf(0) }
-    var correctCount by remember(keyNonce) { mutableIntStateOf(0) }
+    var currentIndex by remember(keyNonce) { mutableIntStateOf(initialIndex) }
+    var correctCount by remember(keyNonce) { mutableIntStateOf(initialCorrectCount) }
     var selectedOption by remember(keyNonce, currentIndex) { mutableStateOf<String?>(null) }
 
     val currentWord = words.getOrNull(currentIndex) ?: return
@@ -703,7 +762,9 @@ private fun MultipleChoicePracticeBody(
             Button(
                 onClick = {
                     if (currentIndex + 1 < words.size) {
-                        currentIndex++
+                        val nextIdx = currentIndex + 1
+                        currentIndex = nextIdx
+                        onProgressChange(nextIdx, correctCount)
                     } else {
                         onFinished(correctCount, words.size)
                     }
@@ -726,15 +787,18 @@ private fun MultipleChoicePracticeBody(
 @Composable
 private fun DictationPracticeBody(
     keyNonce: Int,
+    initialIndex: Int,
+    initialCorrectCount: Int,
     config: PracticeConfig,
     words: List<WordEntity>,
     successColor: androidx.compose.ui.graphics.Color,
     onSpeak: (String, Float) -> Unit,
     onRecordResult: (Long, Boolean) -> Unit,
+    onProgressChange: (Int, Int) -> Unit,
     onFinished: (Int, Int) -> Unit
 ) {
-    var currentIndex by remember(keyNonce) { mutableIntStateOf(0) }
-    var correctCount by remember(keyNonce) { mutableIntStateOf(0) }
+    var currentIndex by remember(keyNonce) { mutableIntStateOf(initialIndex) }
+    var correctCount by remember(keyNonce) { mutableIntStateOf(initialCorrectCount) }
     var typedInput by remember(keyNonce, currentIndex) { mutableStateOf("") }
     var checked by remember(keyNonce, currentIndex) { mutableStateOf(false) }
     var isAnswerCorrect by remember(keyNonce, currentIndex) { mutableStateOf(false) }
@@ -932,7 +996,9 @@ private fun DictationPracticeBody(
             Button(
                 onClick = {
                     if (currentIndex + 1 < words.size) {
-                        currentIndex++
+                        val nextIdx = currentIndex + 1
+                        currentIndex = nextIdx
+                        onProgressChange(nextIdx, correctCount)
                     } else {
                         onFinished(correctCount, words.size)
                     }
@@ -952,6 +1018,7 @@ private fun DictationPracticeBody(
 @Composable
 private fun ReadingClozePracticeBody(
     keyNonce: Int,
+    initialClozeAnswers: Map<Int, String>,
     config: PracticeConfig,
     words: List<WordEntity>,
     clozeState: ClozeUiState,
@@ -959,6 +1026,7 @@ private fun ReadingClozePracticeBody(
     onGenerateCloze: () -> Unit,
     onSpeak: (String) -> Unit,
     onRecordResult: (Long, Boolean) -> Unit,
+    onAnswersChange: (Map<Int, String>) -> Unit,
     onFinished: (Int, Int) -> Unit
 ) {
     LaunchedEffect(keyNonce) {
@@ -1010,7 +1078,11 @@ private fun ReadingClozePracticeBody(
 
         is ClozeUiState.Ready -> {
             val passage = clozeState.passage
-            val answers = remember(passage, keyNonce) { mutableStateMapOf<Int, String>() }
+            val answers = remember(passage, keyNonce) {
+                mutableStateMapOf<Int, String>().apply {
+                    putAll(initialClozeAnswers)
+                }
+            }
             var activeBlankIndex by remember(passage, keyNonce) { mutableIntStateOf(1) }
             var checked by remember(passage, keyNonce) { mutableStateOf(false) }
 
@@ -1155,6 +1227,7 @@ private fun ReadingClozePracticeBody(
                                     selected = alreadyUsed,
                                     onClick = {
                                         answers[activeBlankIndex] = bankWord
+                                        onAnswersChange(answers.toMap())
                                         val nextEmpty = passage.blanks.firstOrNull {
                                             answers[it.index].isNullOrBlank()
                                         }
@@ -1204,6 +1277,7 @@ private fun ReadingClozePracticeBody(
                                         if (!checked) {
                                             activeBlankIndex = blank.index
                                             answers[blank.index] = it
+                                            onAnswersChange(answers.toMap())
                                         }
                                     },
                                     label = {

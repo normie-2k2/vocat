@@ -69,6 +69,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -97,6 +100,7 @@ fun AddWordScreen(
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
+    val focusManager = LocalFocusManager.current
     var english by rememberSaveable { mutableStateOf("") }
     var vietnamese by rememberSaveable { mutableStateOf("") }
     var ipa by rememberSaveable { mutableStateOf("") }
@@ -107,7 +111,8 @@ fun AddWordScreen(
     var editingOptionDraft by remember { mutableStateOf("") }
     var isAddingCustomOption by remember { mutableStateOf(false) }
     var newCustomOptionDraft by remember { mutableStateOf("") }
-    var lastAutoVietnamese by remember { mutableStateOf("") }
+    var englishWasFocused by remember { mutableStateOf(false) }
+    var lastSuggestedEnglish by remember { mutableStateOf("") }
     var lastAutoIpa by remember { mutableStateOf("") }
     var lastAutoPos by remember { mutableStateOf("") }
     var lastAutoExample by remember { mutableStateOf("") }
@@ -133,7 +138,6 @@ fun AddWordScreen(
             current.add(trimmed)
         }
         vietnamese = current.joinToString(", ")
-        lastAutoVietnamese = ""
         validationError = null
     }
 
@@ -150,11 +154,18 @@ fun AddWordScreen(
             if (selectedIdx >= 0) {
                 current[selectedIdx] = cleaned
                 vietnamese = current.joinToString(", ")
-                lastAutoVietnamese = ""
             }
         }
         editingOptionIndex = null
         editingOptionDraft = ""
+    }
+
+    fun triggerSuggestionOnFinish() {
+        val trimmed = english.trim()
+        if (trimmed.length >= 2 && !trimmed.equals(lastSuggestedEnglish, ignoreCase = true)) {
+            lastSuggestedEnglish = trimmed
+            onRequestSuggestion(trimmed, false)
+        }
     }
 
     fun resetForm() {
@@ -168,7 +179,7 @@ fun AddWordScreen(
         editingOptionDraft = ""
         isAddingCustomOption = false
         newCustomOptionDraft = ""
-        lastAutoVietnamese = ""
+        lastSuggestedEnglish = ""
         lastAutoIpa = ""
         lastAutoPos = ""
         lastAutoExample = ""
@@ -176,7 +187,8 @@ fun AddWordScreen(
         onClearSuggestion()
     }
 
-    // Auto-complete Vietnamese meaning, editable meaning options, IPA, POS, and example silently
+    // Show suggested meaning options list (without pre-filling the Vietnamese input field)
+    // and auto-fill IPA, POS, and example silently once English input finishes
     LaunchedEffect(suggestionState) {
         if (suggestionState is WordSuggestionUiState.Ready) {
             val res = suggestionState.result
@@ -184,13 +196,6 @@ fun AddWordScreen(
                 meaningOptions = res.meanings
                 editingOptionIndex = null
                 editingOptionDraft = ""
-                val primaryMeaning = res.meanings.firstOrNull().orEmpty()
-                if (primaryMeaning.isNotBlank() &&
-                    (vietnamese.isBlank() || vietnamese == lastAutoVietnamese)
-                ) {
-                    vietnamese = primaryMeaning
-                    lastAutoVietnamese = primaryMeaning
-                }
                 if (res.ipa.isNotBlank() && (ipa.isBlank() || ipa == lastAutoIpa)) {
                     ipa = res.ipa
                     lastAutoIpa = res.ipa
@@ -320,10 +325,8 @@ fun AddWordScreen(
                                 onValueChange = { value ->
                                     english = value
                                     validationError = null
-                                    if (value.trim().length >= 2) {
-                                        onRequestSuggestion(value, true)
-                                    } else {
-                                        if (vietnamese == lastAutoVietnamese) vietnamese = ""
+                                    if (!value.trim().equals(lastSuggestedEnglish, ignoreCase = true)) {
+                                        lastSuggestedEnglish = ""
                                         if (ipa == lastAutoIpa) ipa = ""
                                         if (partOfSpeech == lastAutoPos) partOfSpeech = ""
                                         if (example == lastAutoExample) example = ""
@@ -332,7 +335,6 @@ fun AddWordScreen(
                                         editingOptionDraft = ""
                                         isAddingCustomOption = false
                                         newCustomOptionDraft = ""
-                                        lastAutoVietnamese = ""
                                         lastAutoIpa = ""
                                         lastAutoPos = ""
                                         lastAutoExample = ""
@@ -352,9 +354,25 @@ fun AddWordScreen(
                                     }
                                 },
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                                keyboardActions = KeyboardActions(
+                                    onNext = {
+                                        triggerSuggestionOnFinish()
+                                        focusManager.moveFocus(FocusDirection.Down)
+                                    },
+                                    onDone = {
+                                        triggerSuggestionOnFinish()
+                                        focusManager.clearFocus()
+                                    }
+                                ),
                                 shape = MaterialTheme.shapes.small,
                                 modifier = Modifier
                                     .weight(1f)
+                                    .onFocusChanged { focusState ->
+                                        if (englishWasFocused && !focusState.isFocused) {
+                                            triggerSuggestionOnFinish()
+                                        }
+                                        englishWasFocused = focusState.isFocused
+                                    }
                                     .testTag("english_word_input")
                             )
                             FilledTonalIconButton(
@@ -376,7 +394,6 @@ fun AddWordScreen(
                             value = vietnamese,
                             onValueChange = {
                                 vietnamese = it
-                                lastAutoVietnamese = ""
                                 validationError = null
                             },
                             label = { Text("Nghĩa tiếng Việt *") },
@@ -385,10 +402,7 @@ fun AddWordScreen(
                             trailingIcon = {
                                 if (vietnamese.isNotEmpty()) {
                                     IconButton(
-                                        onClick = {
-                                            vietnamese = ""
-                                            lastAutoVietnamese = ""
-                                        }
+                                        onClick = { vietnamese = "" }
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Clear,
@@ -407,8 +421,7 @@ fun AddWordScreen(
                         val showMeaningOptionsSection =
                             suggestionState is WordSuggestionUiState.Loading ||
                                 meaningOptions.isNotEmpty() ||
-                                isAddingCustomOption ||
-                                english.trim().length >= 2
+                                isAddingCustomOption
 
                         AnimatedVisibility(
                             visible = showMeaningOptionsSection,

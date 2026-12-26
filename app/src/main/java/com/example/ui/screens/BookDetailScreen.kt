@@ -27,26 +27,27 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,10 +56,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,11 +72,18 @@ import com.example.data.local.BookWithStats
 import com.example.data.local.ShelfWithBooks
 import com.example.data.local.WordEntity
 import com.example.data.local.WordFilterMode
+import com.example.data.local.WordMastery
+import com.example.ui.theme.CatIcons
 import com.example.ui.theme.LocalIsDarkTheme
-import com.example.ui.theme.SuccessGreenDark
-import com.example.ui.theme.SuccessGreenLight
 import com.example.ui.theme.bookAccentColor
 
+// Explicit semantic paw colors preserved even in Monochrome theme
+private val PawKnownGreenLight = Color(0xFF16A34A)
+private val PawKnownGreenDark = Color(0xFF34D399)
+private val PawUnknownRedLight = Color(0xFFDC2626)
+private val PawUnknownRedDark = Color(0xFFF87171)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookDetailScreen(
     bookStats: BookWithStats,
@@ -83,7 +93,7 @@ fun BookDetailScreen(
     onAddWordToThisBook: (Long) -> Unit,
     onPracticeThisBook: (Long) -> Unit,
     onSpeak: (String) -> Unit,
-    onToggleKnown: (WordEntity, Boolean) -> Unit,
+    onCycleMastery: (WordEntity) -> Unit,
     onUpdateWord: (WordEntity) -> Unit,
     onMoveWord: (Long, Long) -> Unit,
     onDeleteWord: (WordEntity) -> Unit,
@@ -93,7 +103,8 @@ fun BookDetailScreen(
 
     val isDark = LocalIsDarkTheme.current
     val accent = bookAccentColor(bookStats.book.accentColorKey, isDark)
-    val knownGreen = if (isDark) SuccessGreenDark else SuccessGreenLight
+    val pawGreen = if (isDark) PawKnownGreenDark else PawKnownGreenLight
+    val pawRed = if (isDark) PawUnknownRedDark else PawUnknownRedLight
 
     var searchQuery by remember { mutableStateOf("") }
     var filterMode by remember { mutableStateOf(WordFilterMode.ALL) }
@@ -104,8 +115,8 @@ fun BookDetailScreen(
         words.filter { w ->
             val matchFilter = when (filterMode) {
                 WordFilterMode.ALL -> true
-                WordFilterMode.KNOWN_ONLY -> w.isKnown
-                WordFilterMode.UNKNOWN_ONLY -> !w.isKnown
+                WordFilterMode.KNOWN_ONLY -> w.masteryStatus == WordMastery.KNOWN || w.isKnown
+                WordFilterMode.UNKNOWN_ONLY -> w.masteryStatus != WordMastery.KNOWN && !w.isKnown
             }
             val q = searchQuery.trim()
             val matchSearch = q.isEmpty() ||
@@ -201,7 +212,7 @@ fun BookDetailScreen(
                 }
             }
 
-            // Search + Filter chips
+            // Search + Filter chips + Swipe hint
             if (words.isNotEmpty()) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -282,136 +293,90 @@ fun BookDetailScreen(
                 }
             } else {
                 items(filteredWords, key = { it.id }) { word ->
-                    var menuExpanded by remember { mutableStateOf(false) }
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shadowElevation = if (isDark) 0.dp else 1.5.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateItem()
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                IconButton(onClick = { onToggleKnown(word, !word.isKnown) }) {
-                                    Icon(
-                                        imageVector = if (word.isKnown) {
-                                            Icons.Rounded.CheckCircle
-                                        } else {
-                                            Icons.Rounded.RadioButtonUnchecked
-                                        },
-                                        contentDescription = if (word.isKnown) "Đã biết" else "Chưa biết",
-                                        tint = if (word.isKnown) knownGreen else MaterialTheme.colorScheme.outline
-                                    )
+                    val dismissState = rememberSwipeToDismissBoxState(
+                        confirmValueChange = { value ->
+                            when (value) {
+                                SwipeToDismissBoxValue.EndToStart -> {
+                                    onDeleteWord(word)
+                                    true
                                 }
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Text(
-                                            text = word.english,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                        if (word.partOfSpeech.isNotBlank()) {
-                                            Surface(
-                                                shape = RoundedCornerShape(6.dp),
-                                                color = MaterialTheme.colorScheme.surfaceVariant
-                                            ) {
-                                                Text(
-                                                    text = word.partOfSpeech,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                    if (word.ipa.isNotBlank()) {
-                                        Text(
-                                            text = word.ipa,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
+                                SwipeToDismissBoxValue.StartToEnd -> {
+                                    editWordTarget = word
+                                    false
                                 }
-                                IconButton(onClick = { onSpeak(word.english) }) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                        contentDescription = "Phát âm ${word.english}",
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                Box {
-                                    IconButton(onClick = { menuExpanded = true }) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.MoreVert,
-                                            contentDescription = "Tùy chọn cho ${word.english}"
-                                        )
-                                    }
-                                    DropdownMenu(
-                                        expanded = menuExpanded,
-                                        onDismissRequest = { menuExpanded = false }
-                                    ) {
-                                        DropdownMenuItem(
-                                            text = { Text("Chỉnh sửa từ") },
-                                            leadingIcon = { Icon(Icons.Rounded.Edit, null) },
-                                            onClick = {
-                                                menuExpanded = false
-                                                editWordTarget = word
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("Chuyển sang sách khác") },
-                                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.DriveFileMove, null) },
-                                            onClick = {
-                                                menuExpanded = false
-                                                moveWordTarget = word
-                                            }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("Xóa từ") },
-                                            leadingIcon = {
-                                                Icon(
-                                                    Icons.Rounded.DeleteOutline,
-                                                    null,
-                                                    tint = MaterialTheme.colorScheme.error
-                                                )
-                                            },
-                                            onClick = {
-                                                menuExpanded = false
-                                                onDeleteWord(word)
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-
-                            Text(
-                                text = word.vietnamese,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(start = 12.dp)
-                            )
-                            if (word.example.isNotBlank()) {
-                                Text(
-                                    text = "\"${word.example}\"",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 12.dp)
-                                )
+                                SwipeToDismissBoxValue.Settled -> false
                             }
                         }
+                    )
+
+                    SwipeToDismissBox(
+                        state = dismissState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .animateItem(),
+                        backgroundContent = {
+                            val direction = dismissState.dismissDirection
+                            val isDeleteSwipe = direction == SwipeToDismissBoxValue.EndToStart
+                            val isEditSwipe = direction == SwipeToDismissBoxValue.StartToEnd
+                            val bgColor = when {
+                                isDeleteSwipe -> PawUnknownRedLight
+                                isEditSwipe -> MaterialTheme.colorScheme.primary
+                                else -> Color.Transparent
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(MaterialTheme.shapes.medium)
+                                    .background(bgColor)
+                                    .padding(horizontal = 20.dp),
+                                contentAlignment = if (isDeleteSwipe) Alignment.CenterEnd else Alignment.CenterStart
+                            ) {
+                                if (isEditSwipe) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Edit,
+                                            contentDescription = "Chỉnh sửa",
+                                            tint = MaterialTheme.colorScheme.onPrimary
+                                        )
+                                        Text(
+                                            text = "Chỉnh sửa",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onPrimary
+                                        )
+                                    }
+                                } else if (isDeleteSwipe) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = "Xóa",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color.White
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = "Xóa",
+                                            tint = Color.White
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    ) {
+                        WordItemCard(
+                            word = word,
+                            isDark = isDark,
+                            pawGreen = pawGreen,
+                            pawRed = pawRed,
+                            onSpeak = { onSpeak(word.english) },
+                            onCycleMastery = { onCycleMastery(word) }
+                        )
                     }
                 }
             }
@@ -419,7 +384,7 @@ fun BookDetailScreen(
         }
     }
 
-    // Edit Word Dialog
+    // Edit Word Dialog (triggered by swiping right)
     editWordTarget?.let { word ->
         var eng by remember(word.id) { mutableStateOf(word.english) }
         var vi by remember(word.id) { mutableStateOf(word.vietnamese) }
@@ -464,6 +429,22 @@ fun BookDetailScreen(
                         label = { Text("Câu ví dụ") },
                         modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedButton(
+                        onClick = {
+                            editWordTarget = null
+                            moveWordTarget = word
+                        },
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.DriveFileMove,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Chuyển sang sách khác")
+                    }
                 }
             },
             confirmButton = {
@@ -539,5 +520,155 @@ fun BookDetailScreen(
                 TextButton(onClick = { moveWordTarget = null }) { Text("Đóng") }
             }
         )
+    }
+}
+
+@Composable
+private fun WordItemCard(
+    word: WordEntity,
+    isDark: Boolean,
+    pawGreen: Color,
+    pawRed: Color,
+    onSpeak: () -> Unit,
+    onCycleMastery: () -> Unit
+) {
+    val mastery = word.masteryStatus
+    val pawColor = when (mastery) {
+        WordMastery.KNOWN -> pawGreen
+        WordMastery.UNKNOWN -> pawRed
+        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)
+    }
+    val pawIcon = if (mastery == WordMastery.NONE) CatIcons.PawOutlined else CatIcons.PawFilled
+    val pawLabel = when (mastery) {
+        WordMastery.KNOWN -> "Đã thuộc (xanh lục) - chạm để đổi"
+        WordMastery.UNKNOWN -> "Chưa thuộc (đỏ) - chạm để đổi"
+        else -> "Chưa đánh dấu - chạm để đổi màu"
+    }
+    val borderColor = when (mastery) {
+        WordMastery.KNOWN -> pawGreen.copy(alpha = 0.35f)
+        WordMastery.UNKNOWN -> pawRed.copy(alpha = 0.35f)
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
+
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, borderColor),
+        shadowElevation = if (isDark) 0.dp else 1.5.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("word_card_${word.id}")
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Header Row: English + POS + Audio | Top-Right Cat Paw
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = word.english,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (word.partOfSpeech.isNotBlank()) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                ) {
+                                    Text(
+                                        text = word.partOfSpeech,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                        if (word.ipa.isNotBlank()) {
+                            Text(
+                                text = word.ipa,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    // Audio button + Top-right 3-state Cat Paw
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = onSpeak,
+                            modifier = Modifier.testTag("word_speak_${word.id}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                contentDescription = "Phát âm ${word.english}",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = onCycleMastery,
+                            modifier = Modifier.testTag("word_paw_${word.id}")
+                        ) {
+                            Icon(
+                                imageVector = pawIcon,
+                                contentDescription = pawLabel,
+                                tint = pawColor,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Visually separated Vietnamese meaning block
+                HorizontalDivider(
+                    thickness = 0.75.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                )
+
+                Text(
+                    text = word.vietnamese,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                // Single-line truncated example sentence
+                if (word.example.isNotBlank()) {
+                    Text(
+                        text = "\"${word.example}\"",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontStyle = FontStyle.Italic,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
     }
 }
