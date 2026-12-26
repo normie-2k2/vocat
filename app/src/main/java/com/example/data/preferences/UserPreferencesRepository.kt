@@ -25,6 +25,7 @@ data class UserPreferences(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val fontOption: AppFontOption = AppFontOption.BE_VIETNAM,
     val fontScale: AppFontScale = AppFontScale.MEDIUM,
+    val uiScale: Float = 1.0f,
     val shelfLayoutMode: ShelfLayoutMode = ShelfLayoutMode.GRID,
     val ttsAccent: TtsAccent = TtsAccent.US,
     val ttsSpeechRate: Float = 1.0f,
@@ -41,6 +42,7 @@ class UserPreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val FONT_OPTION = stringPreferencesKey("font_option")
         val FONT_SCALE = stringPreferencesKey("font_scale")
+        val UI_SCALE = floatPreferencesKey("ui_scale")
         val SHELF_LAYOUT = stringPreferencesKey("shelf_layout")
         val TTS_ACCENT = stringPreferencesKey("tts_accent")
         val TTS_SPEECH_RATE = floatPreferencesKey("tts_speech_rate")
@@ -53,10 +55,13 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.vocaBookDataStore.data.map { prefs ->
+        val legacyFontScale = AppFontScale.fromKey(prefs[Keys.FONT_SCALE])
+        val resolvedUiScale = (prefs[Keys.UI_SCALE] ?: legacyFontScale.multiplier).coerceIn(0.85f, 1.25f)
         UserPreferences(
             themeMode = AppThemeMode.fromKey(prefs[Keys.THEME_MODE]),
             fontOption = AppFontOption.fromKey(prefs[Keys.FONT_OPTION]),
-            fontScale = AppFontScale.fromKey(prefs[Keys.FONT_SCALE]),
+            fontScale = legacyFontScale,
+            uiScale = resolvedUiScale,
             shelfLayoutMode = ShelfLayoutMode.fromKey(prefs[Keys.SHELF_LAYOUT]),
             ttsAccent = TtsAccent.fromKey(prefs[Keys.TTS_ACCENT]),
             ttsSpeechRate = prefs[Keys.TTS_SPEECH_RATE] ?: 1.0f,
@@ -78,7 +83,15 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setFontScale(scale: AppFontScale) {
-        context.vocaBookDataStore.edit { it[Keys.FONT_SCALE] = scale.key }
+        context.vocaBookDataStore.edit {
+            it[Keys.FONT_SCALE] = scale.key
+            it[Keys.UI_SCALE] = scale.multiplier
+        }
+    }
+
+    suspend fun setUiScale(scale: Float) {
+        val clamped = scale.coerceIn(0.85f, 1.25f)
+        context.vocaBookDataStore.edit { it[Keys.UI_SCALE] = clamped }
     }
 
     suspend fun setShelfLayoutMode(mode: ShelfLayoutMode) {

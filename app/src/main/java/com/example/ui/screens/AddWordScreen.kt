@@ -220,15 +220,9 @@ fun AddWordScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Header + Top Book-in-Shelf Selector
+            // Top Book-in-Shelf Selector (no screen title)
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "Thêm từ vựng mới",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Surface(
+                Surface(
                         onClick = { showBookPickerSheet = true },
                         shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.surface,
@@ -300,7 +294,6 @@ fun AddWordScreen(
                             )
                         }
                     }
-                }
             }
 
             // Main Vocabulary Input Card
@@ -347,7 +340,6 @@ fun AddWordScreen(
                                     }
                                 },
                                 label = { Text("Từ vựng tiếng Anh *") },
-                                placeholder = { Text("Nhập từ hoặc cụm từ tiếng Anh...") },
                                 singleLine = true,
                                 trailingIcon = {
                                     if (english.isNotEmpty()) {
@@ -388,7 +380,6 @@ fun AddWordScreen(
                                 validationError = null
                             },
                             label = { Text("Nghĩa tiếng Việt *") },
-                            placeholder = { Text("Nhập nghĩa hoặc chọn các tùy chọn bên dưới") },
                             minLines = 1,
                             maxLines = 3,
                             trailingIcon = {
@@ -496,7 +487,6 @@ fun AddWordScreen(
                                                     value = editingOptionDraft,
                                                     onValueChange = { editingOptionDraft = it },
                                                     singleLine = true,
-                                                    placeholder = { Text("Chỉnh sửa nghĩa...") },
                                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                                     keyboardActions = KeyboardActions(
                                                         onDone = { updateMeaningOption(index, editingOptionDraft) }
@@ -623,7 +613,6 @@ fun AddWordScreen(
                                                 value = newCustomOptionDraft,
                                                 onValueChange = { newCustomOptionDraft = it },
                                                 singleLine = true,
-                                                placeholder = { Text("Nhập tùy chọn nghĩa mới...") },
                                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                                 keyboardActions = KeyboardActions(
                                                     onDone = {
@@ -690,7 +679,6 @@ fun AddWordScreen(
                                 value = ipa,
                                 onValueChange = { ipa = it },
                                 label = { Text("Phiên âm (IPA)") },
-                                placeholder = { Text("/rɪˈzɪl.jənt/") },
                                 singleLine = true,
                                 shape = MaterialTheme.shapes.small,
                                 modifier = Modifier
@@ -701,7 +689,6 @@ fun AddWordScreen(
                                 value = partOfSpeech,
                                 onValueChange = { partOfSpeech = it },
                                 label = { Text("Từ loại") },
-                                placeholder = { Text("n / v / adj") },
                                 singleLine = true,
                                 shape = MaterialTheme.shapes.small,
                                 modifier = Modifier
@@ -714,8 +701,7 @@ fun AddWordScreen(
                         OutlinedTextField(
                             value = example,
                             onValueChange = { example = it },
-                            label = { Text("Câu ví dụ (tùy chọn)") },
-                            placeholder = { Text("Nhập một câu ngữ cảnh để nhớ lâu hơn...") },
+                            label = { Text("Câu ví dụ") },
                             minLines = 2,
                             maxLines = 3,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -791,104 +777,6 @@ fun AddWordScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Lưu từ vựng")
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Recent Words Added Section
-            if (recentWords.isNotEmpty()) {
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Từ vừa thêm gần đây",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = "${recentWords.size} từ",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                items(recentWords.take(8), key = { it.id }) { word ->
-                    val bookTitle = remember(allBooks, word.bookId) {
-                        allBooks.find { it.book.id == word.bookId }?.book?.title ?: "Sách"
-                    }
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shadowElevation = if (isDark) 0.dp else 1.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateItem()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(
-                                onClick = { onSpeak(word.english) }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                    contentDescription = "Nghe ${word.english}",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(horizontal = 4.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = word.english,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    if (word.ipa.isNotBlank()) {
-                                        Text(
-                                            text = word.ipa,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = word.vietnamese,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = bookTitle,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
-                                )
-                            }
-                            IconButton(
-                                onClick = { onDeleteWord(word) }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.DeleteOutline,
-                                    contentDescription = "Xóa ${word.english}",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
                         }
                     }

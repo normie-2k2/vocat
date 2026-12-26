@@ -863,7 +863,6 @@ private fun DictationPracticeBody(
             value = typedInput,
             onValueChange = { if (!checked) typedInput = it },
             label = { Text("Gõ từ bạn nghe được") },
-            placeholder = { Text("Nhập chính tả tiếng Anh...") },
             singleLine = true,
             enabled = !checked,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

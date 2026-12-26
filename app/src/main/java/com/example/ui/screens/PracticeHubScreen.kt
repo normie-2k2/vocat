@@ -123,29 +123,16 @@ fun PracticeHubScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "Bài tập luyện tập",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = "Chọn dạng bài để tùy chỉnh mục tiêu, hiển thị và giọng đọc trước khi bắt đầu.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // High-Contrast Cobalt Vocabulary Readiness Hero Strip
+            // Vocabulary Readiness Hero Strip (no screen title)
             item {
                 val isDark = LocalIsDarkTheme.current
+                val isMono = com.example.ui.theme.LocalIsMonochromeTheme.current
                 val gradient = Brush.linearGradient(
-                    colors = if (isDark) {
-                        listOf(HeroBlueStartDark, HeroBlueEndDark)
-                    } else {
-                        listOf(HeroBlueStartLight, HeroBlueEndLight)
+                    colors = when {
+                        isMono && isDark -> listOf(com.example.ui.theme.HeroMonoStartDark, com.example.ui.theme.HeroMonoEndDark)
+                        isMono -> listOf(com.example.ui.theme.HeroMonoStartLight, com.example.ui.theme.HeroMonoEndLight)
+                        isDark -> listOf(HeroBlueStartDark, HeroBlueEndDark)
+                        else -> listOf(HeroBlueStartLight, HeroBlueEndLight)
                     }
                 )
                 Box(

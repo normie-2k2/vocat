@@ -68,10 +68,10 @@ fun AppFontOption.toFontFamily(): FontFamily = when (this) {
 
 fun buildVocaBookTypography(
     fontOption: AppFontOption = AppFontOption.BE_VIETNAM,
-    scale: AppFontScale = AppFontScale.MEDIUM
+    scaleMultiplier: Float = 1.0f
 ): Typography {
     val family = fontOption.toFontFamily()
-    val m = scale.multiplier
+    val m = scaleMultiplier.coerceIn(0.85f, 1.25f)
     return Typography(
         displaySmall = TextStyle(
             fontFamily = family,

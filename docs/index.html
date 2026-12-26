@@ -79,6 +79,62 @@
       --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.45);
     }
 
+    [data-theme="mono_light"] {
+      --bg: #F5F5F5;
+      --surface: #FFFFFF;
+      --surface-2: #EFEFEF;
+      --surface-3: #E2E2E2;
+      --primary: #111111;
+      --primary-hover: #000000;
+      --on-primary: #FFFFFF;
+      --primary-container: #E5E5E5;
+      --on-primary-container: #111111;
+      --secondary: #333333;
+      --tertiary: #525252;
+      --text: #0A0A0A;
+      --text-muted: #525252;
+      --border: #D4D4D4;
+      --border-strong: #8A8A8A;
+      --hero-start: #111111;
+      --hero-end: #333333;
+      --success: #171717;
+      --success-bg: #E5E5E5;
+      --warning: #404040;
+      --warning-bg: #EDEDED;
+      --danger: #171717;
+      --danger-bg: #E5E5E5;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+      --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    [data-theme="mono_dark"] {
+      --bg: #050505;
+      --surface: #121212;
+      --surface-2: #1B1B1B;
+      --surface-3: #262626;
+      --primary: #FFFFFF;
+      --primary-hover: #E5E5E5;
+      --on-primary: #0A0A0A;
+      --primary-container: #2B2B2B;
+      --on-primary-container: #FFFFFF;
+      --secondary: #D4D4D4;
+      --tertiary: #A3A3A3;
+      --text: #FAFAFA;
+      --text-muted: #A3A3A3;
+      --border: #2E2E2E;
+      --border-strong: #525252;
+      --hero-start: #262626;
+      --hero-end: #141414;
+      --success: #F5F5F5;
+      --success-bg: #262626;
+      --warning: #D4D4D4;
+      --warning-bg: #242424;
+      --danger: #F5F5F5;
+      --danger-bg: #2B2B2B;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+      --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.6);
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { font-size: calc(16px * var(--font-scale)); }
     body {
@@ -213,18 +269,6 @@
       flex-direction: column;
     }
 
-    .mobile-topbar {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 25;
-    }
-
     .content-wrap {
       width: 100%;
       max-width: 880px;
@@ -267,14 +311,16 @@
 
     @media (max-width: 820px) {
       .sidebar { display: none; }
-      .main-area { margin-left: 0; padding-bottom: calc(var(--nav-h) + 12px); }
-      .mobile-topbar { display: flex; }
+      .main-area {
+        margin-left: 0;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 12px);
+      }
       .bottom-nav { display: grid; }
       .content-wrap { padding: 14px 14px 28px; }
     }
 
     /* Typography & Common UI */
-    .page-title { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 14px; }
     .section-title { font-size: 1.08rem; font-weight: 700; }
     .muted { color: var(--text-muted); }
     .small { font-size: 0.84rem; }
@@ -288,6 +334,39 @@
       box-shadow: var(--shadow-sm);
     }
     .card + .card { margin-top: 14px; }
+
+    .settings-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.05rem;
+      min-height: 4.2rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .settings-row:hover { border-color: var(--border-strong); background: var(--surface-2); }
+    .settings-row-icon {
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 14px;
+      background: var(--primary-container);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .settings-row-icon svg { width: 1.45rem; height: 1.45rem; }
+    .sync-status-box {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
 
     .hero-banner {
       background: linear-gradient(135deg, var(--hero-start), var(--hero-end));
@@ -705,36 +784,18 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub">Web &amp; Mobile • <span id="sb-version">p1.0.8</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.9</span></div>
         </div>
-      </div>
-      <div class="conn-pill" id="sb-conn">
-        <span class="conn-dot" id="sb-conn-dot"></span>
-        <span id="sb-conn-text">Đang kết nối...</span>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
       <div class="sidebar-footer">
         <span id="sb-word-count">0 từ vựng</span>
-        <button class="icon-btn" id="sb-theme-btn" title="Đổi chủ đề Sáng/Tối" aria-label="Đổi chủ đề"></button>
+        <button class="icon-btn" id="sb-theme-btn" title="Đổi chủ đề" aria-label="Đổi chủ đề"></button>
       </div>
     </aside>
 
     <!-- Main Content -->
     <div class="main-area">
-      <header class="mobile-topbar">
-        <div class="row">
-          <div class="brand-icon" style="width: 34px; height: 34px; font-size: 0.95rem;">V</div>
-          <div>
-            <div style="font-weight: 800; font-size: 1rem;">VocaBook</div>
-            <div class="xs muted" id="mb-conn-text">p1.0.8</div>
-          </div>
-        </div>
-        <div class="row" style="gap: 4px;">
-          <button class="icon-btn" id="mb-sync-btn" title="Làm mới dữ liệu" aria-label="Làm mới"></button>
-          <button class="icon-btn" id="mb-theme-btn" title="Đổi chủ đề" aria-label="Đổi chủ đề"></button>
-        </div>
-      </header>
-
       <main class="content-wrap" id="app-root"></main>
     </div>
 
@@ -750,7 +811,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.8';
+      const APP_VERSION = 'p1.0.9';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -815,15 +876,24 @@
         vocabulary: { ipa: '/voʊˈkæb.jə.ler.i/', pos: 'n', meanings: ['từ vựng', 'vốn từ'], ex: 'Build your personal vocabulary library.' }
       };
 
-      const APPS_SCRIPT_FALLBACK = `function doGet() {
+      const APPS_SCRIPT_FALLBACK = `function doGet(e) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'pull';
+  if (action === 'ping') {
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: true,
+      app: 'VocaBook',
+      sheet: sheet.getName(),
+      totalRows: Math.max(0, sheet.getLastRow() - 1)
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
   var rows = sheet.getDataRange().getValues();
   var out = [];
   for (var i = 1; i < rows.length; i++) {
     if (!rows[i][2]) continue;
     out.push({
-      shelf: rows[i][0] || 'Tủ mặc định',
-      book: rows[i][1] || 'Từ vựng chung',
+      shelf: String(rows[i][0] || 'Tủ mặc định'),
+      book: String(rows[i][1] || 'Từ vựng chung'),
       english: String(rows[i][2]),
       vietnamese: String(rows[i][3] || ''),
       ipa: String(rows[i][4] || ''),
@@ -832,29 +902,65 @@
       isKnown: String(rows[i][7]).toLowerCase() === 'true'
     });
   }
-  return ContentService.createTextOutput(JSON.stringify({ words: out }))
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, words: out }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
-  var data = JSON.parse(e.postData.contents);
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  sheet.clear();
-  sheet.appendRow(['Shelf','Book','English','Vietnamese','IPA','PartOfSpeech','Example','IsKnown']);
-  (data.words || []).forEach(function(w) {
-    sheet.appendRow([w.shelf, w.book, w.english, w.vietnamese, w.ipa, w.partOfSpeech, w.example, w.isKnown]);
-  });
-  return ContentService.createTextOutput(JSON.stringify({ message: 'Đã đồng bộ ' + (data.words || []).length + ' từ lên Google Sheet' }))
-    .setMimeType(ContentService.MimeType.JSON);
+  try {
+    var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    var data = JSON.parse(raw);
+    var words = Array.isArray(data.words) ? data.words : [];
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var rows = [['Shelf','Book','English','Vietnamese','IPA','PartOfSpeech','Example','IsKnown']];
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      rows.push([
+        w.shelf || 'Tủ mặc định',
+        w.book || 'Từ vựng chung',
+        w.english || '',
+        w.vietnamese || '',
+        w.ipa || '',
+        w.partOfSpeech || '',
+        w.example || '',
+        !!w.isKnown
+      ]);
+    }
+    sheet.clearContents();
+    sheet.getRange(1, 1, rows.length, 8).setValues(rows);
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: true,
+      count: words.length,
+      message: 'Đã đồng bộ ' + words.length + ' từ lên Google Sheet'
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: false,
+      error: String(err)
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
 }`;
 
-      // Icons (inline SVG)
+      const THEME_OPTIONS = [
+        { key: 'system', label: 'Theo máy' },
+        { key: 'light', label: 'Sáng' },
+        { key: 'dark', label: 'Tối' },
+        { key: 'mono_light', label: 'Trắng Đen' },
+        { key: 'mono_dark', label: 'Đen Trắng' }
+      ];
+
+      // Minimalist Cat SVG Icons + Utility Icons
       const ICONS = {
-        add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
-        vocab: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
-        practice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
-        calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
-        settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+        add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10V4.8L9.2 8h5.6L19 4.8V10c0 5-3 9.5-7 9.5S5 15 5 10Z"/><path d="M12 10.5v5M9.5 13h5"/></svg>',
+        vocab: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 9V4.5L9.5 7.5h5L18.5 4.5V9"/><path d="M3.5 10.5h7a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2h-7V10.5Z"/><path d="M20.5 10.5h-7a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h7V10.5Z"/></svg>',
+        practice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10V4.8L9.2 8h5.6L19 4.8V10c0 5-3 9.5-7 9.5S5 15 5 10Z"/><path d="M9.2 13.4l2 2 3.8-4"/></svg>',
+        calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 8.5V4.5L9 7.5h6l3.5-3v4"/><rect x="4" y="8.5" width="16" height="11.5" rx="3"/><path d="M4 12.5h16"/><circle cx="9.5" cy="16" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="16" r="1" fill="currentColor" stroke="none"/></svg>',
+        settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10V4.8L9.2 8h5.6L19 4.8V10c0 5-3 9.5-7 9.5S5 15 5 10Z"/><circle cx="9.5" cy="12" r="0.9" fill="currentColor" stroke="none"/><circle cx="14.5" cy="12" r="0.9" fill="currentColor" stroke="none"/><path d="M11 14.8c.5.5 1.5.5 2 0"/><path d="M3 12.5h2.2M3 15h2.4M18.8 12.5H21M18.6 15H21"/></svg>',
+        catAppearance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10V4.8L9.2 8h5.6L19 4.8V10c0 5-3 9.5-7 9.5S5 15 5 10Z"/><path d="M12 8v11.5"/><path d="M12 11a3 3 0 0 1 0 6Z" fill="currentColor"/></svg>',
+        catSheet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V4.5L9.5 7.5h5L18 4.5V8"/><rect x="4.5" y="8" width="15" height="11.5" rx="2.5"/><path d="M4.5 13.5h15M11.5 8v11.5"/></svg>',
+        catVoice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10V5.2L8.3 8h4.4l3.8-2.8V10c0 4.5-2.6 8.5-6 8.5S4.5 14.5 4.5 10Z"/><circle cx="8.5" cy="12" r="0.8" fill="currentColor" stroke="none"/><circle cx="12.5" cy="12" r="0.8" fill="currentColor" stroke="none"/><path d="M18.5 9.5a4 4 0 0 1 0 5.5"/><path d="M20.8 7.5a7 7 0 0 1 0 9.5"/></svg>',
+        catBackup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 9.5V5L9.2 8h5.6L18.5 5v4.5"/><path d="M12 10v6.5M9.5 14l2.5 2.5 2.5-2.5"/><path d="M5 17.5v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1"/></svg>',
+        catInfo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10V4.8L9.2 8h5.6L19 4.8V10c0 5-3 9.5-7 9.5S5 15 5 10Z"/><circle cx="12" cy="11" r="0.9" fill="currentColor" stroke="none"/><path d="M12 13.5v3"/></svg>',
         volume: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
         edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>',
         trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
@@ -883,7 +989,6 @@ function doPost(e) {
 
       // App State
       const state = {
-        mode: 'local', // 'lan' or 'local'
         version: APP_VERSION,
         tab: 'add',
         openBookId: null,
@@ -896,6 +1001,7 @@ function doPost(e) {
           themeMode: 'system',
           fontOption: 'be_vietnam',
           fontScale: 'normal',
+          uiScale: 1.0,
           ttsAccent: 'us',
           ttsSpeechRate: 0.95,
           ttsPitch: 1.0,
@@ -938,7 +1044,6 @@ function doPost(e) {
 
       let suggestTimer = null;
       let toastTimer = null;
-      let pollTimer = null;
 
       function todayEpochDay() {
         const d = new Date();
@@ -969,28 +1074,48 @@ function doPost(e) {
         toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
       }
 
+      function isMonoActive() {
+        const m = state.preferences.themeMode;
+        return m === 'mono_light' || m === 'mono_dark';
+      }
+
       function isDarkActive() {
         const m = state.preferences.themeMode;
-        if (m === 'dark') return true;
-        if (m === 'light') return false;
+        if (m === 'dark' || m === 'mono_dark') return true;
+        if (m === 'light' || m === 'mono_light') return false;
         return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
       }
 
+      function getEffectiveUiScale() {
+        const raw = Number(state.preferences.uiScale);
+        if (Number.isFinite(raw) && raw >= 0.85 && raw <= 1.25) return raw;
+        const legacy = FONT_SCALES.find(s => s.key === state.preferences.fontScale);
+        return legacy ? legacy.val : 1.0;
+      }
+
       function applyThemeAndTypography() {
-        const dark = isDarkActive();
-        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        const m = state.preferences.themeMode;
+        let attr = 'light';
+        if (m === 'mono_light') attr = 'mono_light';
+        else if (m === 'mono_dark') attr = 'mono_dark';
+        else attr = isDarkActive() ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', attr);
+
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) {
+          themeMeta.setAttribute('content', attr === 'mono_dark' ? '#050505' : attr === 'mono_light' ? '#FFFFFF' : attr === 'dark' ? '#060B16' : '#1D4ED8');
+        }
+
         const font = FONT_OPTIONS.find(f => f.key === state.preferences.fontOption) || FONT_OPTIONS[0];
-        const scale = FONT_SCALES.find(s => s.key === state.preferences.fontScale) || FONT_SCALES[1];
+        const scaleVal = getEffectiveUiScale();
         document.documentElement.style.setProperty('--font-family', font.css);
-        document.documentElement.style.setProperty('--font-scale', String(scale.val));
-        const themeIcon = dark ? ICONS.sun : ICONS.moon;
+        document.documentElement.style.setProperty('--font-scale', String(scaleVal));
         const sbTheme = document.getElementById('sb-theme-btn');
-        const mbTheme = document.getElementById('mb-theme-btn');
-        if (sbTheme) sbTheme.innerHTML = themeIcon;
-        if (mbTheme) mbTheme.innerHTML = themeIcon;
+        if (sbTheme) sbTheme.innerHTML = isDarkActive() ? ICONS.sun : ICONS.moon;
       }
 
       function accentColor(key) {
+        if (isMonoActive()) return isDarkActive() ? '#FFFFFF' : '#111111';
         const entry = ACCENT_PALETTE[key] || ACCENT_PALETTE.cobalt;
         return isDarkActive() ? entry.dark : entry.light;
       }
@@ -1115,7 +1240,6 @@ function doPost(e) {
       }
 
       function saveLocalFallback() {
-        if (state.mode !== 'local') return;
         clearTimeout(saveDebounceTimer);
         saveDebounceTimer = setTimeout(async () => {
           const payload = buildLocalPayload();
@@ -1262,63 +1386,10 @@ function doPost(e) {
         return arr.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1;
       }
 
-      async function apiFetch(path, options = {}) {
-        const res = await fetch(path, {
-          headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-          ...options
-        });
-        if (!res.ok) {
-          let errText = 'Lỗi máy chủ (' + res.status + ')';
-          try { const j = await res.json(); if (j.error) errText = j.error; } catch (_) {}
-          throw new Error(errText);
-        }
-        const ct = res.headers.get('content-type') || '';
-        return ct.includes('application/json') ? res.json() : res.text();
-      }
-
-      async function syncFromLan(silent = false) {
-        if (state.mode !== 'lan') return;
-        try {
-          const data = await apiFetch('/api/state');
-          state.version = data.version || APP_VERSION;
-          state.shelves = data.shelves || [];
-          state.books = data.books || [];
-          state.words = data.words || [];
-          state.activityLogs = data.activityLogs || [];
-          if (data.preferences) {
-            state.preferences = { ...state.preferences, ...data.preferences };
-          }
-          if (!state.addForm.bookId || !state.books.some(b => b.id === state.addForm.bookId)) {
-            state.addForm.bookId = state.books[0]?.id || null;
-          }
-          applyThemeAndTypography();
-          updateShellMeta();
-          if (!silent) render();
-          else if (!state.practiceSession && !document.getElementById('modal-root').innerHTML && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
-            render();
-          }
-        } catch (e) {
-          if (!silent) showToast('Không thể làm mới dữ liệu LAN: ' + e.message);
-        }
-      }
-
       async function initApp() {
         if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
         }
-        if (location.protocol === 'http:' || location.protocol === 'https:') {
-          try {
-            const h = await apiFetch('/api/health');
-            if (h && h.ok && h.app === 'VocaBook') {
-              state.mode = 'lan';
-              state.version = h.version || APP_VERSION;
-              await syncFromLan(false);
-              pollTimer = setInterval(() => syncFromLan(true), 7000);
-              return;
-            }
-          } catch (_) {}
-        }
-        state.mode = 'local';
         await loadLocalFallback();
         if (!starter5000Seeded) {
           await autoSeedWebStarter5000IfNeeded();
@@ -1330,218 +1401,139 @@ function doPost(e) {
       }
 
       function updateShellMeta() {
-        document.getElementById('sb-version').textContent = state.version;
-        document.getElementById('sb-word-count').textContent = `${state.words.length} từ vựng`;
-        const dot = document.getElementById('sb-conn-dot');
-        const txt = document.getElementById('sb-conn-text');
-        const mb = document.getElementById('mb-conn-text');
-        if (state.mode === 'lan') {
-          dot.classList.remove('local');
-          txt.textContent = 'Đồng bộ trực tiếp Wi-Fi';
-          mb.textContent = `LAN trực tiếp • ${state.version}`;
-        } else {
-          dot.classList.add('local');
-          txt.textContent = 'Chế độ Web độc lập';
-          mb.textContent = `Web cục bộ • ${state.version}`;
-        }
-        const mbSync = document.getElementById('mb-sync-btn');
-        if (mbSync) {
-          mbSync.innerHTML = ICONS.refresh;
-          mbSync.style.display = state.mode === 'lan' ? 'inline-grid' : 'none';
-        }
+        const verEl = document.getElementById('sb-version');
+        const cntEl = document.getElementById('sb-word-count');
+        if (verEl) verEl.textContent = state.version;
+        if (cntEl) cntEl.textContent = `${state.words.length} từ vựng`;
       }
 
       // ===== Mutations =====
       const Store = {
         async createShelf(name) {
-          if (state.mode === 'lan') {
-            await apiFetch('/api/shelves', { method: 'POST', body: JSON.stringify({ name }) });
-            await syncFromLan(false);
-          } else {
-            state.shelves.push({ id: nextLocalId(state.shelves), name: name.trim(), isExpanded: true, sortOrder: state.shelves.length, createdAt: Date.now() });
-            saveLocalFallback(); render();
-          }
+          state.shelves.push({ id: nextLocalId(state.shelves), name: name.trim(), isExpanded: true, sortOrder: state.shelves.length, createdAt: Date.now() });
+          saveLocalFallback(); render();
           showToast(`Đã tạo tủ "${name.trim()}"`);
         },
         async updateShelf(id, patch) {
-          if (state.mode === 'lan') {
-            await apiFetch(`/api/shelves/${id}`, { method: 'PUT', body: JSON.stringify(patch) });
-            await syncFromLan(false);
-          } else {
-            const s = state.shelves.find(x => x.id === id);
-            if (s) Object.assign(s, patch);
-            saveLocalFallback(); render();
-          }
+          const s = state.shelves.find(x => x.id === id);
+          if (s) Object.assign(s, patch);
+          saveLocalFallback(); render();
         },
         async deleteShelf(id) {
-          if (state.mode === 'lan') {
-            await apiFetch(`/api/shelves/${id}`, { method: 'DELETE' });
-            await syncFromLan(false);
-          } else {
-            const bookIds = state.books.filter(b => b.shelfId === id).map(b => b.id);
-            state.words = state.words.filter(w => !bookIds.includes(w.bookId));
-            state.books = state.books.filter(b => b.shelfId !== id);
-            state.shelves = state.shelves.filter(s => s.id !== id);
-            ensureLocalDefaultStructure();
-            saveLocalFallback(); render();
-          }
+          const bookIds = state.books.filter(b => b.shelfId === id).map(b => b.id);
+          state.words = state.words.filter(w => !bookIds.includes(w.bookId));
+          state.books = state.books.filter(b => b.shelfId !== id);
+          state.shelves = state.shelves.filter(s => s.id !== id);
+          ensureLocalDefaultStructure();
+          saveLocalFallback(); render();
           showToast('Đã xóa tủ sách');
         },
         async createBook(shelfId, title, description, accentColorKey) {
-          if (state.mode === 'lan') {
-            const res = await apiFetch('/api/books', { method: 'POST', body: JSON.stringify({ shelfId, title, description, accentColorKey }) });
-            state.addForm.bookId = res.id;
-            await syncFromLan(false);
-          } else {
-            const id = nextLocalId(state.books);
-            state.books.push({ id, shelfId, title: title.trim(), description: description.trim(), accentColorKey, sortOrder: state.books.length, createdAt: Date.now() });
-            state.addForm.bookId = id;
-            saveLocalFallback(); render();
-          }
+          const id = nextLocalId(state.books);
+          state.books.push({ id, shelfId, title: title.trim(), description: description.trim(), accentColorKey, sortOrder: state.books.length, createdAt: Date.now() });
+          state.addForm.bookId = id;
+          saveLocalFallback(); render();
           showToast(`Đã thêm sách "${title.trim()}"`);
         },
         async updateBook(id, patch) {
-          if (state.mode === 'lan') {
-            await apiFetch(`/api/books/${id}`, { method: 'PUT', body: JSON.stringify(patch) });
-            await syncFromLan(false);
-          } else {
-            const b = state.books.find(x => x.id === id);
-            if (b) Object.assign(b, patch);
-            saveLocalFallback(); render();
-          }
+          const b = state.books.find(x => x.id === id);
+          if (b) Object.assign(b, patch);
+          saveLocalFallback(); render();
           showToast('Đã cập nhật sách');
         },
         async deleteBook(id) {
-          if (state.mode === 'lan') {
-            await apiFetch(`/api/books/${id}`, { method: 'DELETE' });
-            if (state.openBookId === id) state.openBookId = null;
-            await syncFromLan(false);
-          } else {
-            state.words = state.words.filter(w => w.bookId !== id);
-            state.books = state.books.filter(b => b.id !== id);
-            if (state.openBookId === id) state.openBookId = null;
-            ensureLocalDefaultStructure();
-            saveLocalFallback(); render();
-          }
+          state.words = state.words.filter(w => w.bookId !== id);
+          state.books = state.books.filter(b => b.id !== id);
+          if (state.openBookId === id) state.openBookId = null;
+          ensureLocalDefaultStructure();
+          saveLocalFallback(); render();
           showToast('Đã xóa sách');
         },
         async addWord(payload) {
-          if (state.mode === 'lan') {
-            await apiFetch('/api/words', { method: 'POST', body: JSON.stringify(payload) });
-            await syncFromLan(false);
-          } else {
-            const now = Date.now();
-            const book = state.books.find(b => b.id === payload.bookId) || state.books[0];
-            state.words.unshift({
-              id: nextLocalId(state.words),
-              bookId: book.id,
-              english: payload.english.trim(),
-              vietnamese: payload.vietnamese.trim(),
-              ipa: (payload.ipa || '').trim(),
-              partOfSpeech: (payload.partOfSpeech || '').trim(),
-              example: (payload.example || '').trim(),
-              isKnown: false,
-              reviewCount: 0,
-              correctCount: 0,
-              createdAt: now,
-              updatedAt: now
-            });
-            state.activityLogs.unshift({
-              id: nextLocalId(state.activityLogs),
-              dateEpochDay: todayEpochDay(),
-              category: 'VOCABULARY',
-              actionTitle: `Thêm từ "${payload.english.trim()}"`,
-              detailSummary: `${payload.vietnamese.trim()} • ${book.title}`,
-              itemCount: 1,
-              timestamp: now
-            });
-            saveLocalFallback(); render();
-          }
+          const now = Date.now();
+          const book = state.books.find(b => b.id === payload.bookId) || state.books[0];
+          state.words.unshift({
+            id: nextLocalId(state.words),
+            bookId: book.id,
+            english: payload.english.trim(),
+            vietnamese: payload.vietnamese.trim(),
+            ipa: (payload.ipa || '').trim(),
+            partOfSpeech: (payload.partOfSpeech || '').trim(),
+            example: (payload.example || '').trim(),
+            isKnown: false,
+            reviewCount: 0,
+            correctCount: 0,
+            createdAt: now,
+            updatedAt: now
+          });
+          state.activityLogs.unshift({
+            id: nextLocalId(state.activityLogs),
+            dateEpochDay: todayEpochDay(),
+            category: 'VOCABULARY',
+            actionTitle: `Thêm từ "${payload.english.trim()}"`,
+            detailSummary: `${payload.vietnamese.trim()} • ${book.title}`,
+            itemCount: 1,
+            timestamp: now
+          });
+          saveLocalFallback(); render();
           showToast(`Đã lưu "${payload.english.trim()}"`);
         },
         async updateWord(id, patch) {
-          if (state.mode === 'lan') {
-            await apiFetch(`/api/words/${id}`, { method: 'PUT', body: JSON.stringify(patch) });
-            await syncFromLan(false);
-          } else {
-            const w = state.words.find(x => x.id === id);
-            if (w) {
-              Object.assign(w, patch, { updatedAt: Date.now() });
-              if ('isKnown' in patch && Object.keys(patch).length === 1) {
-                state.activityLogs.unshift({
-                  id: nextLocalId(state.activityLogs),
-                  dateEpochDay: todayEpochDay(),
-                  category: 'VOCABULARY',
-                  actionTitle: patch.isKnown ? `Đã thuộc "${w.english}"` : `Đánh dấu ôn lại "${w.english}"`,
-                  detailSummary: w.vietnamese,
-                  itemCount: 1,
-                  timestamp: Date.now()
-                });
-              }
+          const w = state.words.find(x => x.id === id);
+          if (w) {
+            Object.assign(w, patch, { updatedAt: Date.now() });
+            if ('isKnown' in patch && Object.keys(patch).length === 1) {
+              state.activityLogs.unshift({
+                id: nextLocalId(state.activityLogs),
+                dateEpochDay: todayEpochDay(),
+                category: 'VOCABULARY',
+                actionTitle: patch.isKnown ? `Đã thuộc "${w.english}"` : `Đánh dấu ôn lại "${w.english}"`,
+                detailSummary: w.vietnamese,
+                itemCount: 1,
+                timestamp: Date.now()
+              });
             }
-            saveLocalFallback(); render();
           }
+          saveLocalFallback(); render();
         },
         async deleteWord(id) {
-          if (state.mode === 'lan') {
-            await apiFetch(`/api/words/${id}`, { method: 'DELETE' });
-            await syncFromLan(false);
-          } else {
-            state.words = state.words.filter(w => w.id !== id);
-            saveLocalFallback(); render();
-          }
+          state.words = state.words.filter(w => w.id !== id);
+          saveLocalFallback(); render();
           showToast('Đã xóa từ vựng');
         },
         async recordPracticeResult(wordId, isCorrect, autoMarkKnown) {
-          if (state.mode === 'lan') {
-            await apiFetch('/api/practice/result', { method: 'POST', body: JSON.stringify({ wordId, isCorrect, autoMarkKnown }) });
-          } else {
-            const w = state.words.find(x => x.id === wordId);
-            if (w) {
-              w.reviewCount = (w.reviewCount || 0) + 1;
-              if (isCorrect) w.correctCount = (w.correctCount || 0) + 1;
-              if (autoMarkKnown) w.isKnown = isCorrect;
-              w.updatedAt = Date.now();
-              saveLocalFallback();
-            }
+          const w = state.words.find(x => x.id === wordId);
+          if (w) {
+            w.reviewCount = (w.reviewCount || 0) + 1;
+            if (isCorrect) w.correctCount = (w.correctCount || 0) + 1;
+            if (autoMarkKnown) w.isKnown = isCorrect;
+            w.updatedAt = Date.now();
+            saveLocalFallback();
           }
         },
         async completePractice(exerciseTitle, correctCount, totalCount) {
-          if (state.mode === 'lan') {
-            await apiFetch('/api/practice/complete', { method: 'POST', body: JSON.stringify({ exerciseTitle, correctCount, totalCount }) });
-            await syncFromLan(true);
-          } else {
-            const acc = totalCount > 0 ? Math.round((correctCount * 100) / totalCount) : 0;
-            state.activityLogs.unshift({
-              id: nextLocalId(state.activityLogs),
-              dateEpochDay: todayEpochDay(),
-              category: 'EXERCISE',
-              actionTitle: exerciseTitle,
-              detailSummary: `Đúng ${correctCount}/${totalCount} câu (${acc}%)`,
-              itemCount: totalCount,
-              accuracyPercent: acc,
-              timestamp: Date.now()
-            });
-            saveLocalFallback();
-          }
+          const acc = totalCount > 0 ? Math.round((correctCount * 100) / totalCount) : 0;
+          state.activityLogs.unshift({
+            id: nextLocalId(state.activityLogs),
+            dateEpochDay: todayEpochDay(),
+            category: 'EXERCISE',
+            actionTitle: exerciseTitle,
+            detailSummary: `Đúng ${correctCount}/${totalCount} câu (${acc}%)`,
+            itemCount: totalCount,
+            accuracyPercent: acc,
+            timestamp: Date.now()
+          });
+          saveLocalFallback();
         },
-        async updatePreferences(patch) {
+        async updatePreferences(patch, skipRender = false) {
           Object.assign(state.preferences, patch);
           applyThemeAndTypography();
-          if (state.mode === 'lan') {
-            try { await apiFetch('/api/preferences', { method: 'PUT', body: JSON.stringify(patch) }); } catch (_) {}
-          } else {
-            saveLocalFallback();
-          }
-          render();
+          saveLocalFallback();
+          if (!skipRender) render();
         },
         async suggestWord(word) {
           const trimmed = word.trim();
           if (trimmed.length < 2) return null;
-          if (state.mode === 'lan') {
-            return apiFetch(`/api/suggest?word=${encodeURIComponent(trimmed)}`);
-          }
-          // Standalone offline dictionary + Free Dictionary IPA attempt
           const key = trimmed.toLowerCase();
           const off = OFFLINE_DICT[key] || Object.entries(OFFLINE_DICT).find(([k]) => key.startsWith(k) && key.length - k.length <= 3)?.[1];
           let ipa = off?.ipa || '';
@@ -1673,7 +1665,7 @@ function doPost(e) {
                 if (f.editingIdx === idx) {
                   return `
                     <div class="meaning-option-edit">
-                      <input class="input" style="min-height: 40px; padding: 8px 10px;" id="edit-opt-input" value="${esc(f.editingDraft)}" placeholder="Chỉnh sửa nghĩa..." />
+                      <input class="input" style="min-height: 40px; padding: 8px 10px;" id="edit-opt-input" value="${esc(f.editingDraft)}" aria-label="Chỉnh sửa nghĩa" />
                       <button type="button" class="icon-btn tonal" data-save-opt="${idx}" aria-label="Lưu">${ICONS.check}</button>
                       <button type="button" class="icon-btn" data-cancel-opt aria-label="Hủy">${ICONS.close}</button>
                     </div>
@@ -1691,7 +1683,7 @@ function doPost(e) {
               }).join('')}
               ${f.addingCustom ? `
                 <div class="meaning-option-edit">
-                  <input class="input" style="min-height: 40px; padding: 8px 10px;" id="new-opt-input" value="${esc(f.newOptionDraft)}" placeholder="Nhập tùy chọn nghĩa mới..." />
+                  <input class="input" style="min-height: 40px; padding: 8px 10px;" id="new-opt-input" value="${esc(f.newOptionDraft)}" aria-label="Thêm nghĩa mới" />
                   <button type="button" class="icon-btn tonal" id="btn-confirm-new-opt" aria-label="Thêm">${ICONS.check}</button>
                   <button type="button" class="icon-btn" id="btn-cancel-new-opt" aria-label="Đóng">${ICONS.close}</button>
                 </div>
@@ -1813,8 +1805,6 @@ function doPost(e) {
         const acc = accentColor(selectedBook?.accentColorKey || 'cobalt');
 
         root.innerHTML = `
-          <h1 class="page-title">Thêm từ vựng mới</h1>
-
           <div class="card" id="book-picker-trigger" style="cursor: pointer; padding: 14px 16px; margin-bottom: 14px;">
             <div class="row">
               <div style="width: 42px; height: 42px; border-radius: 12px; background: ${acc}22; color: ${acc}; display: grid; place-items: center; flex-shrink: 0;">
@@ -1833,14 +1823,14 @@ function doPost(e) {
             <div>
               <label class="field-label" for="add-en">Từ vựng tiếng Anh *</label>
               <div class="row">
-                <input class="input grow" id="add-en" placeholder="Nhập từ hoặc cụm từ tiếng Anh..." value="${esc(f.english)}" autocomplete="off" />
-                <button type="button" class="icon-btn tonal" id="btn-speak-preview" title="Nghe phát âm">${ICONS.volume}</button>
+                <input class="input grow" id="add-en" value="${esc(f.english)}" autocomplete="off" />
+                <button type="button" class="icon-btn tonal" id="btn-speak-preview" title="Nghe phát âm" aria-label="Nghe phát âm">${ICONS.volume}</button>
               </div>
             </div>
 
             <div>
               <label class="field-label" for="add-vi">Nghĩa tiếng Việt *</label>
-              <input class="input" id="add-vi" placeholder="Nhập nghĩa hoặc chọn các tùy chọn bên dưới" value="${esc(f.vietnamese)}" autocomplete="off" />
+              <input class="input" id="add-vi" value="${esc(f.vietnamese)}" autocomplete="off" />
             </div>
 
             <div id="meaning-options-host">${renderAddOptionsHtml()}</div>
@@ -1848,17 +1838,17 @@ function doPost(e) {
             <div class="grid-2">
               <div>
                 <label class="field-label" for="add-ipa">Phiên âm (IPA)</label>
-                <input class="input" id="add-ipa" placeholder="/rɪˈzɪl.jənt/" value="${esc(f.ipa)}" />
+                <input class="input" id="add-ipa" value="${esc(f.ipa)}" />
               </div>
               <div>
                 <label class="field-label" for="add-pos">Từ loại</label>
-                <input class="input" id="add-pos" placeholder="n / v / adj" value="${esc(f.partOfSpeech)}" />
+                <input class="input" id="add-pos" value="${esc(f.partOfSpeech)}" />
               </div>
             </div>
 
             <div>
               <label class="field-label" for="add-ex">Câu ví dụ (tùy chọn)</label>
-              <textarea class="textarea" id="add-ex" placeholder="Nhập một câu ngữ cảnh để nhớ lâu hơn...">${esc(f.example)}</textarea>
+              <textarea class="textarea" id="add-ex">${esc(f.example)}</textarea>
             </div>
 
             <div class="row-between" style="padding-top: 4px;">
@@ -1866,32 +1856,6 @@ function doPost(e) {
               <button type="submit" class="btn btn-primary">${ICONS.plus} Lưu từ vựng</button>
             </div>
           </form>
-
-          ${state.words.length > 0 ? `
-            <div class="row-between" style="margin: 22px 0 10px;">
-              <h2 class="section-title">Từ vừa thêm gần đây</h2>
-              <span class="small muted">${state.words.length} từ</span>
-            </div>
-            <div class="col" style="gap: 10px;">
-              ${state.words.slice(0, 8).map(w => {
-                const bk = state.books.find(b => b.id === w.bookId);
-                return `
-                  <div class="word-card">
-                    <button class="icon-btn tonal" data-speak-word="${esc(w.english)}" aria-label="Nghe ${esc(w.english)}">${ICONS.volume}</button>
-                    <div class="grow">
-                      <div class="row wrap" style="gap: 8px;">
-                        <strong style="font-size: 1rem;">${esc(w.english)}</strong>
-                        ${w.ipa ? `<span class="small" style="color: var(--primary);">${esc(w.ipa)}</span>` : ''}
-                      </div>
-                      <div class="small muted">${esc(w.vietnamese)}</div>
-                      <div class="xs muted">${esc(bk?.title || 'Sách')}</div>
-                    </div>
-                    <button class="icon-btn danger" data-del-word="${w.id}" aria-label="Xóa">${ICONS.trash}</button>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          ` : ''}
         `;
 
         document.getElementById('book-picker-trigger').onclick = () => openBookPickerModal();
@@ -1940,8 +1904,6 @@ function doPost(e) {
           document.getElementById('add-en')?.focus();
         };
         bindMeaningOptionsEvents();
-        root.querySelectorAll('[data-speak-word]').forEach(b => b.onclick = () => speakText(b.dataset.speakWord));
-        root.querySelectorAll('[data-del-word]').forEach(b => b.onclick = () => Store.deleteWord(Number(b.dataset.delWord)));
       }
 
       function openBookPickerModal() {
@@ -1989,14 +1951,11 @@ function doPost(e) {
         const knownWords = state.words.filter(w => w.isKnown).length;
 
         root.innerHTML = `
-          <div class="row-between" style="margin-bottom: 14px;">
-            <h1 class="page-title" style="margin: 0;">Tủ sách từ vựng</h1>
-            <div class="row" style="gap: 6px;">
-              <button class="icon-btn" id="btn-toggle-layout" title="Đổi bố cục Lưới/Danh sách">
-                ${state.shelfLayout === 'grid' ? ICONS.list : ICONS.grid}
-              </button>
-              <button class="btn btn-tonal" id="btn-manage-shelves">${ICONS.settings} Thiết lập</button>
-            </div>
+          <div class="row" style="justify-content: flex-end; gap: 6px; margin-bottom: 12px;">
+            <button class="icon-btn" id="btn-toggle-layout" title="Đổi bố cục Lưới/Danh sách" aria-label="Đổi bố cục">
+              ${state.shelfLayout === 'grid' ? ICONS.list : ICONS.grid}
+            </button>
+            <button class="btn btn-tonal" id="btn-manage-shelves">${ICONS.settings} Thiết lập</button>
           </div>
 
           <div class="hero-banner">
@@ -2123,7 +2082,10 @@ function doPost(e) {
           </div>
 
           <div class="card col" style="margin-bottom: 14px; gap: 10px;">
-            <input class="input" id="book-search" placeholder="Tìm từ tiếng Anh hoặc nghĩa tiếng Việt..." value="${esc(state.bookSearch)}" />
+            <div>
+              <label class="field-label" for="book-search">Tìm kiếm</label>
+              <input class="input" id="book-search" value="${esc(state.bookSearch)}" />
+            </div>
             <div class="row-between wrap">
               <div class="row wrap" style="gap: 6px;">
                 <button class="chip ${state.bookFilter === 'all' ? 'active' : ''}" data-bf="all">Tất cả (${allBookWords.length})</button>
@@ -2210,8 +2172,8 @@ function doPost(e) {
         openModal('Tạo tủ sách mới', `
           <div class="col">
             <div>
-              <label class="field-label">Tên tủ sách</label>
-              <input class="input" id="m-shelf-name" placeholder="Ví dụ: Giao tiếp, IELTS, Công việc..." />
+              <label class="field-label" for="m-shelf-name">Tên tủ sách</label>
+              <input class="input" id="m-shelf-name" />
             </div>
             <div class="row-between">
               <button class="btn btn-outline" id="m-cancel">Hủy</button>
@@ -2267,12 +2229,12 @@ function doPost(e) {
               </select>
             </div>
             <div>
-              <label class="field-label">Tên sách *</label>
-              <input class="input" id="m-bk-title" placeholder="Ví dụ: 100 từ thông dụng..." />
+              <label class="field-label" for="m-bk-title">Tên sách *</label>
+              <input class="input" id="m-bk-title" />
             </div>
             <div>
-              <label class="field-label">Mô tả (tùy chọn)</label>
-              <input class="input" id="m-bk-desc" placeholder="Ghi chú ngắn cho sách..." />
+              <label class="field-label" for="m-bk-desc">Mô tả (tùy chọn)</label>
+              <input class="input" id="m-bk-desc" />
             </div>
             <div>
               <label class="field-label">Màu nhấn</label>
@@ -2460,11 +2422,9 @@ function doPost(e) {
         const unknown = state.words.filter(w => !w.isKnown).length;
 
         root.innerHTML = `
-          <h1 class="page-title">Luyện tập từ vựng</h1>
           <div class="hero-banner">
             <div class="small muted">Sẵn sàng củng cố trí nhớ</div>
             <div style="font-size: 1.45rem; font-weight: 800; margin-top: 2px;">${unknown} từ cần ôn • ${total} tổng từ</div>
-            <div class="small muted" style="margin-top: 4px;">Chọn một chế độ bên dưới để tùy chỉnh phạm vi sách, hiển thị và giọng đọc.</div>
           </div>
 
           <div class="grid-2 collapse-sm">
@@ -2695,15 +2655,6 @@ function doPost(e) {
       async function prepareClozePassage() {
         const ps = state.practiceSession;
         const sel = ps.words.slice(0, 8);
-        if (state.mode === 'lan') {
-          try {
-            ps.cloze = await apiFetch('/api/practice/cloze', {
-              method: 'POST',
-              body: JSON.stringify({ wordIds: sel.map(w => w.id) })
-            });
-            return;
-          } catch (_) {}
-        }
         const templates = [
           ['Every morning, Linh reviews her English notes and focuses on ', ' before starting her day.'],
           ['During a lively conversation, she noticed how natural ', ' sounds in context.'],
@@ -2846,7 +2797,7 @@ function doPost(e) {
               </div>
               ${cfg.showHint ? `<div class="small muted">Gợi ý nghĩa: <strong>${esc(w.vietnamese)}</strong></div>` : ''}
               ${cfg.showIpa && w.ipa ? `<div class="xs" style="color: var(--primary);">${esc(w.ipa)}</div>` : ''}
-              <input class="input" id="dc-input" style="max-width: 420px; text-align: center; font-size: 1.1rem; font-weight: 700; margin-top: 8px;" placeholder="Gõ từ bạn nghe được..." value="${esc(ps.dictInput)}" ${ps.dictChecked !== null ? 'disabled' : ''} autocomplete="off" />
+              <input class="input" id="dc-input" style="max-width: 420px; text-align: center; font-size: 1.1rem; font-weight: 700; margin-top: 8px;" value="${esc(ps.dictInput)}" ${ps.dictChecked !== null ? 'disabled' : ''} autocomplete="off" aria-label="Đáp án nghe chép" />
               ${ps.dictChecked !== null ? `
                 <div class="badge ${ps.dictChecked ? 'success' : 'warning'}" style="padding: 8px 14px;">
                   ${ps.dictChecked ? 'Chính xác tuyệt đối!' : `Đáp án đúng: ${esc(w.english)}`}
@@ -2870,7 +2821,7 @@ function doPost(e) {
             if (ps.clozeGraded) {
               cls = val.trim().toLowerCase() === b.answerEnglish.trim().toLowerCase() ? 'ok' : 'bad';
             }
-            return `<span>${esc(seg)}</span><input class="cloze-blank ${cls}" data-cloze-idx="${b.index}" value="${esc(val)}" placeholder="(${b.index})" ${ps.clozeGraded ? 'disabled' : ''} />`;
+            return `<span>${esc(seg)}</span><input class="cloze-blank ${cls}" data-cloze-idx="${b.index}" value="${esc(val)}" aria-label="Chỗ trống ${b.index}" ${ps.clozeGraded ? 'disabled' : ''} />`;
           }).join('');
           body = `
             <div class="card col">
@@ -3034,8 +2985,6 @@ function doPost(e) {
 
         const selDate = dateFromEpochDay(state.calSelectedDay);
         root.innerHTML = `
-          <h1 class="page-title">Tiến độ &amp; Lịch học</h1>
-
           <div class="grid-3" style="margin-bottom: 14px;">
             <div class="card" style="padding: 14px;">
               <div class="xs muted">Chuỗi ngày học</div>
@@ -3112,244 +3061,415 @@ function doPost(e) {
         root.querySelectorAll('[data-cal-day]').forEach(b => b.onclick = () => { state.calSelectedDay = Number(b.dataset.calDay); render(); });
       }
 
-      // ===== TAB 5: SETTINGS =====
+      // ===== TAB 5: SETTINGS (COMPACT CAT ROWS + FLOATING MODALS) =====
       function renderSettingsTab(root) {
         const p = state.preferences;
+        const themeLabel = (THEME_OPTIONS.find(t => t.key === p.themeMode) || THEME_OPTIONS[0]).label;
+        const scalePct = Math.round(getEffectiveUiScale() * 100);
+        const sheetSummary = p.appsScriptUrl
+          ? 'Đã gắn link đồng bộ 2 chiều'
+          : (p.publicSheetUrl ? 'Đã gắn link Google Sheet công khai' : 'Chưa thiết lập');
+        const accentLabel = p.ttsAccent === 'uk' ? 'Anh - Anh' : (p.ttsAccent === 'au' ? 'Anh - Úc' : 'Anh - Mỹ');
+
         root.innerHTML = `
-          <h1 class="page-title">Cài đặt</h1>
+          <div class="col" style="gap: 10px;">
+            <button type="button" class="settings-row" id="set-row-appearance">
+              <span class="settings-row-icon">${ICONS.catAppearance}</span>
+              <span class="grow">
+                <div class="section-title" style="font-size: 1rem;">Giao diện &amp; Kích thước</div>
+                <div class="small muted">${esc(themeLabel)} • ${scalePct}%</div>
+              </span>
+              <span class="muted" style="width: 20px; height: 20px; display: grid; place-items: center;">${ICONS.chevRight}</span>
+            </button>
 
-          <div class="card col">
-            <div class="row-between wrap">
-              <div>
-                <div class="section-title">Chế độ kết nối Web &amp; Mobile</div>
-                <div class="small muted">
-                  ${state.mode === 'lan'
-                    ? 'Đang kết nối trực tiếp qua Wi-Fi nội bộ với ứng dụng VocaBook Android — mọi thay đổi tự động đồng bộ tức thì.'
-                    : 'Đang chạy độc lập trên trình duyệt. Bạn có thể đồng bộ 2 chiều với điện thoại bằng Google Sheet hoặc tệp JSON/CSV bên dưới.'}
-                </div>
-              </div>
-              ${state.mode === 'lan' ? `<button class="btn btn-tonal" id="st-refresh-lan">${ICONS.refresh} Đồng bộ ngay</button>` : '<span class="badge primary">Web độc lập</span>'}
-            </div>
-          </div>
+            <button type="button" class="settings-row" id="set-row-sheet">
+              <span class="settings-row-icon">${ICONS.catSheet}</span>
+              <span class="grow">
+                <div class="section-title" style="font-size: 1rem;">Đồng bộ Google Sheet</div>
+                <div class="small muted">${esc(sheetSummary)}</div>
+              </span>
+              <span class="muted" style="width: 20px; height: 20px; display: grid; place-items: center;">${ICONS.chevRight}</span>
+            </button>
 
-          <div class="card col">
-            <div class="section-title">Chủ đề hiển thị</div>
-            <div class="segmented">
-              <button class="${p.themeMode === 'system' ? 'active' : ''}" data-st-theme="system">Theo hệ thống</button>
-              <button class="${p.themeMode === 'light' ? 'active' : ''}" data-st-theme="light">Sáng</button>
-              <button class="${p.themeMode === 'dark' ? 'active' : ''}" data-st-theme="dark">Tối</button>
-            </div>
-          </div>
+            <button type="button" class="settings-row" id="set-row-voice">
+              <span class="settings-row-icon">${ICONS.catVoice}</span>
+              <span class="grow">
+                <div class="section-title" style="font-size: 1rem;">Giọng đọc phát âm</div>
+                <div class="small muted">${accentLabel} • ${Number(p.ttsSpeechRate).toFixed(2)}x</div>
+              </span>
+              <span class="muted" style="width: 20px; height: 20px; display: grid; place-items: center;">${ICONS.chevRight}</span>
+            </button>
 
-          <div class="card col">
-            <div class="section-title">Kết nối Google Sheet</div>
-            <div>
-              <label class="field-label">1. Liên kết Google Sheet công khai (CSV)</label>
-              <div class="row">
-                <input class="input grow" id="st-pub-url" placeholder="https://docs.google.com/spreadsheets/d/..." value="${esc(p.publicSheetUrl)}" />
-                <button class="btn btn-primary" id="st-pub-import" ${state.syncing ? 'disabled' : ''}>Nhập</button>
-              </div>
-            </div>
-            <div>
-              <label class="field-label">2. Google Apps Script Web App (Đồng bộ 2 chiều)</label>
-              <input class="input" id="st-as-url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(p.appsScriptUrl)}" />
-              <div class="row wrap" style="margin-top: 8px;">
-                <button class="btn btn-tonal" id="st-as-push" ${state.syncing ? 'disabled' : ''}>Đẩy lên Sheet</button>
-                <button class="btn btn-outline" id="st-as-pull" ${state.syncing ? 'disabled' : ''}>Kéo về máy</button>
-                <button class="btn-ghost" id="st-as-code">Xem mã Apps Script mẫu</button>
-              </div>
-            </div>
-          </div>
+            <button type="button" class="settings-row" id="set-row-backup">
+              <span class="settings-row-icon">${ICONS.catBackup}</span>
+              <span class="grow">
+                <div class="section-title" style="font-size: 1rem;">Sao lưu &amp; Khôi phục</div>
+                <div class="small muted">${state.words.length} từ • JSON / CSV</div>
+              </span>
+              <span class="muted" style="width: 20px; height: 20px; display: grid; place-items: center;">${ICONS.chevRight}</span>
+            </button>
 
-          <div class="card col">
-            <div class="section-title">Tải &amp; Xuất dữ liệu</div>
-            <div class="row wrap">
-              <button class="btn btn-tonal" id="st-exp-json">Xuất JSON</button>
-              <button class="btn btn-outline" id="st-exp-csv">Xuất CSV</button>
-              <label class="btn btn-outline" style="cursor: pointer;">
-                Nhập JSON / CSV
-                <input type="file" id="st-imp-file" accept=".json,.csv,application/json,text/csv" style="display:none;" />
-              </label>
-            </div>
-          </div>
-
-          <div class="card col">
-            <div class="section-title">Phông chữ &amp; Cỡ chữ</div>
-            <div class="row wrap" style="gap: 8px;">
-              ${FONT_OPTIONS.map(f => `<button class="chip ${p.fontOption === f.key ? 'active' : ''}" data-st-font="${f.key}">${f.label}</button>`).join('')}
-            </div>
-            <div class="segmented">
-              ${FONT_SCALES.map(s => `<button class="${p.fontScale === s.key ? 'active' : ''}" data-st-scale="${s.key}">${s.label}</button>`).join('')}
-            </div>
-          </div>
-
-          <div class="card col">
-            <div class="section-title">Giọng nói phát âm</div>
-            <div class="segmented">
-              <button class="${p.ttsAccent === 'us' ? 'active' : ''}" data-st-acc="us">Anh - Mỹ (US)</button>
-              <button class="${p.ttsAccent === 'uk' ? 'active' : ''}" data-st-acc="uk">Anh - Anh (UK)</button>
-              <button class="${p.ttsAccent === 'au' ? 'active' : ''}" data-st-acc="au">Anh - Úc (AU)</button>
-            </div>
-            <div>
-              <div class="row-between field-label"><span>Tốc độ đọc</span><span>${Number(p.ttsSpeechRate).toFixed(2)}x</span></div>
-              <input type="range" id="st-rate" min="0.6" max="1.4" step="0.05" value="${p.ttsSpeechRate}" style="width:100%;" />
-            </div>
-            <div>
-              <div class="row-between field-label"><span>Cao độ</span><span>${Number(p.ttsPitch).toFixed(2)}</span></div>
-              <input type="range" id="st-pitch" min="0.7" max="1.3" step="0.05" value="${p.ttsPitch}" style="width:100%;" />
-            </div>
-            <div class="row-between">
-              <label class="row" style="cursor:pointer;">
-                <input type="checkbox" id="st-autoplay" ${p.ttsAutoPlay ? 'checked' : ''} style="width:18px;height:18px;" />
-                <span class="small">Tự động phát âm trong bài tập</span>
-              </label>
-              <button class="btn btn-outline" id="st-test-tts">${ICONS.volume} Nghe thử</button>
-            </div>
-          </div>
-
-          <div class="card row-between">
-            <div>
-              <div class="section-title">VocaBook — Học từ vựng tiếng Anh</div>
-              <div class="small muted">Phiên bản kép Web &amp; Mobile hiện tại: ${esc(state.version)}</div>
-            </div>
-            <span class="badge primary" style="font-size: 0.88rem; padding: 6px 14px;">${esc(state.version)}</span>
+            <button type="button" class="settings-row" id="set-row-version">
+              <span class="settings-row-icon">${ICONS.catInfo}</span>
+              <span class="grow">
+                <div class="section-title" style="font-size: 1rem;">Phiên bản</div>
+                <div class="small muted">VocaBook ${esc(state.version)}</div>
+              </span>
+              <span class="badge primary">${esc(state.version)}</span>
+            </button>
           </div>
         `;
 
-        document.getElementById('st-refresh-lan')?.addEventListener('click', () => syncFromLan(false));
-        root.querySelectorAll('[data-st-theme]').forEach(b => b.onclick = () => Store.updatePreferences({ themeMode: b.dataset.stTheme }));
-        root.querySelectorAll('[data-st-font]').forEach(b => b.onclick = () => Store.updatePreferences({ fontOption: b.dataset.stFont }));
-        root.querySelectorAll('[data-st-scale]').forEach(b => b.onclick = () => Store.updatePreferences({ fontScale: b.dataset.stScale }));
-        root.querySelectorAll('[data-st-acc]').forEach(b => b.onclick = () => Store.updatePreferences({ ttsAccent: b.dataset.stAcc }));
-        document.getElementById('st-rate').onchange = e => Store.updatePreferences({ ttsSpeechRate: parseFloat(e.target.value) });
-        document.getElementById('st-pitch').onchange = e => Store.updatePreferences({ ttsPitch: parseFloat(e.target.value) });
-        document.getElementById('st-autoplay').onchange = e => Store.updatePreferences({ ttsAutoPlay: e.target.checked });
-        document.getElementById('st-test-tts').onclick = () => speakText('Welcome to VocaBook on Web and Mobile!');
+        document.getElementById('set-row-appearance').onclick = openAppearanceModal;
+        document.getElementById('set-row-sheet').onclick = openGoogleSheetModal;
+        document.getElementById('set-row-voice').onclick = openVoiceModal;
+        document.getElementById('set-row-backup').onclick = openBackupModal;
+        document.getElementById('set-row-version').onclick = openVersionModal;
+      }
 
-        document.getElementById('st-as-code').onclick = () => {
-          openModal('Mã Google Apps Script mẫu', `
+      function openAppearanceModal() {
+        const draw = () => {
+          const p = state.preferences;
+          const curScale = getEffectiveUiScale();
+          const pct = Math.round(curScale * 100);
+          openModal('Giao diện & Kích thước', `
             <div class="col">
-              <div class="small muted">Mở Google Sheet → Tiện ích mở rộng → Apps Script → dán mã bên dưới → Triển khai dưới dạng Ứng dụng web (Quyền truy cập: Bất kỳ ai).</div>
-              <pre class="code-box">${esc(p.appsScriptTemplate || APPS_SCRIPT_FALLBACK)}</pre>
-              <div class="row-between">
-                <button class="btn btn-outline" id="m-close-as">Đóng</button>
-                <button class="btn btn-primary" id="m-copy-as">Sao chép mã</button>
+              <div>
+                <div class="field-label">Chủ đề màu sắc</div>
+                <div class="row wrap" style="gap: 8px;">
+                  ${THEME_OPTIONS.map(t => `
+                    <button type="button" class="chip ${p.themeMode === t.key ? 'active' : ''}" data-am-theme="${t.key}">${t.label}</button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div>
+                <div class="row-between field-label">
+                  <span>Kích thước chữ &amp; nút</span>
+                  <span id="am-scale-val">${pct}%</span>
+                </div>
+                <input type="range" id="am-scale-range" min="0.85" max="1.25" step="0.05" value="${curScale}" style="width: 100%;" />
+                <div class="row-between xs muted" style="margin-top: 4px;">
+                  <span>85%</span>
+                  <button type="button" class="btn-ghost xs" id="am-scale-reset" style="min-height: 36px; padding: 4px 10px;">Mặc định 100%</button>
+                  <span>125%</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="field-label">Phông chữ</div>
+                <div class="row wrap" style="gap: 8px;">
+                  ${FONT_OPTIONS.map(f => `
+                    <button type="button" class="chip ${p.fontOption === f.key ? 'active' : ''}" data-am-font="${f.key}">${f.label}</button>
+                  `).join('')}
+                </div>
               </div>
             </div>
           `, () => {
-            document.getElementById('m-close-as').onclick = closeModal;
-            document.getElementById('m-copy-as').onclick = () => {
-              navigator.clipboard?.writeText(p.appsScriptTemplate || APPS_SCRIPT_FALLBACK);
-              showToast('Đã sao chép mã Apps Script');
-              closeModal();
+            document.querySelectorAll('[data-am-theme]').forEach(b => {
+              b.onclick = () => {
+                Store.updatePreferences({ themeMode: b.dataset.amTheme });
+                draw();
+              };
+            });
+            document.querySelectorAll('[data-am-font]').forEach(b => {
+              b.onclick = () => {
+                Store.updatePreferences({ fontOption: b.dataset.amFont });
+                draw();
+              };
+            });
+            const range = document.getElementById('am-scale-range');
+            const valLabel = document.getElementById('am-scale-val');
+            range.oninput = (e) => {
+              const v = parseFloat(e.target.value);
+              valLabel.textContent = `${Math.round(v * 100)}%`;
+              Store.updatePreferences({ uiScale: v }, true);
+              renderSettingsTab(document.getElementById('app-root'));
+            };
+            document.getElementById('am-scale-reset').onclick = () => {
+              Store.updatePreferences({ uiScale: 1.0 });
+              draw();
             };
           });
         };
+        draw();
+      }
 
-        // Export / Import
-        document.getElementById('st-exp-json').onclick = () => {
-          if (state.mode === 'lan') {
-            window.location.href = '/api/export/json';
-          } else {
-            downloadBlob(buildLocalJsonExport(), 'vocabook-backup.json', 'application/json');
-          }
-          showToast('Đã tải tệp sao lưu JSON');
-        };
-        document.getElementById('st-exp-csv').onclick = () => {
-          if (state.mode === 'lan') {
-            window.location.href = '/api/export/csv';
-          } else {
-            downloadBlob(buildLocalCsvExport(), 'vocabook-words.csv', 'text/csv;charset=utf-8');
-          }
-          showToast('Đã tải tệp CSV');
-        };
-        document.getElementById('st-imp-file').onchange = async (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          const text = await file.text();
-          const isJson = text.trimStart().startsWith('{') || text.trimStart().startsWith('[');
-          try {
-            if (state.mode === 'lan') {
-              const res = await apiFetch('/api/import', { method: 'POST', body: JSON.stringify({ content: text, isJson }) });
-              await syncFromLan(false);
-              showToast(`Đã nhập ${res.imported} từ vựng`);
+      function openGoogleSheetModal() {
+        let modeTab = 'two_way'; // two_way | public_csv
+        let statusMsg = '';
+        let showScript = false;
+
+        const draw = () => {
+          const p = state.preferences;
+          const body = modeTab === 'two_way' ? `
+            <div>
+              <label class="field-label" for="ms-as-url">Đường dẫn Web App (Apps Script)</label>
+              <input class="input" id="ms-as-url" value="${esc(p.appsScriptUrl)}" autocomplete="off" />
+            </div>
+            <div class="row wrap" style="gap: 8px;">
+              <button type="button" class="btn btn-outline" id="ms-as-test" ${state.syncing ? 'disabled' : ''}>Kiểm tra</button>
+              <button type="button" class="btn btn-primary" id="ms-as-push" ${state.syncing ? 'disabled' : ''}>Đẩy lên</button>
+              <button type="button" class="btn btn-tonal" id="ms-as-pull" ${state.syncing ? 'disabled' : ''}>Kéo về</button>
+            </div>
+            <div class="row-between">
+              <button type="button" class="btn-ghost small" id="ms-toggle-code">${showScript ? 'Ẩn mã Apps Script' : 'Xem mã Apps Script mẫu'}</button>
+              ${showScript ? '<button type="button" class="btn btn-outline small" id="ms-copy-code">Sao chép mã</button>' : ''}
+            </div>
+            ${showScript ? `
+              <div class="xs muted">Mở Google Sheet → Tiện ích mở rộng → Apps Script → dán mã → Triển khai Web App (Quyền truy cập: Bất kỳ ai).</div>
+              <pre class="code-box">${esc(APPS_SCRIPT_FALLBACK)}</pre>
+            ` : ''}
+          ` : `
+            <div>
+              <label class="field-label" for="ms-pub-url">Đường dẫn Google Sheet công khai</label>
+              <input class="input" id="ms-pub-url" value="${esc(p.publicSheetUrl)}" autocomplete="off" />
+            </div>
+            <button type="button" class="btn btn-primary" id="ms-pub-import" ${state.syncing ? 'disabled' : ''}>Nhập từ Google Sheet</button>
+          `;
+
+          openModal('Đồng bộ Google Sheet', `
+            <div class="col">
+              <div class="segmented">
+                <button type="button" class="${modeTab === 'two_way' ? 'active' : ''}" data-gs-tab="two_way">2 chiều (Apps Script)</button>
+                <button type="button" class="${modeTab === 'public_csv' ? 'active' : ''}" data-gs-tab="public_csv">Link công khai</button>
+              </div>
+              ${statusMsg ? `<div class="sync-status-box">${esc(statusMsg)}</div>` : ''}
+              ${body}
+            </div>
+          `, () => {
+            document.querySelectorAll('[data-gs-tab]').forEach(b => {
+              b.onclick = () => { modeTab = b.dataset.gsTab; statusMsg = ''; draw(); };
+            });
+
+            if (modeTab === 'two_way') {
+              const urlInp = document.getElementById('ms-as-url');
+              urlInp.onchange = () => Store.updatePreferences({ appsScriptUrl: urlInp.value.trim() }, true);
+
+              document.getElementById('ms-toggle-code').onclick = () => { showScript = !showScript; draw(); };
+              document.getElementById('ms-copy-code')?.addEventListener('click', () => {
+                navigator.clipboard?.writeText(APPS_SCRIPT_FALLBACK);
+                showToast('Đã sao chép mã Apps Script');
+              });
+
+              document.getElementById('ms-as-test').onclick = async () => {
+                const url = urlInp.value.trim();
+                if (!url) { statusMsg = 'Vui lòng nhập đường dẫn Apps Script'; draw(); return; }
+                Store.updatePreferences({ appsScriptUrl: url }, true);
+                state.syncing = true; statusMsg = 'Đang kiểm tra kết nối...'; draw();
+                try {
+                  const sep = url.includes('?') ? '&' : '?';
+                  const resp = await fetch(`${url}${sep}action=ping`, { method: 'GET', redirect: 'follow' });
+                  const txt = await resp.text();
+                  if (txt.trimStart().startsWith('<')) {
+                    throw new Error('Google yêu cầu đăng nhập. Hãy chọn quyền truy cập "Bất kỳ ai" khi triển khai Web App.');
+                  }
+                  const j = JSON.parse(txt);
+                  if (j && j.ok) {
+                    statusMsg = `Kết nối thành công! Trang tính "${j.sheet || 'Sheet1'}" hiện có ${j.totalRows ?? 0} từ.`;
+                  } else {
+                    statusMsg = 'Kết nối được tới Web App nhưng mã cũ — hãy cập nhật mã Apps Script mẫu mới nhất.';
+                  }
+                } catch (err) {
+                  statusMsg = 'Lỗi kiểm tra: ' + (err.message || 'Không thể kết nối');
+                } finally {
+                  state.syncing = false; renderSettingsTab(document.getElementById('app-root')); draw();
+                }
+              };
+
+              document.getElementById('ms-as-push').onclick = async () => {
+                const url = urlInp.value.trim();
+                if (!url) { statusMsg = 'Vui lòng nhập đường dẫn Apps Script'; draw(); return; }
+                Store.updatePreferences({ appsScriptUrl: url }, true);
+                state.syncing = true; statusMsg = `Đang đẩy ${state.words.length} từ lên Google Sheet...`; draw();
+                try {
+                  const resp = await fetch(url, {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: buildLocalJsonExport()
+                  });
+                  const txt = await resp.text();
+                  if (txt.trimStart().startsWith('<')) {
+                    throw new Error('Apps Script trả về trang đăng nhập Google. Hãy triển khai lại với quyền "Bất kỳ ai".');
+                  }
+                  let msg = `Đã đồng bộ ${state.words.length} từ lên Google Sheet`;
+                  try {
+                    const j = JSON.parse(txt);
+                    if (j.ok === false) throw new Error(j.error || 'Apps Script báo lỗi');
+                    if (j.message) msg = j.message;
+                  } catch (parseErr) {
+                    if (parseErr instanceof SyntaxError === false) throw parseErr;
+                  }
+                  statusMsg = msg;
+                  showToast(msg);
+                } catch (err) {
+                  statusMsg = 'Lỗi đẩy dữ liệu: ' + (err.message || 'Không thể kết nối');
+                } finally {
+                  state.syncing = false; renderSettingsTab(document.getElementById('app-root')); draw();
+                }
+              };
+
+              document.getElementById('ms-as-pull').onclick = async () => {
+                const url = urlInp.value.trim();
+                if (!url) { statusMsg = 'Vui lòng nhập đường dẫn Apps Script'; draw(); return; }
+                Store.updatePreferences({ appsScriptUrl: url }, true);
+                state.syncing = true; statusMsg = 'Đang kéo từ vựng về máy...'; draw();
+                try {
+                  const resp = await fetch(url, { method: 'GET', redirect: 'follow' });
+                  const txt = await resp.text();
+                  if (txt.trimStart().startsWith('<')) {
+                    throw new Error('Apps Script trả về trang đăng nhập Google. Hãy triển khai lại với quyền "Bất kỳ ai".');
+                  }
+                  const count = importLocalBackup(txt, true);
+                  statusMsg = `Đã đồng bộ về ${count} từ vựng.`;
+                  showToast(statusMsg);
+                } catch (err) {
+                  statusMsg = 'Lỗi kéo dữ liệu: ' + (err.message || 'Không thể kết nối');
+                } finally {
+                  state.syncing = false; draw();
+                }
+              };
             } else {
+              const pubInp = document.getElementById('ms-pub-url');
+              pubInp.onchange = () => Store.updatePreferences({ publicSheetUrl: pubInp.value.trim() }, true);
+
+              document.getElementById('ms-pub-import').onclick = async () => {
+                const url = pubInp.value.trim();
+                if (!url) { statusMsg = 'Vui lòng nhập đường dẫn Google Sheet công khai'; draw(); return; }
+                Store.updatePreferences({ publicSheetUrl: url }, true);
+                state.syncing = true; statusMsg = 'Đang tải dữ liệu từ Google Sheet...'; draw();
+                try {
+                  const candidates = buildCsvCandidateUrls(url);
+                  let csvText = '';
+                  let lastErr = '';
+                  for (const cand of candidates) {
+                    try {
+                      const resp = await fetch(cand, { redirect: 'follow' });
+                      if (!resp.ok) { lastErr = `HTTP ${resp.status}`; continue; }
+                      const txt = await resp.text();
+                      if (txt.trimStart().startsWith('<')) {
+                        lastErr = 'Trang tính chưa mở quyền công khai';
+                        continue;
+                      }
+                      if (txt.trim()) { csvText = txt; break; }
+                    } catch (e) {
+                      lastErr = e.message || 'Lỗi mạng';
+                    }
+                  }
+                  if (!csvText) throw new Error(lastErr || 'Không thể tải CSV từ đường dẫn này');
+                  const count = importLocalBackup(csvText, false);
+                  statusMsg = `Đã nhập thành công ${count} từ từ Google Sheet.`;
+                  showToast(statusMsg);
+                } catch (err) {
+                  statusMsg = 'Lỗi nhập Sheet: ' + (err.message || 'Không thể tải');
+                } finally {
+                  state.syncing = false; draw();
+                }
+              };
+            }
+          });
+        };
+        draw();
+      }
+
+      function openVoiceModal() {
+        const draw = () => {
+          const p = state.preferences;
+          openModal('Giọng đọc phát âm', `
+            <div class="col">
+              <div class="segmented">
+                <button type="button" class="${p.ttsAccent === 'us' ? 'active' : ''}" data-vm-acc="us">Anh - Mỹ</button>
+                <button type="button" class="${p.ttsAccent === 'uk' ? 'active' : ''}" data-vm-acc="uk">Anh - Anh</button>
+                <button type="button" class="${p.ttsAccent === 'au' ? 'active' : ''}" data-vm-acc="au">Anh - Úc</button>
+              </div>
+              <div>
+                <div class="row-between field-label"><span>Tốc độ đọc</span><span id="vm-rate-val">${Number(p.ttsSpeechRate).toFixed(2)}x</span></div>
+                <input type="range" id="vm-rate" min="0.6" max="1.4" step="0.05" value="${p.ttsSpeechRate}" style="width:100%;" />
+              </div>
+              <div>
+                <div class="row-between field-label"><span>Cao độ</span><span id="vm-pitch-val">${Number(p.ttsPitch).toFixed(2)}</span></div>
+                <input type="range" id="vm-pitch" min="0.7" max="1.3" step="0.05" value="${p.ttsPitch}" style="width:100%;" />
+              </div>
+              <div class="row-between">
+                <label class="row" style="cursor:pointer;">
+                  <input type="checkbox" id="vm-autoplay" ${p.ttsAutoPlay ? 'checked' : ''} style="width:18px;height:18px;" />
+                  <span class="small">Tự động phát âm</span>
+                </label>
+                <button type="button" class="btn btn-outline" id="vm-test">${ICONS.volume} Nghe thử</button>
+              </div>
+            </div>
+          `, () => {
+            document.querySelectorAll('[data-vm-acc]').forEach(b => {
+              b.onclick = () => { Store.updatePreferences({ ttsAccent: b.dataset.vmAcc }); draw(); };
+            });
+            document.getElementById('vm-rate').oninput = e => {
+              const v = parseFloat(e.target.value);
+              document.getElementById('vm-rate-val').textContent = `${v.toFixed(2)}x`;
+              Store.updatePreferences({ ttsSpeechRate: v }, true);
+              renderSettingsTab(document.getElementById('app-root'));
+            };
+            document.getElementById('vm-pitch').oninput = e => {
+              const v = parseFloat(e.target.value);
+              document.getElementById('vm-pitch-val').textContent = v.toFixed(2);
+              Store.updatePreferences({ ttsPitch: v }, true);
+            };
+            document.getElementById('vm-autoplay').onchange = e => Store.updatePreferences({ ttsAutoPlay: e.target.checked }, true);
+            document.getElementById('vm-test').onclick = () => speakText('Welcome to VocaBook!');
+          });
+        };
+        draw();
+      }
+
+      function openBackupModal() {
+        openModal('Sao lưu & Khôi phục', `
+          <div class="col">
+            <div class="small muted">Xuất toàn bộ kho từ vựng (${state.words.length} từ) ra tệp JSON hoặc CSV, hoặc nhập tệp có sẵn.</div>
+            <div class="row wrap" style="gap: 8px;">
+              <button type="button" class="btn btn-primary" id="bm-exp-json">Xuất JSON</button>
+              <button type="button" class="btn btn-tonal" id="bm-exp-csv">Xuất CSV</button>
+              <label class="btn btn-outline" style="cursor: pointer;">
+                Nhập JSON / CSV
+                <input type="file" id="bm-imp-file" accept=".json,.csv,application/json,text/csv" style="display:none;" />
+              </label>
+            </div>
+          </div>
+        `, () => {
+          document.getElementById('bm-exp-json').onclick = () => {
+            downloadBlob(buildLocalJsonExport(), 'vocabook-backup.json', 'application/json');
+            showToast('Đã tải tệp sao lưu JSON');
+          };
+          document.getElementById('bm-exp-csv').onclick = () => {
+            downloadBlob(buildLocalCsvExport(), 'vocabook-words.csv', 'text/csv;charset=utf-8');
+            showToast('Đã tải tệp CSV');
+          };
+          document.getElementById('bm-imp-file').onchange = async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const text = await file.text();
+            const isJson = text.trimStart().startsWith('{') || text.trimStart().startsWith('[');
+            try {
               const count = importLocalBackup(text, isJson);
               showToast(`Đã nhập ${count} từ vựng`);
+              closeModal();
+            } catch (err) {
+              showToast('Lỗi nhập tệp: ' + err.message);
             }
-          } catch (err) {
-            showToast('Lỗi nhập tệp: ' + err.message);
-          }
-        };
+          };
+        });
+      }
 
-        // Google Sheet Sync
-        document.getElementById('st-pub-import').onclick = async () => {
-          const url = document.getElementById('st-pub-url').value.trim();
-          if (!url) return showToast('Vui lòng dán liên kết Google Sheet công khai');
-          state.syncing = true; render();
-          try {
-            if (state.mode === 'lan') {
-              const res = await apiFetch('/api/sync/sheet-import', { method: 'POST', body: JSON.stringify({ url }) });
-              await syncFromLan(false);
-              showToast(`Đã nhập ${res.imported} từ từ Google Sheet`);
-            } else {
-              await Store.updatePreferences({ publicSheetUrl: url });
-              const csvUrl = toCsvExportUrl(url);
-              const resp = await fetch(csvUrl);
-              if (!resp.ok) throw new Error('Không thể tải Google Sheet (kiểm tra quyền chia sẻ công khai)');
-              const csv = await resp.text();
-              const count = importLocalBackup(csv, false);
-              showToast(`Đã nhập ${count} từ từ Google Sheet`);
-            }
-          } catch (err) {
-            showToast(err.message || 'Lỗi tải Google Sheet');
-          } finally {
-            state.syncing = false; render();
-          }
-        };
-
-        document.getElementById('st-as-push').onclick = async () => {
-          const url = document.getElementById('st-as-url').value.trim();
-          if (!url) return showToast('Vui lòng nhập URL Apps Script');
-          state.syncing = true; render();
-          try {
-            if (state.mode === 'lan') {
-              const res = await apiFetch('/api/sync/apps-script-push', { method: 'POST', body: JSON.stringify({ url }) });
-              showToast(res.message || 'Đã đẩy dữ liệu lên Google Sheet');
-            } else {
-              await Store.updatePreferences({ appsScriptUrl: url });
-              await fetch(url, { method: 'POST', mode: 'no-cors', body: buildLocalJsonExport() });
-              showToast('Đã gửi yêu cầu đẩy dữ liệu lên Apps Script');
-            }
-          } catch (err) {
-            showToast(err.message || 'Lỗi đẩy dữ liệu');
-          } finally {
-            state.syncing = false; render();
-          }
-        };
-
-        document.getElementById('st-as-pull').onclick = async () => {
-          const url = document.getElementById('st-as-url').value.trim();
-          if (!url) return showToast('Vui lòng nhập URL Apps Script');
-          state.syncing = true; render();
-          try {
-            if (state.mode === 'lan') {
-              const res = await apiFetch('/api/sync/apps-script-pull', { method: 'POST', body: JSON.stringify({ url }) });
-              await syncFromLan(false);
-              showToast(`Đã đồng bộ về ${res.imported} từ`);
-            } else {
-              await Store.updatePreferences({ appsScriptUrl: url });
-              const resp = await fetch(url);
-              const txt = await resp.text();
-              const count = importLocalBackup(txt, true);
-              showToast(`Đã đồng bộ về ${count} từ`);
-            }
-          } catch (err) {
-            showToast(err.message || 'Lỗi kéo dữ liệu');
-          } finally {
-            state.syncing = false; render();
-          }
-        };
+      function openVersionModal() {
+        openModal('Thông tin ứng dụng', `
+          <div class="col">
+            <div class="row-between">
+              <div class="section-title">VocaBook</div>
+              <span class="badge primary">${esc(state.version)}</span>
+            </div>
+            <div class="small muted">Kho dữ liệu hiện tại: ${state.words.length} từ • ${state.books.length} sách • ${state.shelves.length} tủ.</div>
+            <div class="small muted">Đồng bộ hai chiều giữa Android và iPhone qua Google Sheet trong mục Đồng bộ Google Sheet.</div>
+          </div>
+        `);
       }
 
       // Local Export / Import helpers
@@ -3387,10 +3507,24 @@ function doPost(e) {
         return '\uFEFF' + lines.join('\n');
       }
 
-      function toCsvExportUrl(raw) {
-        const m = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-        if (m) return `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv`;
-        return raw;
+      function buildCsvCandidateUrls(raw) {
+        const trimmed = String(raw || '').trim();
+        if (!trimmed) return [];
+        const pubMatch = trimmed.match(/\/spreadsheets\/d\/e\/([a-zA-Z0-9-_]+)/);
+        const gidMatch = trimmed.match(/[?&#]gid=([0-9]+)/);
+        const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : '';
+        if (pubMatch) {
+          return [`https://docs.google.com/spreadsheets/d/e/${pubMatch[1]}/pub?output=csv${gidParam}`];
+        }
+        const idMatch = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+        if (idMatch) {
+          const id = idMatch[1];
+          return [
+            `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv${gidParam}`,
+            `https://docs.google.com/spreadsheets/d/${id}/export?format=csv${gidParam}`
+          ];
+        }
+        return [trimmed];
       }
 
       function importLocalBackup(text, isJson) {
@@ -3491,14 +3625,13 @@ function doPost(e) {
         else if (state.tab === 'settings') renderSettingsTab(root);
       }
 
-      // Global Top/Sidebar Quick Controls
+      // Global Sidebar Quick Theme Control
       const toggleQuickTheme = () => {
-        const next = isDarkActive() ? 'light' : 'dark';
+        const cur = state.preferences.themeMode;
+        const next = cur === 'mono_light' ? 'mono_dark' : cur === 'mono_dark' ? 'mono_light' : (isDarkActive() ? 'light' : 'dark');
         Store.updatePreferences({ themeMode: next });
       };
-      document.getElementById('sb-theme-btn').onclick = toggleQuickTheme;
-      document.getElementById('mb-theme-btn').onclick = toggleQuickTheme;
-      document.getElementById('mb-sync-btn').onclick = () => syncFromLan(false);
+      document.getElementById('sb-theme-btn')?.addEventListener('click', toggleQuickTheme);
 
       initApp();
     })();

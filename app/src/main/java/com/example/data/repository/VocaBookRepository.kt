@@ -369,6 +369,10 @@ class VocaBookRepository(
         return importRows(rows, "Google Sheet")
     }
 
+    suspend fun testAppsScriptConnection(url: String): String {
+        return syncManager.testAppsScriptConnection(url)
+    }
+
     suspend fun pushToAppsScript(url: String): String {
         return syncManager.pushToAppsScript(
             scriptUrl = url,

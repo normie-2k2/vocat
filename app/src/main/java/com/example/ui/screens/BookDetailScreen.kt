@@ -208,7 +208,7 @@ fun BookDetailScreen(
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text("Tìm từ tiếng Anh hoặc nghĩa tiếng Việt...") },
+                            label = { Text("Tìm kiếm") },
                             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                             singleLine = true,
                             shape = MaterialTheme.shapes.small,

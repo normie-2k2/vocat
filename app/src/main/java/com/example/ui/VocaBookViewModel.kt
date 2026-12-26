@@ -17,10 +17,8 @@ import com.example.data.service.AiVocabularyRepository
 import com.example.data.service.ClozePassageResult
 import com.example.data.service.DictionaryImportProgress
 import com.example.data.service.LocalSampleAiVocabularyRepository
-import com.example.data.service.LocalWebServer
 import com.example.data.service.StarterDictionaryManager
 import com.example.data.service.TtsManager
-import com.example.data.service.WebServerStatus
 import com.example.data.service.WordSuggestionResult
 import com.example.ui.theme.AppFontOption
 import com.example.ui.theme.AppFontScale
@@ -60,15 +58,6 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
         starterDictionaryManager = starterDictionaryManager
     )
     private val ttsManager = TtsManager(application)
-    private val localWebServer = LocalWebServer(
-        context = application,
-        repository = repository,
-        preferencesRepository = preferencesRepository,
-        aiRepository = aiRepository,
-        starterDictionaryManager = starterDictionaryManager
-    )
-
-    val webServerStatus: StateFlow<WebServerStatus> = localWebServer.status
 
     private val _dictionaryImportProgress = MutableStateFlow(DictionaryImportProgress())
     val dictionaryImportProgress: StateFlow<DictionaryImportProgress> = _dictionaryImportProgress.asStateFlow()
@@ -342,6 +331,10 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { preferencesRepository.setFontScale(scale) }
     }
 
+    fun setUiScale(scale: Float) {
+        viewModelScope.launch { preferencesRepository.setUiScale(scale) }
+    }
+
     fun setShelfLayoutMode(mode: ShelfLayoutMode) {
         viewModelScope.launch { preferencesRepository.setShelfLayoutMode(mode) }
     }
@@ -393,6 +386,25 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun testAppsScriptConnection(url: String) {
+        if (url.isBlank()) {
+            showMessage("Vui lòng dán đường dẫn Apps Script Web App")
+            return
+        }
+        viewModelScope.launch {
+            _isSyncing.value = true
+            try {
+                preferencesRepository.setAppsScriptUrl(url)
+                val reply = repository.testAppsScriptConnection(url)
+                showMessage(reply.take(140))
+            } catch (e: Exception) {
+                showMessage(e.localizedMessage ?: "Không thể kết nối Apps Script")
+            } finally {
+                _isSyncing.value = false
+            }
+        }
+    }
+
     fun pushToAppsScript(url: String) {
         if (url.isBlank()) {
             showMessage("Vui lòng nhập đường dẫn Apps Script Web App")
@@ -403,7 +415,7 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
             try {
                 preferencesRepository.setAppsScriptUrl(url)
                 val reply = repository.pushToAppsScript(url)
-                showMessage(reply.take(120))
+                showMessage(reply.take(140))
             } catch (e: Exception) {
                 showMessage(e.localizedMessage ?: "Lỗi đẩy dữ liệu lên Apps Script")
             } finally {
@@ -453,16 +465,6 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun toggleWebServer(enabled: Boolean) {
-        if (enabled) {
-            localWebServer.start()
-            showMessage("Đang khởi động máy chủ Web nội bộ...")
-        } else {
-            localWebServer.stop()
-            showMessage("Đã tắt máy chủ Web nội bộ")
-        }
-    }
-
     fun importStarter5000Words(autoSeed: Boolean = false) {
         viewModelScope.launch {
             runStarter5000Import(autoSeed = autoSeed)
@@ -509,11 +511,8 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun generateStandaloneWebAppHtml(): String = localWebServer.loadStandaloneWebHtml()
-
     override fun onCleared() {
         super.onCleared()
-        localWebServer.stop()
         ttsManager.shutdown()
     }
 }

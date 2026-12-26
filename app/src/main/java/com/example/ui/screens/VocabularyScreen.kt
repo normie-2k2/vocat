@@ -137,25 +137,19 @@ fun VocabularyScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Top Header with Layout Switcher & Top-Right Setup Icon
+            // Compact Action Row (no screen title)
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Tủ từ vựng",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = "${shelvesWithBooks.size} tủ • $totalWords từ ($knownWords đã biết)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Text(
+                        text = "${shelvesWithBooks.size} tủ • $totalWords từ ($knownWords đã biết)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = {
@@ -192,8 +186,9 @@ fun VocabularyScreen(
                 }
             }
 
-            // High-Contrast Cobalt Library Summary Banner
+            // Library Summary Banner
             item(key = "vocab_hero_banner") {
+                val isMono = com.example.ui.theme.LocalIsMonochromeTheme.current
                 val masteryTarget = if (totalWords == 0) 0f else knownWords.toFloat() / totalWords
                 val animatedMastery by animateFloatAsState(
                     targetValue = masteryTarget,
@@ -201,10 +196,11 @@ fun VocabularyScreen(
                     label = "library_mastery"
                 )
                 val heroGradient = Brush.linearGradient(
-                    colors = if (isDark) {
-                        listOf(HeroBlueStartDark, HeroBlueEndDark)
-                    } else {
-                        listOf(HeroBlueStartLight, HeroBlueEndLight)
+                    colors = when {
+                        isMono && isDark -> listOf(com.example.ui.theme.HeroMonoStartDark, com.example.ui.theme.HeroMonoEndDark)
+                        isMono -> listOf(com.example.ui.theme.HeroMonoStartLight, com.example.ui.theme.HeroMonoEndLight)
+                        isDark -> listOf(HeroBlueStartDark, HeroBlueEndDark)
+                        else -> listOf(HeroBlueStartLight, HeroBlueEndLight)
                     }
                 )
                 Box(
@@ -642,7 +638,6 @@ fun VocabularyScreen(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Tên tủ sách") },
-                    placeholder = { Text("Ví dụ: IELTS, Giao tiếp, Công việc...") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -997,7 +992,6 @@ private fun BookEditorDialog(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text("Tên sách *") },
-                    placeholder = { Text("Ví dụ: 500 từ IELTS Writing") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

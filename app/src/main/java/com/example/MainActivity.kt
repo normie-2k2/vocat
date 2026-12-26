@@ -27,17 +27,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.LibraryBooks
-import androidx.compose.material.icons.filled.Quiz
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.LibraryBooks
-import androidx.compose.material.icons.outlined.Quiz
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -80,6 +69,7 @@ import com.example.ui.screens.PracticeSessionScreen
 import com.example.ui.screens.ProgressCalendarScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.VocabularyScreen
+import com.example.ui.theme.CatIcons
 import com.example.ui.theme.VocaBookTheme
 
 private enum class MainTab(
@@ -88,11 +78,11 @@ private enum class MainTab(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
-    ADD("add", "Thêm vào", Icons.Filled.AddCircle, Icons.Outlined.AddCircleOutline),
-    VOCABULARY("vocabulary", "Từ vựng", Icons.Filled.LibraryBooks, Icons.Outlined.LibraryBooks),
-    PRACTICE("practice", "Bài tập", Icons.Filled.Quiz, Icons.Outlined.Quiz),
-    CALENDAR("calendar", "Lịch", Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
-    SETTINGS("settings", "Cài đặt", Icons.Filled.Settings, Icons.Outlined.Settings)
+    ADD("add", "Thêm vào", CatIcons.AddFilled, CatIcons.AddOutlined),
+    VOCABULARY("vocabulary", "Từ vựng", CatIcons.VocabFilled, CatIcons.VocabOutlined),
+    PRACTICE("practice", "Bài tập", CatIcons.PracticeFilled, CatIcons.PracticeOutlined),
+    CALENDAR("calendar", "Lịch", CatIcons.CalendarFilled, CatIcons.CalendarOutlined),
+    SETTINGS("settings", "Cài đặt", CatIcons.SettingsFilled, CatIcons.SettingsOutlined)
 }
 
 private enum class AppLayer {
@@ -122,7 +112,6 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
     val clozeState by viewModel.clozeState.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
-    val webServerStatus by viewModel.webServerStatus.collectAsStateWithLifecycle()
     val dictionaryImportProgress by viewModel.dictionaryImportProgress.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -143,7 +132,7 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
     VocaBookTheme(
         themeMode = preferences.themeMode,
         fontOption = preferences.fontOption,
-        fontScale = preferences.fontScale
+        uiScale = preferences.uiScale
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useNavigationRail = maxWidth >= 600.dp
@@ -464,18 +453,16 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                                             MainTab.SETTINGS -> SettingsScreen(
                                                 preferences = preferences,
                                                 isSyncing = isSyncing,
-                                                webServerStatus = webServerStatus,
-                                                onToggleWebServer = { viewModel.toggleWebServer(it) },
-                                                onGenerateStandaloneWebHtml = { viewModel.generateStandaloneWebAppHtml() },
                                                 onSetThemeMode = { viewModel.setThemeMode(it) },
                                                 onSetFontOption = { viewModel.setFontOption(it) },
-                                                onSetFontScale = { viewModel.setFontScale(it) },
+                                                onSetUiScale = { viewModel.setUiScale(it) },
                                                 onSetTtsAccent = { viewModel.setTtsAccent(it) },
                                                 onSetTtsSpeechRate = { viewModel.setTtsSpeechRate(it) },
                                                 onSetTtsPitch = { viewModel.setTtsPitch(it) },
                                                 onSetTtsAutoPlay = { viewModel.setTtsAutoPlay(it) },
                                                 onSpeakSample = { viewModel.speak(it) },
                                                 onImportPublicSheet = { viewModel.importFromPublicGoogleSheet(it) },
+                                                onTestAppsScript = { viewModel.testAppsScriptConnection(it) },
                                                 onPushAppsScript = { viewModel.pushToAppsScript(it) },
                                                 onPullAppsScript = { viewModel.pullFromAppsScript(it) },
                                                 onGenerateJsonBackup = { viewModel.generateJsonBackup() },

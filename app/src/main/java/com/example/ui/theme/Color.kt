@@ -76,11 +76,47 @@ val OnErrorDark = Color(0xFF450A0A)
 val ErrorContainerDark = Color(0xFF7F1D1D)
 val OnErrorContainerDark = Color(0xFFFEE2E2)
 
+// Monochrome Editorial Black & White Palette — Light
+val MonoPrimaryLight = Color(0xFF09090B)
+val OnMonoPrimaryLight = Color(0xFFFFFFFF)
+val MonoPrimaryContainerLight = Color(0xFFE4E4E7)
+val OnMonoPrimaryContainerLight = Color(0xFF09090B)
+val MonoBackgroundLight = Color(0xFFF4F4F5)
+val MonoSurfaceLight = Color(0xFFFFFFFF)
+val MonoSurfaceVariantLight = Color(0xFFE4E4E7)
+val MonoOnSurfaceVariantLight = Color(0xFF3F3F46)
+val MonoOutlineLight = Color(0xFF71717A)
+val MonoOutlineVariantLight = Color(0xFFD4D4D8)
+val MonoSurfaceContainerLowLight = Color(0xFFFAFAFA)
+val MonoSurfaceContainerLight = Color(0xFFF4F4F5)
+val MonoSurfaceContainerHighLight = Color(0xFFE4E4E7)
+val MonoSurfaceContainerHighestLight = Color(0xFFD4D4D8)
+
+// Monochrome Editorial Black & White Palette — Dark
+val MonoPrimaryDark = Color(0xFFFAFAFA)
+val OnMonoPrimaryDark = Color(0xFF09090B)
+val MonoPrimaryContainerDark = Color(0xFF27272A)
+val OnMonoPrimaryContainerDark = Color(0xFFFAFAFA)
+val MonoBackgroundDark = Color(0xFF050505)
+val MonoSurfaceDark = Color(0xFF121214)
+val MonoSurfaceVariantDark = Color(0xFF27272A)
+val MonoOnSurfaceVariantDark = Color(0xFFD4D4D8)
+val MonoOutlineDark = Color(0xFF71717A)
+val MonoOutlineVariantDark = Color(0xFF27272A)
+val MonoSurfaceContainerLowDark = Color(0xFF18181B)
+val MonoSurfaceContainerDark = Color(0xFF1F1F23)
+val MonoSurfaceContainerHighDark = Color(0xFF27272A)
+val MonoSurfaceContainerHighestDark = Color(0xFF323238)
+
 // Hero Gradient Stops
 val HeroBlueStartLight = Color(0xFF1D4ED8)
 val HeroBlueEndLight = Color(0xFF0284C7)
 val HeroBlueStartDark = Color(0xFF1E3A8A)
 val HeroBlueEndDark = Color(0xFF0C4A6E)
+val HeroMonoStartLight = Color(0xFF18181B)
+val HeroMonoEndLight = Color(0xFF3F3F46)
+val HeroMonoStartDark = Color(0xFF18181B)
+val HeroMonoEndDark = Color(0xFF27272A)
 
 // Semantic Status & Book Accent Tokens
 val SuccessGreenLight = Color(0xFF059669)
@@ -106,7 +142,10 @@ val BookAccentPalette = listOf(
     BookAccent("slate", "Xám Đá", Color(0xFF334155), Color(0xFFCBD5E1))
 )
 
-fun bookAccentColor(key: String, isDark: Boolean): Color {
+fun bookAccentColor(key: String, isDark: Boolean, isMonochrome: Boolean = false): Color {
+    if (isMonochrome) {
+        return if (isDark) Color(0xFFE4E4E7) else Color(0xFF18181B)
+    }
     val accent = BookAccentPalette.find { it.key == key } ?: BookAccentPalette.first()
     return if (isDark) accent.colorDark else accent.colorLight
 }

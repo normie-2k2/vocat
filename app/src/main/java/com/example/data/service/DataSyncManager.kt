@@ -32,10 +32,11 @@ data class FullBackupPayload(
 
 class DataSyncManager {
     private val httpClient = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(25, TimeUnit.SECONDS)
-        .writeTimeout(25, TimeUnit.SECONDS)
+        .connectTimeout(25, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .writeTimeout(60, TimeUnit.SECONDS)
         .followRedirects(true)
+        .followSslRedirects(true)
         .build()
 
     fun exportToJson(
@@ -159,7 +160,6 @@ class DataSyncManager {
         val shelfById = shelves.associateBy { it.id }
         val bookById = books.associateBy { it.id }
         val sb = StringBuilder()
-        // UTF-8 BOM for clean Vietnamese display in Excel & Google Sheets
         sb.append('\uFEFF')
         sb.appendLine("Shelf,Book,English,Vietnamese,IPA,PartOfSpeech,Example,Known")
         words.forEach { w ->
@@ -217,7 +217,6 @@ class DataSyncManager {
                     isKnown = cols.getOrNull(idxKnown)?.trim()?.lowercase() in setOf("true", "1", "yes", "đã biết")
                 )
             } else if (cols.size >= 4) {
-                // Assume Shelf, Book, English, Vietnamese, [IPA, POS, Example, Known]
                 val eng = cols[2].trim()
                 if (eng.isEmpty()) continue
                 ImportedWordRow(
@@ -231,7 +230,6 @@ class DataSyncManager {
                     isKnown = cols.getOrNull(7)?.trim()?.lowercase() in setOf("true", "1", "yes")
                 )
             } else if (cols.size >= 2) {
-                // Simple 2-3 column Sheet: English, Vietnamese, [IPA]
                 val eng = cols[0].trim()
                 if (eng.isEmpty()) continue
                 ImportedWordRow(
@@ -249,34 +247,91 @@ class DataSyncManager {
         return result
     }
 
-    fun convertGoogleSheetUrlToCsvExport(rawUrl: String): String {
+    fun convertGoogleSheetUrlToCsvCandidates(rawUrl: String): List<String> {
         val url = rawUrl.trim()
-        if (url.contains("output=csv") || url.contains("format=csv")) {
-            return url
+        require(url.startsWith("http://") || url.startsWith("https://")) {
+            "Liên kết Google Sheet phải bắt đầu bằng https://"
+        }
+        if (url.contains("output=csv") || url.contains("format=csv") || url.contains("tqx=out:csv")) {
+            return listOf(url)
+        }
+        // Published web link: /spreadsheets/d/e/2PACX-.../pubhtml
+        val pubRegex = Regex("/spreadsheets/d/e/([a-zA-Z0-9-_]+)")
+        val pubMatch = pubRegex.find(url)
+        if (pubMatch != null) {
+            val pubId = pubMatch.groupValues[1]
+            val gid = Regex("[#&?]gid=(\\d+)").find(url)?.groupValues?.getOrNull(1)
+            val base = "https://docs.google.com/spreadsheets/d/e/$pubId/pub?output=csv"
+            return listOf(if (gid != null) "$base&single=true&gid=$gid" else base)
         }
         val idRegex = Regex("/spreadsheets/d/([a-zA-Z0-9-_]+)")
-        val match = idRegex.find(url)
-        val sheetId = match?.groupValues?.getOrNull(1)
-            ?: throw IllegalArgumentException("Liên kết Google Sheet không hợp lệ. Hãy dán đường dẫn chứa /spreadsheets/d/...")
-        val gidRegex = Regex("[#&?]gid=(\\d+)")
-        val gid = gidRegex.find(url)?.groupValues?.getOrNull(1) ?: "0"
-        return "https://docs.google.com/spreadsheets/d/$sheetId/export?format=csv&gid=$gid"
+        val sheetId = idRegex.find(url)?.groupValues?.getOrNull(1)
+            ?: throw IllegalArgumentException("Liên kết Google Sheet không hợp lệ.")
+        val gid = Regex("[#&?]gid=(\\d+)").find(url)?.groupValues?.getOrNull(1) ?: "0"
+        return listOf(
+            "https://docs.google.com/spreadsheets/d/$sheetId/export?format=csv&gid=$gid",
+            "https://docs.google.com/spreadsheets/d/$sheetId/gviz/tq?tqx=out:csv&gid=$gid"
+        )
     }
 
     suspend fun fetchPublicGoogleSheet(rawUrl: String): List<ImportedWordRow> = withContext(Dispatchers.IO) {
-        val csvUrl = convertGoogleSheetUrlToCsvExport(rawUrl)
-        val request = Request.Builder().url(csvUrl).get().build()
+        val candidates = convertGoogleSheetUrlToCsvCandidates(rawUrl)
+        var lastError: Exception? = null
+        for (csvUrl in candidates) {
+            try {
+                val request = Request.Builder()
+                    .url(csvUrl)
+                    .header("User-Agent", "VocaBook/1.0")
+                    .get()
+                    .build()
+                httpClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw IllegalStateException("Không thể tải Google Sheet (HTTP ${response.code}).")
+                    }
+                    val body = response.body?.string().orEmpty()
+                    val head = body.trimStart()
+                    if (head.startsWith("<!DOCTYPE html", ignoreCase = true) ||
+                        head.startsWith("<html", ignoreCase = true)
+                    ) {
+                        throw IllegalStateException("Google Sheet chưa bật chia sẻ công khai (Bất kỳ ai có liên kết đều xem được).")
+                    }
+                    return@withContext parseCsv(body)
+                }
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError ?: IllegalStateException("Không thể tải dữ liệu từ Google Sheet.")
+    }
+
+    private fun validateAppsScriptUrl(scriptUrl: String): String {
+        val trimmed = scriptUrl.trim()
+        require(trimmed.startsWith("https://")) {
+            "Đường dẫn Apps Script phải bắt đầu bằng https://"
+        }
+        return trimmed
+    }
+
+    suspend fun testAppsScriptConnection(scriptUrl: String): String = withContext(Dispatchers.IO) {
+        val base = validateAppsScriptUrl(scriptUrl)
+        val pingUrl = if (base.contains("?")) "$base&action=ping" else "$base?action=ping"
+        val request = Request.Builder().url(pingUrl).get().build()
         httpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                throw IllegalStateException("Không thể tải Google Sheet (HTTP ${response.code}). Hãy kiểm tra quyền chia sẻ công khai.")
+                throw IllegalStateException("Kết nối thất bại (HTTP ${response.code}).")
             }
-            val body = response.body?.string().orEmpty()
-            if (body.trimStart().startsWith("<!DOCTYPE html", ignoreCase = true) ||
-                body.trimStart().startsWith("<html", ignoreCase = true)
-            ) {
-                throw IllegalStateException("Google Sheet chưa bật chia sẻ công khai (Bất kỳ ai có liên kết đều xem được).")
+            val body = response.body?.string().orEmpty().trim()
+            if (body.startsWith("<")) {
+                throw IllegalStateException("Apps Script cần triển khai Web App với quyền 'Bất kỳ ai' (Anyone).")
             }
-            parseCsv(body)
+            try {
+                val obj = JSONObject(body)
+                val count = if (obj.has("count")) obj.optInt("count", 0)
+                else obj.optJSONArray("words")?.length() ?: 0
+                "Kết nối thành công! Đang có $count từ trên Google Sheet."
+            } catch (_: Exception) {
+                "Kết nối Apps Script thành công!"
+            }
         }
     }
 
@@ -287,30 +342,44 @@ class DataSyncManager {
         words: List<WordEntity>,
         logs: List<ActivityLogEntity>
     ): String = withContext(Dispatchers.IO) {
-        val trimmedUrl = scriptUrl.trim()
-        require(trimmedUrl.startsWith("https://")) { "Đường dẫn Apps Script phải bắt đầu bằng https://" }
+        val trimmedUrl = validateAppsScriptUrl(scriptUrl)
         val payload = exportToJson(shelves, books, words, logs)
-        val body = payload.toRequestBody("application/json; charset=utf-8".toMediaType())
+        val body = payload.toRequestBody("text/plain; charset=utf-8".toMediaType())
         val request = Request.Builder().url(trimmedUrl).post(body).build()
         httpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 throw IllegalStateException("Đẩy dữ liệu thất bại (HTTP ${response.code}).")
             }
-            response.body?.string().orEmpty().ifBlank { "Đã đẩy ${words.size} từ vựng lên Google Sheet." }
+            val raw = response.body?.string().orEmpty().trim()
+            if (raw.startsWith("<")) {
+                throw IllegalStateException("Apps Script cần cấp quyền 'Bất kỳ ai' (Anyone) khi triển khai Web App.")
+            }
+            try {
+                val obj = JSONObject(raw)
+                if (obj.has("error") && obj.optString("error").isNotBlank()) {
+                    throw IllegalStateException(obj.optString("error"))
+                }
+                obj.optString("message").ifBlank {
+                    "Đã đẩy ${words.size} từ lên Google Sheet."
+                }
+            } catch (e: IllegalStateException) {
+                throw e
+            } catch (_: Exception) {
+                raw.ifBlank { "Đã đẩy ${words.size} từ lên Google Sheet." }
+            }
         }
     }
 
     suspend fun pullFromAppsScript(scriptUrl: String): FullBackupPayload = withContext(Dispatchers.IO) {
-        val trimmedUrl = scriptUrl.trim()
-        require(trimmedUrl.startsWith("https://")) { "Đường dẫn Apps Script phải bắt đầu bằng https://" }
+        val trimmedUrl = validateAppsScriptUrl(scriptUrl)
         val request = Request.Builder().url(trimmedUrl).get().build()
         httpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 throw IllegalStateException("Kéo dữ liệu thất bại (HTTP ${response.code}).")
             }
-            val body = response.body?.string().orEmpty()
-            if (body.trimStart().startsWith("<")) {
-                throw IllegalStateException("Apps Script cần triển khai dưới dạng Web App với quyền truy cập Anyone.")
+            val body = response.body?.string().orEmpty().trim()
+            if (body.startsWith("<")) {
+                throw IllegalStateException("Apps Script cần triển khai dưới dạng Web App với quyền truy cập 'Bất kỳ ai'.")
             }
             parseJsonBackup(body)
         }
@@ -357,9 +426,7 @@ class DataSyncManager {
                         rows.add(currentRow.toList())
                         currentRow.clear()
                     }
-                    '\r' -> {
-                        // ignore CR before LF
-                    }
+                    '\r' -> {}
                     else -> currentField.append(ch)
                 }
             }
@@ -374,9 +441,15 @@ class DataSyncManager {
 
     companion object {
         val APPS_SCRIPT_TEMPLATE = """
-function doGet() {
+function doGet(e) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  var values = sheet.getDataRange().getValues();
+  var lastRow = sheet.getLastRow();
+  if (e && e.parameter && e.parameter.action === 'ping') {
+    var count = lastRow > 1 ? lastRow - 1 : 0;
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, count: count }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  var values = lastRow > 0 ? sheet.getRange(1, 1, lastRow, Math.max(8, sheet.getLastColumn())).getValues() : [];
   var words = [];
   for (var i = 1; i < values.length; i++) {
     if (!values[i][2]) continue;
@@ -391,20 +464,45 @@ function doGet() {
       isKnown: String(values[i][7]).toUpperCase() === 'TRUE'
     });
   }
-  return ContentService.createTextOutput(JSON.stringify({ words: words }))
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, count: words.length, words: words }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
-  var data = JSON.parse(e.postData.contents);
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  sheet.clearContents();
-  sheet.appendRow(['Shelf','Book','English','Vietnamese','IPA','PartOfSpeech','Example','Known']);
-  (data.words || []).forEach(function(w) {
-    sheet.appendRow([w.shelf, w.book, w.english, w.vietnamese, w.ipa, w.partOfSpeech, w.example, w.isKnown ? 'TRUE' : 'FALSE']);
-  });
-  return ContentService.createTextOutput('Đã đồng bộ ' + (data.words || []).length + ' từ!')
-    .setMimeType(ContentService.MimeType.TEXT);
+  try {
+    var raw = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
+    var data = JSON.parse(raw);
+    var words = data.words || [];
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var rows = [['Shelf','Book','English','Vietnamese','IPA','PartOfSpeech','Example','Known']];
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      rows.push([
+        String(w.shelf || 'Tủ mặc định'),
+        String(w.book || 'Từ vựng chung'),
+        String(w.english || ''),
+        String(w.vietnamese || ''),
+        String(w.ipa || ''),
+        String(w.partOfSpeech || ''),
+        String(w.example || ''),
+        w.isKnown ? 'TRUE' : 'FALSE'
+      ]);
+    }
+    sheet.clearContents();
+    if (rows.length > 0) {
+      sheet.getRange(1, 1, rows.length, 8).setValues(rows);
+    }
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: true,
+      count: words.length,
+      message: 'Đã đồng bộ ' + words.length + ' từ lên Google Sheet!'
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: false,
+      error: 'Lỗi Apps Script: ' + err.message
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
 }
         """.trimIndent()
     }
