@@ -40,11 +40,12 @@
       --warning-bg: #FEF3C7;
       --danger: #DC2626;
       --danger-bg: #FEE2E2;
-      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
-      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
-      --radius-sm: 10px;
-      --radius-md: 16px;
-      --radius-lg: 20px;
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.045);
+      --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.10);
+      --radius-sm: 14px;
+      --radius-md: 18px;
+      --radius-lg: 24px;
+      --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
       --font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
       --font-scale: 1;
       --sidebar-w: 248px;
@@ -147,8 +148,9 @@
       overflow-x: clip;
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
-      transition: background 0.2s ease, color 0.2s ease;
+      transition: background 0.24s var(--ease-soft), color 0.24s var(--ease-soft);
     }
+    body.modal-open { overflow: hidden; }
 
     button, input, textarea, select {
       font-family: inherit;
@@ -164,10 +166,37 @@
       cursor: pointer;
       border: none;
       background: transparent;
-      transition: background 0.16s ease, transform 0.12s ease, border-color 0.16s ease, opacity 0.16s ease;
+      transition: background 0.2s var(--ease-soft), transform 0.16s var(--ease-soft), border-color 0.2s var(--ease-soft), color 0.2s var(--ease-soft), box-shadow 0.2s var(--ease-soft), opacity 0.2s var(--ease-soft);
     }
-    button:active:not(:disabled) { transform: scale(0.98); }
+    button:active:not(:disabled) { transform: scale(0.978); }
     button:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    @keyframes softPageIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes softReveal {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .page-animate {
+      animation: softPageIn 0.22s var(--ease-soft) both;
+    }
+    .soft-reveal {
+      animation: softReveal 0.2s var(--ease-soft) both;
+    }
+    .card, .meaning-option, .quiz-opt, .paw-btn, .book-card, .kpi-card {
+      transition: background 0.2s var(--ease-soft), border-color 0.2s var(--ease-soft), transform 0.18s var(--ease-soft), box-shadow 0.2s var(--ease-soft), color 0.2s var(--ease-soft);
+    }
+    .meaning-option:active, .book-card:active, .quiz-opt:active:not(:disabled) {
+      transform: scale(0.982);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
 
     /* Layout Shell */
     .app-shell {
@@ -1073,16 +1102,28 @@
     }
 
     /* Modal & Toast */
+    @keyframes modalBackdropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes modalCardIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.965); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(6, 11, 22, 0.58);
-      backdrop-filter: blur(4px);
+      background: rgba(6, 11, 22, 0.52);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       z-index: 60;
       display: grid;
       place-items: center;
       padding: 16px;
+      animation: modalBackdropIn 0.2s var(--ease-soft) both;
+      transition: opacity 0.16s var(--ease-soft);
     }
+    .modal-backdrop.closing { opacity: 0; }
     #modal-root-2 .modal-backdrop { z-index: 75; }
     .modal-card {
       width: 100%;
@@ -1094,6 +1135,12 @@
       border-radius: var(--radius-lg);
       padding: 20px;
       box-shadow: var(--shadow-md);
+      animation: modalCardIn 0.24s var(--ease-soft) both;
+      transition: opacity 0.16s var(--ease-soft), transform 0.16s var(--ease-soft);
+    }
+    .modal-backdrop.closing .modal-card {
+      opacity: 0;
+      transform: translateY(8px) scale(0.975);
     }
 
     .toast {
@@ -1198,7 +1245,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.15</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.16</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1226,7 +1273,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.15';
+      const APP_VERSION = 'p1.0.16';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -1394,7 +1441,8 @@ function doPost(e) {
         list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
         pawOutline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.2" cy="9.2" r="1.9"/><circle cx="10.2" cy="6.2" r="2"/><circle cx="14.6" cy="6.4" r="2"/><circle cx="18.2" cy="9.8" r="1.9"/><path d="M12 11.4c-2.6 0-5 2-5.4 4.4-.3 1.8.8 3.2 2.6 3.2 1.2 0 1.9-.6 2.8-.6s1.6.6 2.8.6c1.8 0 2.9-1.4 2.6-3.2-.4-2.4-2.8-4.4-5.4-4.4Z"/></svg>',
         pawFilled: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6.2" cy="9.2" r="2.1"/><circle cx="10.2" cy="6.2" r="2.2"/><circle cx="14.6" cy="6.4" r="2.2"/><circle cx="18.2" cy="9.8" r="2.1"/><path d="M12 11.2c-2.8 0-5.2 2.1-5.6 4.6-.3 2 .9 3.4 2.8 3.4 1.2 0 2-.6 2.8-.6s1.6.6 2.8.6c1.9 0 3.1-1.4 2.8-3.4-.4-2.5-2.8-4.6-5.6-4.6Z"/></svg>',
-        play: '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+        play: '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+        search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>'
       };
 
       const TABS = [
@@ -1440,6 +1488,8 @@ function doPost(e) {
           exampleTranslation: '',
           meaningOptions: [],
           loadingSuggest: false,
+          lookupDone: false,
+          lookupError: false,
           translatingExample: false,
           lastSuggestedEn: '',
           editingIdx: null,
@@ -1467,7 +1517,10 @@ function doPost(e) {
       };
 
       let suggestTimer = null;
+      let suggestRequestId = 0;
+      let exampleTranslateRequestId = 0;
       let toastTimer = null;
+      let lastRenderedViewKey = '';
 
       function todayEpochDay() {
         const d = new Date();
@@ -1627,17 +1680,25 @@ function doPost(e) {
         for (let i = 0; i < state.words.length; i++) {
           const w = state.words[i];
           const k = String(w.english || '').trim().toLowerCase();
-          if (k && !OFFLINE_DICT[k]) {
-            const meanings = String(w.vietnamese || '')
-              .split(/[,;]+/)
-              .map(s => s.trim())
-              .filter(Boolean);
+          if (!k) continue;
+          const meanings = String(w.vietnamese || '')
+            .split(/[,;]+/)
+            .map(s => s.trim())
+            .filter(Boolean);
+          const prev = OFFLINE_DICT[k];
+          if (!prev) {
             OFFLINE_DICT[k] = {
               ipa: w.ipa || '',
               pos: w.partOfSpeech || '',
-              meanings: meanings.length ? meanings : [w.vietnamese || ''],
-              ex: w.example || ''
+              meanings: meanings.length ? meanings : [w.vietnamese || ''].filter(Boolean),
+              ex: w.example || '',
+              exVi: w.exampleTranslation || ''
             };
+          } else {
+            if (!prev.ipa && w.ipa) prev.ipa = w.ipa;
+            if (!prev.pos && w.partOfSpeech) prev.pos = w.partOfSpeech;
+            if (!prev.ex && w.example) prev.ex = w.example;
+            if (!prev.exVi && w.exampleTranslation) prev.exVi = w.exampleTranslation;
           }
         }
       }
@@ -1923,6 +1984,7 @@ function doPost(e) {
             itemCount: 1,
             timestamp: now
           });
+          indexWordsIntoOfflineDict();
           saveLocalFallback(); render();
           showToast(`Đã lưu "${payload.english.trim()}"`);
         },
@@ -1950,6 +2012,7 @@ function doPost(e) {
             itemCount: 1,
             timestamp: now
           });
+          indexWordsIntoOfflineDict();
           saveLocalFallback(); render();
           showToast(`Đã thay thế "${payload.english.trim()}" trong ${book.title}`);
         },
@@ -1961,6 +2024,7 @@ function doPost(e) {
               w.masteryStatus = patch.isKnown ? 1 : 0;
             }
           }
+          indexWordsIntoOfflineDict();
           saveLocalFallback(); render();
         },
         async cycleWordMastery(id) {
@@ -2051,47 +2115,95 @@ function doPost(e) {
           saveLocalFallback();
           if (!skipRender) render();
         },
+        async fetchJsonWithTimeout(url, timeoutMs = 6500) {
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+          try {
+            const r = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+            if (!r.ok) return null;
+            return await r.json();
+          } catch (_) {
+            return null;
+          } finally {
+            if (timer) clearTimeout(timer);
+          }
+        },
+        isValidVietnameseTranslation(candidate, sourceEnglish) {
+          const c = String(candidate || '').trim();
+          if (!c || c.length > 160) return false;
+          if (c.toLowerCase() === String(sourceEnglish || '').trim().toLowerCase()) return false;
+          const lower = c.toLowerCase();
+          if (lower.includes('mymemory warning') || lower.includes('query length limit')) return false;
+          if (lower.startsWith('<html') || lower.startsWith('<!doctype')) return false;
+          return true;
+        },
+        safeMorphologicalCandidates(word) {
+          const out = [word];
+          if (word.includes(' ') || word.length < 4) return out;
+          const add = (c) => { if (c && !out.includes(c)) out.push(c); };
+          if (word.endsWith('ies') && word.length > 4) add(word.slice(0, -3) + 'y');
+          if (word.endsWith('es') && word.length > 4) add(word.slice(0, -2));
+          if (word.endsWith('s') && !word.endsWith('ss') && word.length > 3) add(word.slice(0, -1));
+          if (word.endsWith('ied') && word.length > 4) add(word.slice(0, -3) + 'y');
+          if (word.endsWith('ed') && word.length > 4) { add(word.slice(0, -2)); add(word.slice(0, -1)); }
+          if (word.endsWith('ing') && word.length > 5) {
+            const base = word.slice(0, -3);
+            add(base);
+            add(base + 'e');
+            if (base.length >= 3 && base[base.length - 1] === base[base.length - 2]) add(base.slice(0, -1));
+          }
+          if (word.endsWith('er') && word.length > 4) { add(word.slice(0, -2)); add(word.slice(0, -1)); }
+          if (word.endsWith('est') && word.length > 5) { add(word.slice(0, -3)); add(word.slice(0, -2)); }
+          return out;
+        },
         async translateToVietnamese(text) {
           const cleaned = String(text || '').trim();
           if (!cleaned) return '';
-          try {
-            const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(cleaned)}`;
-            const r = await fetch(url);
-            if (!r.ok) return '';
-            const root = await r.json();
-            if (Array.isArray(root?.[0])) {
-              return root[0].map(seg => (Array.isArray(seg) ? String(seg[0] || '') : '')).join('').trim();
-            }
-          } catch (_) {}
+          const gt = await this.fetchJsonWithTimeout(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(cleaned)}`);
+          if (Array.isArray(gt?.[0])) {
+            const res = gt[0].map(seg => (Array.isArray(seg) ? String(seg[0] || '') : '')).join('').trim();
+            if (this.isValidVietnameseTranslation(res, cleaned)) return res;
+          }
+          const mm = await this.fetchJsonWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleaned)}&langpair=en|vi`);
+          const mmText = String(mm?.responseData?.translatedText || '').trim();
+          if (this.isValidVietnameseTranslation(mmText, cleaned)) return mmText;
           return '';
         },
         async suggestWord(word) {
           const trimmed = word.trim();
           if (trimmed.length < 2) return null;
           const key = trimmed.toLowerCase();
-          const off = OFFLINE_DICT[key] || Object.entries(OFFLINE_DICT).find(([k]) => key.startsWith(k) && key.length - k.length <= 3)?.[1];
+          let off = null;
+          for (const cand of this.safeMorphologicalCandidates(key)) {
+            if (OFFLINE_DICT[cand]) { off = OFFLINE_DICT[cand]; break; }
+          }
           let ipa = off?.ipa || '';
           let pos = off?.pos || '';
           let example = off?.ex || '';
+          let exampleTranslation = off?.exVi || '';
           const mergedMeanings = [];
-          const addMeaning = (m) => {
-            const c = String(m || '').trim();
-            if (c && !mergedMeanings.some(x => x.toLowerCase() === c.toLowerCase())) mergedMeanings.push(c);
+          const seen = new Set();
+          const addMeaning = (raw) => {
+            String(raw || '').split(/[,;/]+/).forEach(part => {
+              const c = part.trim();
+              if (!this.isValidVietnameseTranslation(c, trimmed)) return;
+              const lk = c.toLowerCase();
+              if (!seen.has(lk)) { seen.add(lk); mergedMeanings.push(c); }
+            });
           };
 
-          const [gtRes, dictRes] = await Promise.allSettled([
-            fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&dt=bd&q=${encodeURIComponent(trimmed)}`).then(r => r.ok ? r.json() : null),
-            trimmed.includes(' ') ? Promise.resolve(null) : fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(trimmed)}`).then(r => r.ok ? r.json() : null)
+          const [gtVal, dictVal] = await Promise.all([
+            this.fetchJsonWithTimeout(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&dt=bd&q=${encodeURIComponent(trimmed)}`),
+            trimmed.includes(' ') ? Promise.resolve(null) : this.fetchJsonWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(key)}`)
           ]);
 
-          if (gtRes.status === 'fulfilled' && Array.isArray(gtRes.value)) {
-            const root = gtRes.value;
-            if (Array.isArray(root[0])) {
-              const primary = root[0].map(seg => (Array.isArray(seg) ? String(seg[0] || '') : '')).join('').trim();
+          if (Array.isArray(gtVal)) {
+            if (Array.isArray(gtVal[0])) {
+              const primary = gtVal[0].map(seg => (Array.isArray(seg) ? String(seg[0] || '') : '')).join('').trim();
               addMeaning(primary);
             }
-            if (Array.isArray(root[1])) {
-              for (const grp of root[1]) {
+            if (Array.isArray(gtVal[1])) {
+              for (const grp of gtVal[1]) {
                 if (!pos && grp?.[0]) pos = String(grp[0]).trim();
                 if (Array.isArray(grp?.[1])) {
                   for (const term of grp[1].slice(0, 4)) addMeaning(term);
@@ -2099,10 +2211,22 @@ function doPost(e) {
               }
             }
           }
+
           if (off?.meanings) off.meanings.forEach(addMeaning);
 
-          if (dictRes.status === 'fulfilled' && Array.isArray(dictRes.value)) {
-            const first = dictRes.value[0];
+          // Automatic fallback to MyMemory if Google Translate failed/echoed and no offline meaning found
+          if (mergedMeanings.length === 0) {
+            const mm = await this.fetchJsonWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(trimmed)}&langpair=en|vi`);
+            if (mm?.responseData?.translatedText) addMeaning(mm.responseData.translatedText);
+            if (Array.isArray(mm?.matches)) {
+              for (const item of mm.matches.slice(0, 5)) {
+                if (Number(item?.match || 0) >= 0.7 && item?.translation) addMeaning(item.translation);
+              }
+            }
+          }
+
+          if (Array.isArray(dictVal)) {
+            const first = dictVal[0];
             const dIpa = first?.phonetic || first?.phonetics?.find(p => p.text)?.text || '';
             if (dIpa) ipa = dIpa;
             const dPos = first?.meanings?.[0]?.partOfSpeech || '';
@@ -2118,8 +2242,7 @@ function doPost(e) {
           const posMap = { noun: 'n', verb: 'v', adjective: 'adj', adverb: 'adv', preposition: 'prep', conjunction: 'conj', pronoun: 'pron', interjection: 'interj' };
           pos = posMap[pos.toLowerCase()] || pos;
 
-          let exampleTranslation = '';
-          if (example) {
+          if (example && !exampleTranslation) {
             exampleTranslation = await this.translateToVietnamese(example);
           }
 
@@ -2152,11 +2275,17 @@ function doPost(e) {
 
         [...sb.querySelectorAll('[data-tab]'), ...bn.querySelectorAll('[data-tab]')].forEach(btn => {
           btn.onclick = () => {
+            const nextTab = btn.dataset.tab;
+            // Avoid jarring full re-render if tapping the already-active root tab
+            if (state.tab === nextTab && !state.openBookId && !state.practiceSession) {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              return;
+            }
             if (state.practiceSession && !state.practiceSession.done) {
               Store.savePracticeDraft();
               window.speechSynthesis?.cancel();
             }
-            state.tab = btn.dataset.tab;
+            state.tab = nextTab;
             state.openBookId = null;
             state.practiceSession = null;
             render();
@@ -2169,35 +2298,46 @@ function doPost(e) {
         return String(raw || '').split(',').map(s => s.trim()).filter(Boolean);
       }
 
-      function triggerSuggestOnFinish(val) {
+      function triggerSuggestOnFinish(val, options = {}) {
+        const { debounced = false, force = false } = options;
         clearTimeout(suggestTimer);
         const f = state.addForm;
         const trimmed = String(val || '').trim();
         if (trimmed.length < 2) {
+          suggestRequestId++;
           if (f.ipa === f.lastAutoIpa) { f.ipa = ''; const el = document.getElementById('add-ipa'); if (el) el.value = ''; }
           if (f.partOfSpeech === f.lastAutoPos) { f.partOfSpeech = ''; const el = document.getElementById('add-pos'); if (el) el.value = ''; }
           if (f.example === f.lastAutoEx) { f.example = ''; const el = document.getElementById('add-ex'); if (el) el.value = ''; }
           if (f.exampleTranslation === f.lastAutoExVi) { f.exampleTranslation = ''; const el = document.getElementById('add-ex-vi'); if (el) el.value = ''; }
+          f.lastAutoIpa = ''; f.lastAutoPos = ''; f.lastAutoEx = ''; f.lastAutoExVi = '';
           f.meaningOptions = [];
           f.loadingSuggest = false;
+          f.lookupDone = false;
+          f.lookupError = false;
           f.lastSuggestedEn = '';
           f.editingIdx = null;
           f.addingCustom = false;
           renderAddOptionsOnly();
           return;
         }
-        if (f.lastSuggestedEn.toLowerCase() === trimmed.toLowerCase() && (f.meaningOptions.length > 0 || f.loadingSuggest)) {
+        if (!force && f.lastSuggestedEn.toLowerCase() === trimmed.toLowerCase() && (f.meaningOptions.length > 0 || f.loadingSuggest || f.lookupDone)) {
           return;
         }
+        const myReqId = ++suggestRequestId;
         f.lastSuggestedEn = trimmed;
         f.loadingSuggest = true;
+        f.lookupDone = false;
+        f.lookupError = false;
         renderAddOptionsOnly();
         suggestTimer = setTimeout(async () => {
           try {
             const res = await Store.suggestWord(trimmed);
+            if (myReqId !== suggestRequestId) return;
             if (!res || state.addForm.english.trim().toLowerCase() !== trimmed.toLowerCase()) return;
             f.loadingSuggest = false;
-            // Do NOT pre-fill Vietnamese meaning input; only show suggested options underneath
+            f.lookupDone = true;
+            f.lookupError = false;
+            // Confirmed behavior: do NOT pre-fill Vietnamese meaning input; only show clickable options underneath
             f.meaningOptions = Array.isArray(res.meanings) ? [...res.meanings] : [];
             f.editingIdx = null;
             if (res.ipa && (!f.ipa || f.ipa === f.lastAutoIpa)) {
@@ -2218,23 +2358,27 @@ function doPost(e) {
             }
             renderAddOptionsOnly();
           } catch (_) {
-            state.addForm.loadingSuggest = false;
+            if (myReqId !== suggestRequestId) return;
+            f.loadingSuggest = false;
+            f.lookupDone = true;
+            f.lookupError = true;
             renderAddOptionsOnly();
           }
-        }, 120);
+        }, debounced ? 550 : 60);
       }
 
       function renderAddOptionsHtml() {
         const f = state.addForm;
-        const show = f.loadingSuggest || f.meaningOptions.length > 0 || f.addingCustom || (f.lastSuggestedEn.length >= 2);
+        const isEmptyOrError = (f.lookupDone || f.lookupError) && !f.loadingSuggest && f.meaningOptions.length === 0;
+        const show = f.loadingSuggest || f.meaningOptions.length > 0 || f.addingCustom || isEmptyOrError;
         if (!show) return '';
         const active = parseMeanings(f.vietnamese);
         return `
-          <div style="margin-top: 2px;" class="col" id="meaning-options-box">
+          <div style="margin-top: 2px;" class="col soft-reveal" id="meaning-options-box">
             <div class="row-between">
               <div class="row" style="gap: 8px;">
                 <span class="small muted" style="font-weight: 700;">Tùy chọn nghĩa</span>
-                ${f.loadingSuggest ? '<span class="spinner"></span>' : ''}
+                ${f.loadingSuggest ? '<span class="spinner"></span><span class="xs muted">Đang tra nghĩa...</span>' : ''}
               </div>
               <button type="button" class="btn-ghost small" id="btn-add-custom-opt" style="padding: 4px 10px; min-height: 38px;">
                 + Thêm tùy chọn
@@ -2262,6 +2406,12 @@ function doPost(e) {
                   </div>
                 `;
               }).join('')}
+              ${isEmptyOrError && !f.addingCustom ? `
+                <div class="row-between" style="padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); gap: 8px;">
+                  <span class="xs muted">Chưa tìm thấy nghĩa gợi ý — thử tra lại hoặc bấm + Thêm tùy chọn.</span>
+                  <button type="button" class="btn-ghost xs" id="btn-retry-suggest" style="padding: 6px 10px; min-height: 36px; color: var(--primary); font-weight: 700; flex-shrink: 0;">Tra lại</button>
+                </div>
+              ` : ''}
               ${f.addingCustom ? `
                 <div class="meaning-option-edit">
                   <input class="input" style="min-height: 40px; padding: 8px 10px;" id="new-opt-input" value="${esc(f.newOptionDraft)}" aria-label="Thêm nghĩa mới" />
@@ -2370,6 +2520,10 @@ function doPost(e) {
         document.getElementById('btn-cancel-new-opt')?.addEventListener('click', () => {
           f.newOptionDraft = ''; f.addingCustom = false; renderAddOptionsOnly();
         });
+        const retryBtn = document.getElementById('btn-retry-suggest');
+        if (retryBtn) {
+          retryBtn.onclick = () => triggerSuggestOnFinish(f.english, { force: true });
+        }
         const newInp = document.getElementById('new-opt-input');
         if (newInp) {
           newInp.oninput = () => { f.newOptionDraft = newInp.value; };
@@ -2403,8 +2557,9 @@ function doPost(e) {
           <form class="card col" id="add-word-form">
             <div>
               <label class="field-label" for="add-en">Từ vựng tiếng Anh *</label>
-              <div class="row">
+              <div class="row" style="gap: 6px;">
                 <input class="input grow" id="add-en" value="${esc(f.english)}" autocomplete="off" />
+                <button type="button" class="icon-btn tonal" id="btn-lookup-meaning" title="Tra nghĩa tiếng Việt" aria-label="Tra nghĩa tiếng Việt">${ICONS.search}</button>
                 <button type="button" class="icon-btn tonal" id="btn-speak-preview" title="Nghe phát âm" aria-label="Nghe phát âm">${ICONS.volume}</button>
               </div>
             </div>
@@ -2456,9 +2611,13 @@ function doPost(e) {
         const exViEl = document.getElementById('add-ex-vi');
 
         const resetAddForm = () => {
+          clearTimeout(suggestTimer);
+          suggestRequestId++;
+          exampleTranslateRequestId++;
           Object.assign(f, {
             english: '', vietnamese: '', ipa: '', partOfSpeech: '', example: '', exampleTranslation: '',
-            meaningOptions: [], loadingSuggest: false, translatingExample: false, lastSuggestedEn: '', editingIdx: null, addingCustom: false,
+            meaningOptions: [], loadingSuggest: false, lookupDone: false, lookupError: false, translatingExample: false,
+            lastSuggestedEn: '', editingIdx: null, addingCustom: false,
             lastAutoVi: '', lastAutoIpa: '', lastAutoPos: '', lastAutoEx: '', lastAutoExVi: ''
           });
         };
@@ -2467,10 +2626,13 @@ function doPost(e) {
           const sentence = f.example.trim();
           if (!sentence) return;
           if (!force && f.exampleTranslation.trim() && f.exampleTranslation !== f.lastAutoExVi) return;
+          const myExReq = ++exampleTranslateRequestId;
           const btn = document.getElementById('btn-translate-ex');
           if (btn) btn.textContent = 'Đang dịch...';
           const translated = await Store.translateToVietnamese(sentence);
-          if (btn) btn.textContent = 'Dịch ví dụ';
+          if (myExReq !== exampleTranslateRequestId) return;
+          const btnNow = document.getElementById('btn-translate-ex');
+          if (btnNow) btnNow.textContent = 'Dịch ví dụ';
           if (translated && f.example.trim() === sentence) {
             f.exampleTranslation = translated;
             f.lastAutoExVi = translated;
@@ -2481,8 +2643,12 @@ function doPost(e) {
 
         enEl.oninput = () => {
           f.english = enEl.value;
-          if (f.lastSuggestedEn && f.english.trim().toLowerCase() !== f.lastSuggestedEn.toLowerCase()) {
+          const trimmedVal = f.english.trim();
+          if (f.lastSuggestedEn && trimmedVal.toLowerCase() !== f.lastSuggestedEn.toLowerCase()) {
+            suggestRequestId++;
             f.lastSuggestedEn = '';
+            f.lookupDone = false;
+            f.lookupError = false;
             if (f.ipa === f.lastAutoIpa) { f.ipa = ''; ipaEl.value = ''; }
             if (f.partOfSpeech === f.lastAutoPos) { f.partOfSpeech = ''; posEl.value = ''; }
             if (f.example === f.lastAutoEx) { f.example = ''; exEl.value = ''; }
@@ -2492,14 +2658,23 @@ function doPost(e) {
             f.loadingSuggest = false;
             renderAddOptionsOnly();
           }
+          if (trimmedVal.length >= 2) {
+            triggerSuggestOnFinish(trimmedVal, { debounced: true });
+          } else {
+            triggerSuggestOnFinish('', { debounced: false });
+          }
         };
-        enEl.onblur = () => { triggerSuggestOnFinish(f.english); };
+        enEl.onblur = () => { triggerSuggestOnFinish(f.english, { debounced: false }); };
         enEl.onkeydown = (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
-            triggerSuggestOnFinish(f.english);
+            triggerSuggestOnFinish(f.english, { debounced: false });
             viEl.focus();
           }
+        };
+        document.getElementById('btn-lookup-meaning').onclick = () => {
+          if (f.english.trim().length < 2) return showToast('Nhập ít nhất 2 ký tự tiếng Anh để tra nghĩa');
+          triggerSuggestOnFinish(f.english, { debounced: false, force: true });
         };
         viEl.oninput = () => { f.vietnamese = viEl.value; f.lastAutoVi = ''; renderAddOptionsOnly(); };
         ipaEl.oninput = () => { f.ipa = ipaEl.value; };
@@ -3165,11 +3340,14 @@ function doPost(e) {
               <div><label class="field-label">Từ loại</label><input class="input" id="ew-pos" value="${esc(word.partOfSpeech)}" /></div>
             </div>
             <div>
-              <label class="field-label">Câu ví dụ</label>
+              <div class="row-between" style="margin-bottom: 5px;">
+                <label class="field-label" for="ew-ex" style="margin-bottom: 0;">Câu ví dụ</label>
+                <button type="button" class="btn-ghost xs" id="ew-translate-ex" style="padding: 2px 8px; min-height: 30px;">Dịch ví dụ</button>
+              </div>
               <textarea class="textarea" id="ew-ex">${esc(word.example || '')}</textarea>
             </div>
             <div>
-              <label class="field-label">Nghĩa dịch câu ví dụ</label>
+              <label class="field-label" for="ew-ex-vi">Nghĩa dịch câu ví dụ</label>
               <textarea class="textarea" id="ew-ex-vi" style="min-height: 58px;">${esc(word.exampleTranslation || '')}</textarea>
             </div>
             <div class="row-between">
@@ -3179,6 +3357,18 @@ function doPost(e) {
           </div>
         `, () => {
           document.getElementById('m-cancel').onclick = closeModal;
+          document.getElementById('ew-translate-ex').onclick = async () => {
+            const exVal = document.getElementById('ew-ex').value.trim();
+            if (!exVal) return showToast('Vui lòng nhập câu ví dụ trước');
+            const btn = document.getElementById('ew-translate-ex');
+            if (btn) btn.textContent = 'Đang dịch...';
+            const vi = await Store.translateToVietnamese(exVal);
+            const btnNow = document.getElementById('ew-translate-ex');
+            if (btnNow) btnNow.textContent = 'Dịch ví dụ';
+            const target = document.getElementById('ew-ex-vi');
+            if (vi && target) target.value = vi;
+            else if (!vi) showToast('Không thể dịch câu ví dụ lúc này');
+          };
           document.getElementById('m-save').onclick = async () => {
             const en = document.getElementById('ew-en').value.trim();
             const vi = document.getElementById('ew-vi').value.trim();
@@ -4711,8 +4901,17 @@ function doPost(e) {
         URL.revokeObjectURL(url);
       }
 
-      // Modal Helpers
+      // Modal Helpers (with smooth enter/exit animations, Escape key, and body scroll lock)
+      let modalCloseTimer = null;
+      let modal2CloseTimer = null;
+
+      function syncBodyModalLock() {
+        const hasOpen = !!(document.getElementById('modal-root').innerHTML.trim() || document.getElementById('modal-root-2').innerHTML.trim());
+        document.body.classList.toggle('modal-open', hasOpen);
+      }
+
       function openModal(title, innerHtml, onMount) {
+        clearTimeout(modalCloseTimer);
         const root = document.getElementById('modal-root');
         root.innerHTML = `
           <div class="modal-backdrop" id="modal-bg">
@@ -4725,17 +4924,31 @@ function doPost(e) {
             </div>
           </div>
         `;
+        syncBodyModalLock();
         document.getElementById('modal-x').onclick = closeModal;
         document.getElementById('modal-bg').onclick = (e) => { if (e.target.id === 'modal-bg') closeModal(); };
         if (onMount) onMount();
       }
 
       function closeModal() {
-        document.getElementById('modal-root').innerHTML = '';
-        document.getElementById('modal-root-2').innerHTML = '';
+        const root1 = document.getElementById('modal-root');
+        const root2 = document.getElementById('modal-root-2');
+        const bg1 = root1.querySelector('.modal-backdrop');
+        const bg2 = root2.querySelector('.modal-backdrop');
+        if (!bg1 && !bg2) { syncBodyModalLock(); return; }
+        if (bg1) bg1.classList.add('closing');
+        if (bg2) bg2.classList.add('closing');
+        clearTimeout(modalCloseTimer);
+        clearTimeout(modal2CloseTimer);
+        modalCloseTimer = setTimeout(() => {
+          root1.innerHTML = '';
+          root2.innerHTML = '';
+          syncBodyModalLock();
+        }, 150);
       }
 
       function openSecondaryModal(title, innerHtml, onMount, onClose) {
+        clearTimeout(modal2CloseTimer);
         const root = document.getElementById('modal-root-2');
         root.innerHTML = `
           <div class="modal-backdrop" id="modal-bg-2">
@@ -4748,6 +4961,7 @@ function doPost(e) {
             </div>
           </div>
         `;
+        syncBodyModalLock();
         const dismiss = () => {
           closeSecondaryModal();
           if (onClose) onClose();
@@ -4758,19 +4972,44 @@ function doPost(e) {
       }
 
       function closeSecondaryModal() {
-        document.getElementById('modal-root-2').innerHTML = '';
+        const root2 = document.getElementById('modal-root-2');
+        const bg2 = root2.querySelector('.modal-backdrop');
+        if (!bg2) { syncBodyModalLock(); return; }
+        bg2.classList.add('closing');
+        clearTimeout(modal2CloseTimer);
+        modal2CloseTimer = setTimeout(() => {
+          root2.innerHTML = '';
+          syncBodyModalLock();
+        }, 150);
       }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (document.getElementById('modal-root-2').innerHTML.trim()) {
+          closeSecondaryModal();
+        } else if (document.getElementById('modal-root').innerHTML.trim()) {
+          closeModal();
+        }
+      });
 
       // Master Render
       function render() {
         renderNav();
         updateShellMeta();
         const root = document.getElementById('app-root');
+        const viewKey = `${state.tab}:${state.openBookId || ''}:${state.practiceSession ? (state.practiceSession.done ? 'done' : 'active') : ''}`;
+        const viewChanged = viewKey !== lastRenderedViewKey;
+        lastRenderedViewKey = viewKey;
         if (state.tab === 'add') renderAddTab(root);
         else if (state.tab === 'vocab') renderVocabTab(root);
         else if (state.tab === 'practice') renderPracticeTab(root);
         else if (state.tab === 'calendar') renderCalendarTab(root);
         else if (state.tab === 'settings') renderSettingsTab(root);
+        if (viewChanged) {
+          root.classList.remove('page-animate');
+          void root.offsetWidth;
+          root.classList.add('page-animate');
+        }
       }
 
       // Global Sidebar Quick Theme Control

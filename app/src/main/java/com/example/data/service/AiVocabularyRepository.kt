@@ -47,6 +47,55 @@ class LocalSampleAiVocabularyRepository(
     private val starterDictionaryManager: StarterDictionaryManager? = null
 ) : AiVocabularyRepository {
 
+    private fun safeMorphologicalCandidates(word: String): List<String> {
+        val candidates = linkedSetOf(word)
+        if (word.contains(' ') || word.length < 4) return candidates.toList()
+        if (word.endsWith("ies") && word.length > 4) candidates.add(word.dropLast(3) + "y")
+        if (word.endsWith("es") && word.length > 4) candidates.add(word.dropLast(2))
+        if (word.endsWith("s") && !word.endsWith("ss") && word.length > 3) candidates.add(word.dropLast(1))
+        if (word.endsWith("ied") && word.length > 4) candidates.add(word.dropLast(3) + "y")
+        if (word.endsWith("ed") && word.length > 4) {
+            candidates.add(word.dropLast(2))
+            candidates.add(word.dropLast(1))
+        }
+        if (word.endsWith("ing") && word.length > 5) {
+            val base = word.dropLast(3)
+            candidates.add(base)
+            candidates.add(base + "e")
+            if (base.length >= 3 && base.last() == base[base.length - 2]) {
+                candidates.add(base.dropLast(1))
+            }
+        }
+        if (word.endsWith("er") && word.length > 4) {
+            candidates.add(word.dropLast(2))
+            candidates.add(word.dropLast(1))
+        }
+        if (word.endsWith("est") && word.length > 5) {
+            candidates.add(word.dropLast(3))
+            candidates.add(word.dropLast(2))
+        }
+        return candidates.toList()
+    }
+
+    private suspend fun lookupOfflineEntry(normalized: String): DictEntry? {
+        for (candidate in safeMorphologicalCandidates(normalized)) {
+            OFFLINE_DICTIONARY[candidate]?.let { return it }
+            val bundleMatch = runCatching { starterDictionaryManager?.lookupOffline(candidate) }.getOrNull()
+            if (bundleMatch != null) {
+                return DictEntry(
+                    ipa = bundleMatch.ipa,
+                    pos = bundleMatch.partOfSpeech,
+                    meanings = bundleMatch.vietnamese
+                        .split(',', ';')
+                        .map { m -> m.trim() }
+                        .filter { m -> m.isNotEmpty() },
+                    example = bundleMatch.example
+                )
+            }
+        }
+        return null
+    }
+
     override suspend fun suggestWordDetails(english: String): WordSuggestionResult {
         val trimmed = english.trim()
         val normalized = trimmed.lowercase()
@@ -61,77 +110,65 @@ class LocalSampleAiVocabularyRepository(
             )
         }
 
-        val bundleMatch = runCatching { starterDictionaryManager?.lookupOffline(normalized) }.getOrNull()
-        val offlineMatch = OFFLINE_DICTIONARY[normalized]
-            ?: bundleMatch?.let {
-                DictEntry(
-                    ipa = it.ipa,
-                    pos = it.partOfSpeech,
-                    meanings = it.vietnamese.split(",").map { m -> m.trim() }.filter { m -> m.isNotEmpty() },
-                    example = it.example
-                )
-            }
-            ?: OFFLINE_DICTIONARY.entries.firstOrNull { (k, _) ->
-                normalized.startsWith(k) && normalized.length - k.length <= 3
-            }?.value
+        val offlineMatch = lookupOfflineEntry(normalized)
 
-        // Try live translation + Dictionary IPA first
+        // Try live translation (Google Translate + MyMemory fallback) + Dictionary IPA
         val liveLookup = runCatching {
             googleTranslateService.lookupEnglishToVietnamese(trimmed)
         }.getOrNull()
 
-        if (liveLookup != null && liveLookup.allMeanings.isNotEmpty()) {
-            val mergedMeanings = linkedSetOf<String>()
-            mergedMeanings.addAll(liveLookup.allMeanings)
-            offlineMatch?.meanings?.forEach { mergedMeanings.add(it) }
+        val mergedMeanings = mutableListOf<String>()
+        val seenLower = hashSetOf<String>()
+        fun addMeaning(raw: String) {
+            raw.split(',', ';')
+                .map { it.trim() }
+                .forEach { piece ->
+                    if (piece.isNotEmpty() && !piece.equals(trimmed, ignoreCase = true)) {
+                        if (seenLower.add(piece.lowercase())) {
+                            mergedMeanings.add(piece)
+                        }
+                    }
+                }
+        }
 
-            val resolvedExample = liveLookup.example.ifBlank { offlineMatch?.example.orEmpty() }
+        liveLookup?.allMeanings?.forEach { addMeaning(it) }
+        offlineMatch?.meanings?.forEach { addMeaning(it) }
+
+        if (mergedMeanings.isNotEmpty()) {
+            val resolvedExample = liveLookup?.example?.ifBlank { offlineMatch?.example.orEmpty() }
+                ?: offlineMatch?.example.orEmpty()
             val resolvedExampleVi = when {
-                liveLookup.exampleTranslation.isNotBlank() -> liveLookup.exampleTranslation
+                !liveLookup?.exampleTranslation.isNullOrBlank() -> liveLookup!!.exampleTranslation
                 resolvedExample.isNotBlank() -> googleTranslateService.translateSentenceToVietnamese(resolvedExample)
                 else -> ""
             }
 
             return WordSuggestionResult(
                 english = trimmed,
-                ipa = liveLookup.ipa.ifBlank { offlineMatch?.ipa ?: buildApproximateIpa(normalized) },
-                partOfSpeech = liveLookup.partOfSpeech.ifBlank { offlineMatch?.pos ?: guessPartOfSpeech(normalized) },
-                meanings = mergedMeanings.take(8).toList(),
+                ipa = liveLookup?.ipa?.ifBlank { offlineMatch?.ipa.orEmpty() }
+                    ?.ifBlank { buildApproximateIpa(normalized) }
+                    ?: (offlineMatch?.ipa ?: buildApproximateIpa(normalized)),
+                partOfSpeech = liveLookup?.partOfSpeech?.ifBlank { offlineMatch?.pos.orEmpty() }
+                    ?.ifBlank { guessPartOfSpeech(normalized) }
+                    ?: (offlineMatch?.pos ?: guessPartOfSpeech(normalized)),
+                meanings = mergedMeanings.take(8),
                 example = resolvedExample,
                 exampleTranslation = resolvedExampleVi,
-                isFromGoogleTranslate = true,
+                isFromGoogleTranslate = liveLookup != null && liveLookup.allMeanings.isNotEmpty(),
                 isFromOfflineDictionary = offlineMatch != null
-            )
-        }
-
-        // Offline fallback using bundled 5,000-word dictionary when offline
-        if (offlineMatch != null) {
-            val offlineExampleVi = if (offlineMatch.example.isNotBlank()) {
-                googleTranslateService.translateSentenceToVietnamese(offlineMatch.example)
-            } else ""
-            return WordSuggestionResult(
-                english = trimmed,
-                ipa = offlineMatch.ipa,
-                partOfSpeech = offlineMatch.pos,
-                meanings = offlineMatch.meanings,
-                example = offlineMatch.example,
-                exampleTranslation = offlineExampleVi,
-                isFromGoogleTranslate = false,
-                isFromOfflineDictionary = true,
-                notice = null
             )
         }
 
         return WordSuggestionResult(
             english = trimmed,
-            ipa = buildApproximateIpa(normalized),
-            partOfSpeech = guessPartOfSpeech(normalized),
+            ipa = liveLookup?.ipa?.ifBlank { buildApproximateIpa(normalized) } ?: buildApproximateIpa(normalized),
+            partOfSpeech = liveLookup?.partOfSpeech?.ifBlank { guessPartOfSpeech(normalized) } ?: guessPartOfSpeech(normalized),
             meanings = emptyList(),
-            example = "",
-            exampleTranslation = "",
+            example = liveLookup?.example.orEmpty(),
+            exampleTranslation = liveLookup?.exampleTranslation.orEmpty(),
             isFromGoogleTranslate = false,
             isFromOfflineDictionary = false,
-            notice = null
+            notice = "Chưa tìm thấy nghĩa gợi ý cho \"$trimmed\"."
         )
     }
 

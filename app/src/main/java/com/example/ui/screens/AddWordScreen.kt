@@ -1,8 +1,10 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,6 +12,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +46,8 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
@@ -88,6 +93,7 @@ import com.example.data.local.WordEntity
 import com.example.ui.WordSuggestionUiState
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.bookAccentColor
+import com.example.ui.theme.softPressScale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -172,9 +178,9 @@ fun AddWordScreen(
         editingOptionDraft = ""
     }
 
-    fun triggerSuggestionOnFinish() {
+    fun triggerSuggestionOnFinish(force: Boolean = false) {
         val trimmed = english.trim()
-        if (trimmed.length >= 2 && !trimmed.equals(lastSuggestedEnglish, ignoreCase = true)) {
+        if (trimmed.length >= 2 && (force || !trimmed.equals(lastSuggestedEnglish, ignoreCase = true))) {
             lastSuggestedEnglish = trimmed
             onRequestSuggestion(trimmed, false)
         }
@@ -251,6 +257,7 @@ fun AddWordScreen(
         if (suggestionState is WordSuggestionUiState.Ready) {
             val res = suggestionState.result
             if (res.english.equals(english.trim(), ignoreCase = true)) {
+                lastSuggestedEnglish = res.english
                 meaningOptions = res.meanings
                 editingOptionIndex = null
                 editingOptionDraft = ""
@@ -291,15 +298,18 @@ fun AddWordScreen(
         ) {
             // Top Book-in-Shelf Selector (no screen title)
             item {
+                val bookSelectorInteraction = remember { MutableInteractionSource() }
                 Surface(
                         onClick = { showBookPickerSheet = true },
+                        interactionSource = bookSelectorInteraction,
                         shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shadowElevation = if (isDark) 0.dp else 2.dp,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.78f)),
+                        shadowElevation = if (isDark) 0.dp else 1.5.dp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 66.dp)
+                            .softPressScale(bookSelectorInteraction)
                             .testTag("add_book_selector")
                     ) {
                         Row(
@@ -380,17 +390,18 @@ fun AddWordScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        // English Word Input + Listen button
+                        // English Word Input + Lookup + Listen buttons
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             OutlinedTextField(
                                 value = english,
                                 onValueChange = { value ->
                                     english = value
                                     validationError = null
-                                    if (!value.trim().equals(lastSuggestedEnglish, ignoreCase = true)) {
+                                    val trimmedVal = value.trim()
+                                    if (!trimmedVal.equals(lastSuggestedEnglish, ignoreCase = true)) {
                                         lastSuggestedEnglish = ""
                                         if (ipa == lastAutoIpa) ipa = ""
                                         if (partOfSpeech == lastAutoPos) partOfSpeech = ""
@@ -405,7 +416,11 @@ fun AddWordScreen(
                                         lastAutoPos = ""
                                         lastAutoExample = ""
                                         lastAutoExampleTranslation = ""
-                                        onClearSuggestion()
+                                        if (trimmedVal.length >= 2) {
+                                            onRequestSuggestion(trimmedVal, true)
+                                        } else {
+                                            onClearSuggestion()
+                                        }
                                     }
                                 },
                                 label = { Text("Từ vựng tiếng Anh *") },
@@ -423,11 +438,11 @@ fun AddWordScreen(
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                 keyboardActions = KeyboardActions(
                                     onNext = {
-                                        triggerSuggestionOnFinish()
+                                        triggerSuggestionOnFinish(force = false)
                                         focusManager.moveFocus(FocusDirection.Down)
                                     },
                                     onDone = {
-                                        triggerSuggestionOnFinish()
+                                        triggerSuggestionOnFinish(force = false)
                                         focusManager.clearFocus()
                                     }
                                 ),
@@ -436,12 +451,22 @@ fun AddWordScreen(
                                     .weight(1f)
                                     .onFocusChanged { focusState ->
                                         if (englishWasFocused && !focusState.isFocused) {
-                                            triggerSuggestionOnFinish()
+                                            triggerSuggestionOnFinish(force = false)
                                         }
                                         englishWasFocused = focusState.isFocused
                                     }
                                     .testTag("english_word_input")
                             )
+                            FilledTonalIconButton(
+                                onClick = { triggerSuggestionOnFinish(force = true) },
+                                enabled = english.trim().length >= 2,
+                                modifier = Modifier.testTag("lookup_meaning_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Search,
+                                    contentDescription = "Tra nghĩa tiếng Việt"
+                                )
+                            }
                             FilledTonalIconButton(
                                 onClick = {
                                     if (english.isNotBlank()) onSpeak(english)
@@ -485,21 +510,27 @@ fun AddWordScreen(
                         )
 
                         // Editable Meaning Options directly underneath Vietnamese Meaning Input
+                        val isLookupEmptyOrError =
+                            suggestionState is WordSuggestionUiState.Error ||
+                                (suggestionState is WordSuggestionUiState.Ready &&
+                                    suggestionState.result.english.equals(english.trim(), ignoreCase = true) &&
+                                    meaningOptions.isEmpty())
                         val showMeaningOptionsSection =
                             suggestionState is WordSuggestionUiState.Loading ||
                                 meaningOptions.isNotEmpty() ||
-                                isAddingCustomOption
+                                isAddingCustomOption ||
+                                isLookupEmptyOrError
 
                         AnimatedVisibility(
                             visible = showMeaningOptionsSection,
-                            enter = fadeIn(spring(stiffness = Spring.StiffnessMedium)) +
+                            enter = fadeIn(tween(220)) +
                                 expandVertically(
                                     spring(
                                         dampingRatio = Spring.DampingRatioNoBouncy,
                                         stiffness = Spring.StiffnessMediumLow
                                     )
                                 ),
-                            exit = fadeOut() + shrinkVertically()
+                            exit = fadeOut(tween(150)) + shrinkVertically(tween(180))
                         ) {
                             val activeMeanings = remember(vietnamese) { parseMeanings(vietnamese) }
                             Column(
@@ -602,26 +633,35 @@ fun AddWordScreen(
                                             }
                                         }
                                     } else {
-                                        Surface(
-                                            shape = MaterialTheme.shapes.small,
-                                            color = if (isSelected) {
-                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                        val optionInteraction = remember { MutableInteractionSource() }
+                                        val optBg by animateColorAsState(
+                                            targetValue = if (isSelected) {
+                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.58f)
                                             } else {
                                                 MaterialTheme.colorScheme.surfaceContainerLow
                                             },
-                                            border = BorderStroke(
-                                                width = 1.dp,
-                                                color = if (isSelected) {
-                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-                                                } else {
-                                                    MaterialTheme.colorScheme.outlineVariant
-                                                }
-                                            ),
+                                            animationSpec = tween(180),
+                                            label = "opt_bg_$index"
+                                        )
+                                        val optBorder by animateColorAsState(
+                                            targetValue = if (isSelected) {
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.68f)
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)
+                                            },
+                                            animationSpec = tween(180),
+                                            label = "opt_border_$index"
+                                        )
+                                        Surface(
+                                            onClick = { toggleMeaningOption(option) },
+                                            interactionSource = optionInteraction,
+                                            shape = MaterialTheme.shapes.small,
+                                            color = optBg,
+                                            border = BorderStroke(width = 1.dp, color = optBorder),
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .heightIn(min = 52.dp)
-                                                .clip(MaterialTheme.shapes.small)
-                                                .clickable { toggleMeaningOption(option) }
+                                                .softPressScale(optionInteraction, pressedScale = 0.985f)
                                                 .testTag("meaning_option_item_$index")
                                         ) {
                                             Row(
@@ -671,6 +711,43 @@ fun AddWordScreen(
                                                         modifier = Modifier.size(18.dp)
                                                     )
                                                 }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (isLookupEmptyOrError && !isAddingCustomOption) {
+                                    Surface(
+                                        shape = MaterialTheme.shapes.small,
+                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = (suggestionState as? WordSuggestionUiState.Error)?.message
+                                                    ?: "Chưa tìm thấy nghĩa gợi ý — thử tra lại hoặc tự thêm.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            TextButton(
+                                                onClick = { triggerSuggestionOnFinish(force = true) },
+                                                modifier = Modifier.testTag("retry_lookup_button")
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Refresh,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text("Tra lại")
                                             }
                                         }
                                     }

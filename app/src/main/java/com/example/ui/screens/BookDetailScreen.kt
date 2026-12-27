@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,8 +36,10 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -98,6 +102,7 @@ fun BookDetailScreen(
     onAddWordToThisBook: (Long) -> Unit,
     onPracticeThisBook: (Long) -> Unit,
     onSpeak: (String) -> Unit,
+    onTranslateExample: (String, (String) -> Unit) -> Unit = { _, cb -> cb("") },
     onCycleMastery: (WordEntity) -> Unit,
     onUpdateWord: (WordEntity) -> Unit,
     onMoveWord: (Long, Long) -> Unit,
@@ -421,6 +426,7 @@ fun BookDetailScreen(
         var pos by remember(word.id) { mutableStateOf(word.partOfSpeech) }
         var ex by remember(word.id) { mutableStateOf(word.example) }
         var exVi by remember(word.id) { mutableStateOf(word.exampleTranslation) }
+        var isTranslatingEx by remember(word.id) { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { editWordTarget = null },
             title = { Text("Chỉnh sửa từ vựng") },
@@ -457,6 +463,32 @@ fun BookDetailScreen(
                         value = ex,
                         onValueChange = { ex = it },
                         label = { Text("Câu ví dụ") },
+                        trailingIcon = {
+                            if (isTranslatingEx) {
+                                CircularProgressIndicator(
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            } else if (ex.isNotBlank()) {
+                                IconButton(
+                                    onClick = {
+                                        val src = ex.trim()
+                                        isTranslatingEx = true
+                                        onTranslateExample(src) { translated ->
+                                            isTranslatingEx = false
+                                            if (translated.isNotBlank()) exVi = translated
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Translate,
+                                        contentDescription = "Dịch câu ví dụ",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
@@ -570,22 +602,30 @@ private fun WordItemCard(
     onCycleMastery: () -> Unit
 ) {
     val mastery = word.masteryStatus
-    val pawColor = when (mastery) {
-        WordMastery.KNOWN -> pawGreen
-        WordMastery.UNKNOWN -> pawRed
-        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)
-    }
+    val pawColor by animateColorAsState(
+        targetValue = when (mastery) {
+            WordMastery.KNOWN -> pawGreen
+            WordMastery.UNKNOWN -> pawRed
+            else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.72f)
+        },
+        animationSpec = tween(200),
+        label = "word_paw_color_${word.id}"
+    )
     val pawIcon = if (mastery == WordMastery.NONE) CatIcons.PawOutlined else CatIcons.PawFilled
     val pawLabel = when (mastery) {
         WordMastery.KNOWN -> "Đã thuộc (xanh lục) - chạm để đổi"
         WordMastery.UNKNOWN -> "Chưa thuộc (đỏ) - chạm để đổi"
         else -> "Chưa đánh dấu - chạm để đổi màu"
     }
-    val borderColor = when (mastery) {
-        WordMastery.KNOWN -> pawGreen.copy(alpha = 0.35f)
-        WordMastery.UNKNOWN -> pawRed.copy(alpha = 0.35f)
-        else -> MaterialTheme.colorScheme.outlineVariant
-    }
+    val borderColor by animateColorAsState(
+        targetValue = when (mastery) {
+            WordMastery.KNOWN -> pawGreen.copy(alpha = 0.38f)
+            WordMastery.UNKNOWN -> pawRed.copy(alpha = 0.38f)
+            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)
+        },
+        animationSpec = tween(200),
+        label = "word_border_color_${word.id}"
+    )
 
     Surface(
         shape = MaterialTheme.shapes.medium,

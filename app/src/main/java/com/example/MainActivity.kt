@@ -326,16 +326,16 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                             transitionSpec = {
                                 if (targetState != AppLayer.TABS) {
                                     (slideInHorizontally(
-                                        animationSpec = tween(240, easing = FastOutSlowInEasing),
-                                        initialOffsetX = { it / 5 }
-                                    ) + fadeIn(tween(200))) togetherWith
-                                        fadeOut(tween(150))
+                                        animationSpec = tween(250, easing = FastOutSlowInEasing),
+                                        initialOffsetX = { it / 8 }
+                                    ) + fadeIn(tween(220, easing = FastOutSlowInEasing))) togetherWith
+                                        fadeOut(tween(170, easing = FastOutSlowInEasing))
                                 } else {
-                                    fadeIn(tween(180)) togetherWith
+                                    fadeIn(tween(200, easing = FastOutSlowInEasing)) togetherWith
                                         (slideOutHorizontally(
-                                            animationSpec = tween(220, easing = FastOutSlowInEasing),
-                                            targetOffsetX = { it / 5 }
-                                        ) + fadeOut(tween(160)))
+                                            animationSpec = tween(230, easing = FastOutSlowInEasing),
+                                            targetOffsetX = { it / 8 }
+                                        ) + fadeOut(tween(180, easing = FastOutSlowInEasing)))
                                 }
                             },
                             label = "app_layer_transition"
@@ -407,6 +407,9 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                                                 currentTab = MainTab.PRACTICE
                                             },
                                             onSpeak = { viewModel.speak(it) },
+                                            onTranslateExample = { sentence, cb ->
+                                                viewModel.translateExampleSentence(sentence, cb)
+                                            },
                                             onCycleMastery = { word -> viewModel.cycleWordMastery(word) },
                                             onUpdateWord = { viewModel.updateWord(it) },
                                             onMoveWord = { wordId, targetBookId ->
@@ -422,10 +425,10 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                                         targetState = currentTab,
                                         transitionSpec = {
                                             val forward = targetState.ordinal >= initialState.ordinal
-                                            val offset: (Int) -> Int = { if (forward) it / 16 else -it / 16 }
-                                            (fadeIn(tween(180, easing = FastOutSlowInEasing)) +
-                                                slideInHorizontally(tween(200, easing = FastOutSlowInEasing), offset)) togetherWith
-                                                fadeOut(tween(120))
+                                            val offset: (Int) -> Int = { if (forward) it / 22 else -it / 22 }
+                                            (fadeIn(tween(210, easing = FastOutSlowInEasing)) +
+                                                slideInHorizontally(tween(230, easing = FastOutSlowInEasing), offset)) togetherWith
+                                                fadeOut(tween(140, easing = FastOutSlowInEasing))
                                         },
                                         label = "main_tab_transition"
                                     ) { tab ->

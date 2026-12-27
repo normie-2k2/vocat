@@ -99,6 +99,7 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
     val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
 
     private var suggestionJob: Job? = null
+    private var exampleTranslationJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -158,11 +159,13 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
             return
         }
         suggestionJob = viewModelScope.launch {
-            if (debounced) delay(450)
+            if (debounced) delay(550)
             _suggestionState.value = WordSuggestionUiState.Loading
             try {
                 val res = aiRepository.suggestWordDetails(trimmed)
                 _suggestionState.value = WordSuggestionUiState.Ready(res)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _suggestionState.value = WordSuggestionUiState.Error(
                     e.localizedMessage ?: "Không thể gợi ý nghĩa lúc này."
@@ -173,16 +176,18 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
 
     fun clearSuggestion() {
         suggestionJob?.cancel()
+        exampleTranslationJob?.cancel()
         _suggestionState.value = WordSuggestionUiState.Idle
     }
 
     fun translateExampleSentence(sentence: String, onResult: (String) -> Unit) {
+        exampleTranslationJob?.cancel()
         val cleaned = sentence.trim()
         if (cleaned.isEmpty()) {
             onResult("")
             return
         }
-        viewModelScope.launch {
+        exampleTranslationJob = viewModelScope.launch {
             val translated = runCatching { aiRepository.translateExampleSentence(cleaned) }.getOrDefault("")
             onResult(translated)
         }

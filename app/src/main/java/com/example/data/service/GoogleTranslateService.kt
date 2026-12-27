@@ -8,6 +8,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
+import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 data class GoogleTranslateLookup(
@@ -21,14 +22,21 @@ data class GoogleTranslateLookup(
 
 class GoogleTranslateService {
     private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
+        .connectTimeout(7, TimeUnit.SECONDS)
+        .readTimeout(9, TimeUnit.SECONDS)
+        .callTimeout(11, TimeUnit.SECONDS)
         .build()
 
     suspend fun translateSentenceToVietnamese(sentence: String): String = withContext(Dispatchers.IO) {
         val cleaned = sentence.trim()
         if (cleaned.isEmpty()) return@withContext ""
-        runCatching { fetchGoogleTranslate(cleaned).primaryMeaning.trim() }.getOrDefault("")
+        val googleResult = runCatching { fetchGoogleTranslate(cleaned).primaryMeaning.trim() }
+            .getOrDefault("")
+        if (isValidVietnameseTranslation(googleResult, cleaned)) {
+            return@withContext googleResult
+        }
+        val fallback = runCatching { fetchMyMemoryTranslate(cleaned) }.getOrDefault("")
+        if (isValidVietnameseTranslation(fallback, cleaned)) fallback else ""
     }
 
     suspend fun lookupEnglishToVietnamese(rawWord: String): GoogleTranslateLookup = withContext(Dispatchers.IO) {
@@ -36,36 +44,67 @@ class GoogleTranslateService {
         require(query.isNotEmpty()) { "Từ vựng trống" }
 
         coroutineScope {
-            val translateDeferred = async { fetchGoogleTranslate(query) }
-            val dictDeferred = async { fetchDictionaryMeta(query) }
+            val translateDeferred = async { runCatching { fetchGoogleTranslate(query) }.getOrNull() }
+            val dictDeferred = async { runCatching { fetchDictionaryMeta(query) }.getOrNull() }
 
             val translated = translateDeferred.await()
-            val dictMeta = runCatching { dictDeferred.await() }.getOrNull()
+            val dictMeta = dictDeferred.await()
 
             val combinedMeanings = linkedSetOf<String>()
-            if (translated.primaryMeaning.isNotBlank()) {
-                combinedMeanings.add(translated.primaryMeaning)
+            val seenLower = hashSetOf<String>()
+            fun addCleanMeanings(raw: String) {
+                raw.split(',', ';', '/')
+                    .map { it.trim() }
+                    .forEach { piece ->
+                        if (isValidVietnameseTranslation(piece, query)) {
+                            val key = piece.lowercase()
+                            if (seenLower.add(key)) {
+                                combinedMeanings.add(piece)
+                            }
+                        }
+                    }
             }
-            translated.altMeanings.forEach { m ->
-                if (m.isNotBlank()) combinedMeanings.add(m)
+
+            if (translated != null) {
+                addCleanMeanings(translated.primaryMeaning)
+                translated.altMeanings.forEach { addCleanMeanings(it) }
+            }
+
+            // Automatic fallback to MyMemory if Google Translate failed, timed out, or echoed English
+            if (combinedMeanings.isEmpty()) {
+                val fallbackMeanings = runCatching { fetchMyMemoryMeanings(query) }.getOrDefault(emptyList())
+                fallbackMeanings.forEach { addCleanMeanings(it) }
             }
 
             val example = dictMeta?.example.orEmpty()
             val exampleTranslation = if (example.isNotBlank()) {
-                runCatching { fetchGoogleTranslate(example).primaryMeaning.trim() }.getOrDefault("")
+                translateSentenceToVietnamese(example)
             } else {
                 ""
             }
 
+            val resolvedPos = dictMeta?.partOfSpeech?.ifBlank { translated?.partOfSpeech.orEmpty() }
+                ?: translated?.partOfSpeech.orEmpty()
+
             GoogleTranslateLookup(
-                primaryMeaning = translated.primaryMeaning,
+                primaryMeaning = combinedMeanings.firstOrNull().orEmpty(),
                 allMeanings = combinedMeanings.take(8).toList(),
                 ipa = dictMeta?.ipa.orEmpty(),
-                partOfSpeech = dictMeta?.partOfSpeech?.ifBlank { translated.partOfSpeech } ?: translated.partOfSpeech,
+                partOfSpeech = resolvedPos,
                 example = example,
                 exampleTranslation = exampleTranslation
             )
         }
+    }
+
+    private fun isValidVietnameseTranslation(candidate: String, sourceEnglish: String): Boolean {
+        val c = candidate.trim()
+        if (c.isEmpty() || c.length > 160) return false
+        if (c.equals(sourceEnglish.trim(), ignoreCase = true)) return false
+        val lower = c.lowercase()
+        if (lower.contains("mymemory warning") || lower.contains("query length limit")) return false
+        if (lower.startsWith("<html") || lower.startsWith("<!doctype")) return false
+        return true
     }
 
     private data class TranslateResponse(
@@ -138,6 +177,48 @@ class GoogleTranslateService {
                 altMeanings = altMeanings.distinct(),
                 partOfSpeech = firstPos
             )
+        }
+    }
+
+    private fun fetchMyMemoryTranslate(query: String): String {
+        val url = "https://api.mymemory.translated.net/get".toHttpUrl()
+            .newBuilder()
+            .addQueryParameter("q", query)
+            .addQueryParameter("langpair", "en|vi")
+            .build()
+        val request = Request.Builder().url(url).get().build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return ""
+            val json = JSONObject(response.body?.string().orEmpty())
+            return json.optJSONObject("responseData")?.optString("translatedText", "")?.trim().orEmpty()
+        }
+    }
+
+    private fun fetchMyMemoryMeanings(query: String): List<String> {
+        val url = "https://api.mymemory.translated.net/get".toHttpUrl()
+            .newBuilder()
+            .addQueryParameter("q", query)
+            .addQueryParameter("langpair", "en|vi")
+            .build()
+        val request = Request.Builder().url(url).get().build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return emptyList()
+            val json = JSONObject(response.body?.string().orEmpty())
+            val results = mutableListOf<String>()
+            val primary = json.optJSONObject("responseData")?.optString("translatedText", "")?.trim().orEmpty()
+            if (primary.isNotBlank()) results.add(primary)
+            val matches = json.optJSONArray("matches")
+            if (matches != null) {
+                for (i in 0 until minOf(matches.length(), 5)) {
+                    val m = matches.optJSONObject(i) ?: continue
+                    val quality = m.optDouble("match", 0.0)
+                    val text = m.optString("translation", "").trim()
+                    if (quality >= 0.7 && text.isNotBlank()) {
+                        results.add(text)
+                    }
+                }
+            }
+            return results
         }
     }
 
