@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vocabook-pwa-p1.0.13';
+const CACHE_NAME = 'vocabook-pwa-p1.0.14';
 const CORE_ASSETS = [
   './',
   './index.html',

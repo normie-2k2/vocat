@@ -157,11 +157,17 @@ fun BookDetailScreen(
                             contentDescription = "Quay lại tủ từ vựng"
                         )
                     }
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                    ) {
                         Text(
                             text = bookStats.shelfName,
                             style = MaterialTheme.typography.labelMedium,
-                            color = accent
+                            color = accent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = bookStats.book.title,
@@ -241,6 +247,7 @@ fun BookDetailScreen(
                                 SegmentedButton(
                                     selected = filterMode == mode,
                                     onClick = { filterMode = mode },
+                                    icon = {},
                                     shape = SegmentedButtonDefaults.itemShape(
                                         index = idx,
                                         count = WordFilterMode.entries.size
@@ -249,6 +256,7 @@ fun BookDetailScreen(
                                 ) {
                                     Text(
                                         text = mode.label,
+                                        style = MaterialTheme.typography.labelMedium,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -585,7 +593,7 @@ private fun WordItemCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // Header Row: English + POS + Audio | Top-Right Cat Paw
@@ -676,7 +684,8 @@ private fun WordItemCard(
                     text = word.vietnamese,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 // Single-line truncated example sentence
@@ -687,7 +696,8 @@ private fun WordItemCard(
                         fontStyle = FontStyle.Italic,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
