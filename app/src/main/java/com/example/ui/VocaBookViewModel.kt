@@ -176,6 +176,18 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
         _suggestionState.value = WordSuggestionUiState.Idle
     }
 
+    fun translateExampleSentence(sentence: String, onResult: (String) -> Unit) {
+        val cleaned = sentence.trim()
+        if (cleaned.isEmpty()) {
+            onResult("")
+            return
+        }
+        viewModelScope.launch {
+            val translated = runCatching { aiRepository.translateExampleSentence(cleaned) }.getOrDefault("")
+            onResult(translated)
+        }
+    }
+
     fun generateClozePassage(words: List<WordEntity>) {
         viewModelScope.launch {
             _clozeState.value = ClozeUiState.Loading
@@ -275,7 +287,8 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
         vietnamese: String,
         ipa: String,
         partOfSpeech: String,
-        example: String
+        example: String,
+        exampleTranslation: String = ""
     ) {
         viewModelScope.launch {
             val targetBook = shelvesWithBooks.value
@@ -290,9 +303,41 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
                 ipa = ipa,
                 partOfSpeech = partOfSpeech,
                 example = example,
+                exampleTranslation = exampleTranslation,
                 bookTitle = bookTitle
             )
             showMessage("Đã thêm \"${english.trim()}\" vào $bookTitle")
+        }
+    }
+
+    fun replaceWord(
+        existing: WordEntity,
+        targetBookId: Long,
+        english: String,
+        vietnamese: String,
+        ipa: String,
+        partOfSpeech: String,
+        example: String,
+        exampleTranslation: String = ""
+    ) {
+        viewModelScope.launch {
+            val targetBook = shelvesWithBooks.value
+                .flatMap { it.books }
+                .find { it.book.id == targetBookId }
+            val resolvedBookId = targetBook?.book?.id ?: existing.bookId
+            val bookTitle = targetBook?.book?.title ?: "Từ vựng chung"
+            repository.replaceWord(
+                existing = existing,
+                targetBookId = resolvedBookId,
+                english = english,
+                vietnamese = vietnamese,
+                ipa = ipa,
+                partOfSpeech = partOfSpeech,
+                example = example,
+                exampleTranslation = exampleTranslation,
+                bookTitle = bookTitle
+            )
+            showMessage("Đã thay thế \"${english.trim()}\" trong $bookTitle")
         }
     }
 

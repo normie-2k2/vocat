@@ -68,6 +68,7 @@ data class WordEntity(
     val ipa: String = "",
     val partOfSpeech: String = "",
     val example: String = "",
+    val exampleTranslation: String = "",
     val isKnown: Boolean = false,
     val masteryStatus: Int = WordMastery.NONE,
     val reviewCount: Int = 0,

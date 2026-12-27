@@ -43,11 +43,15 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -73,6 +77,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,7 +100,9 @@ fun AddWordScreen(
     onRequestSuggestion: (String, Boolean) -> Unit,
     onClearSuggestion: () -> Unit,
     onSpeak: (String) -> Unit,
-    onAddWord: (Long, String, String, String, String, String) -> Unit,
+    onTranslateExample: (String, (String) -> Unit) -> Unit,
+    onAddWord: (Long, String, String, String, String, String, String) -> Unit,
+    onReplaceWord: (WordEntity, Long, String, String, String, String, String, String) -> Unit,
     onDeleteWord: (WordEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -106,17 +113,22 @@ fun AddWordScreen(
     var ipa by rememberSaveable { mutableStateOf("") }
     var partOfSpeech by rememberSaveable { mutableStateOf("") }
     var example by rememberSaveable { mutableStateOf("") }
+    var exampleTranslation by rememberSaveable { mutableStateOf("") }
     var meaningOptions by remember { mutableStateOf<List<String>>(emptyList()) }
     var editingOptionIndex by remember { mutableStateOf<Int?>(null) }
     var editingOptionDraft by remember { mutableStateOf("") }
     var isAddingCustomOption by remember { mutableStateOf(false) }
     var newCustomOptionDraft by remember { mutableStateOf("") }
     var englishWasFocused by remember { mutableStateOf(false) }
+    var exampleWasFocused by remember { mutableStateOf(false) }
+    var isTranslatingExample by remember { mutableStateOf(false) }
     var lastSuggestedEnglish by remember { mutableStateOf("") }
     var lastAutoIpa by remember { mutableStateOf("") }
     var lastAutoPos by remember { mutableStateOf("") }
     var lastAutoExample by remember { mutableStateOf("") }
+    var lastAutoExampleTranslation by remember { mutableStateOf("") }
     var showBookPickerSheet by remember { mutableStateOf(false) }
+    var duplicateMatch by remember { mutableStateOf<WordEntity?>(null) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
     val allBooks = remember(shelvesWithBooks) { shelvesWithBooks.flatMap { it.books } }
@@ -174,21 +186,67 @@ fun AddWordScreen(
         ipa = ""
         partOfSpeech = ""
         example = ""
+        exampleTranslation = ""
         meaningOptions = emptyList()
         editingOptionIndex = null
         editingOptionDraft = ""
         isAddingCustomOption = false
         newCustomOptionDraft = ""
+        isTranslatingExample = false
         lastSuggestedEnglish = ""
         lastAutoIpa = ""
         lastAutoPos = ""
         lastAutoExample = ""
+        lastAutoExampleTranslation = ""
+        duplicateMatch = null
         validationError = null
         onClearSuggestion()
     }
 
+    fun requestExampleTranslation(force: Boolean = false) {
+        val cleaned = example.trim()
+        if (cleaned.isEmpty()) return
+        if (!force && exampleTranslation.isNotBlank() && exampleTranslation != lastAutoExampleTranslation) return
+        isTranslatingExample = true
+        onTranslateExample(cleaned) { translated ->
+            isTranslatingExample = false
+            if (translated.isNotBlank() && example.trim() == cleaned) {
+                exampleTranslation = translated
+                lastAutoExampleTranslation = translated
+            }
+        }
+    }
+
+    fun attemptSaveWord() {
+        when {
+            selectedBook == null -> validationError = "Vui lòng chọn sách lưu trữ"
+            english.isBlank() -> validationError = "Vui lòng nhập từ tiếng Anh"
+            vietnamese.isBlank() -> validationError = "Vui lòng nhập nghĩa tiếng Việt"
+            else -> {
+                val trimmedEng = english.trim()
+                val existing = recentWords.firstOrNull {
+                    it.english.trim().equals(trimmedEng, ignoreCase = true)
+                }
+                if (existing != null) {
+                    duplicateMatch = existing
+                } else {
+                    onAddWord(
+                        selectedBook.book.id,
+                        english,
+                        vietnamese,
+                        ipa,
+                        partOfSpeech,
+                        example,
+                        exampleTranslation
+                    )
+                    resetForm()
+                }
+            }
+        }
+    }
+
     // Show suggested meaning options list (without pre-filling the Vietnamese input field)
-    // and auto-fill IPA, POS, and example silently once English input finishes
+    // and auto-fill IPA, POS, example, and example translation silently once English input finishes
     LaunchedEffect(suggestionState) {
         if (suggestionState is WordSuggestionUiState.Ready) {
             val res = suggestionState.result
@@ -209,6 +267,12 @@ fun AddWordScreen(
                 if (res.example.isNotBlank() && (example.isBlank() || example == lastAutoExample)) {
                     example = res.example
                     lastAutoExample = res.example
+                }
+                if (res.exampleTranslation.isNotBlank() &&
+                    (exampleTranslation.isBlank() || exampleTranslation == lastAutoExampleTranslation)
+                ) {
+                    exampleTranslation = res.exampleTranslation
+                    lastAutoExampleTranslation = res.exampleTranslation
                 }
             }
         }
@@ -331,6 +395,7 @@ fun AddWordScreen(
                                         if (ipa == lastAutoIpa) ipa = ""
                                         if (partOfSpeech == lastAutoPos) partOfSpeech = ""
                                         if (example == lastAutoExample) example = ""
+                                        if (exampleTranslation == lastAutoExampleTranslation) exampleTranslation = ""
                                         meaningOptions = emptyList()
                                         editingOptionIndex = null
                                         editingOptionDraft = ""
@@ -339,6 +404,7 @@ fun AddWordScreen(
                                         lastAutoIpa = ""
                                         lastAutoPos = ""
                                         lastAutoExample = ""
+                                        lastAutoExampleTranslation = ""
                                         onClearSuggestion()
                                     }
                                 },
@@ -711,31 +777,65 @@ fun AddWordScreen(
                             )
                         }
 
-                        // Example Sentence
+                        // Example Sentence (EN) + Auto/Manual Translation Trigger
                         OutlinedTextField(
                             value = example,
                             onValueChange = { example = it },
                             label = { Text("Câu ví dụ") },
                             minLines = 2,
                             maxLines = 3,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(onDone = {
-                                if (english.isNotBlank() && vietnamese.isNotBlank() && selectedBook != null) {
-                                    onAddWord(
-                                        selectedBook.book.id,
-                                        english,
-                                        vietnamese,
-                                        ipa,
-                                        partOfSpeech,
-                                        example
+                            trailingIcon = {
+                                if (isTranslatingExample) {
+                                    CircularProgressIndicator(
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(20.dp)
                                     )
-                                    resetForm()
+                                } else if (example.isNotBlank()) {
+                                    IconButton(
+                                        onClick = { requestExampleTranslation(force = true) },
+                                        modifier = Modifier.testTag("translate_example_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Translate,
+                                            contentDescription = "Dịch câu ví dụ sang tiếng Việt",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                 }
+                            },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                            keyboardActions = KeyboardActions(onNext = {
+                                requestExampleTranslation(force = false)
+                                focusManager.moveFocus(FocusDirection.Down)
                             }),
                             shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .onFocusChanged { state ->
+                                    if (state.isFocused) {
+                                        exampleWasFocused = true
+                                    } else if (exampleWasFocused) {
+                                        exampleWasFocused = false
+                                        requestExampleTranslation(force = false)
+                                    }
+                                }
                                 .testTag("example_input")
+                        )
+
+                        // Example Sentence Vietnamese Translation
+                        OutlinedTextField(
+                            value = exampleTranslation,
+                            onValueChange = { exampleTranslation = it },
+                            label = { Text("Nghĩa dịch câu ví dụ") },
+                            minLines = 1,
+                            maxLines = 3,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { attemptSaveWord() }),
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("example_translation_input")
                         )
 
                         if (validationError != null) {
@@ -752,7 +852,7 @@ fun AddWordScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (english.isNotBlank() || vietnamese.isNotBlank() || ipa.isNotBlank() || example.isNotBlank()) {
+                            if (english.isNotBlank() || vietnamese.isNotBlank() || ipa.isNotBlank() || example.isNotBlank() || exampleTranslation.isNotBlank()) {
                                 TextButton(
                                     onClick = { resetForm() },
                                     modifier = Modifier
@@ -764,24 +864,7 @@ fun AddWordScreen(
                             }
                             Spacer(modifier = Modifier.weight(1f))
                             Button(
-                                onClick = {
-                                    when {
-                                        selectedBook == null -> validationError = "Vui lòng chọn sách lưu trữ"
-                                        english.isBlank() -> validationError = "Vui lòng nhập từ tiếng Anh"
-                                        vietnamese.isBlank() -> validationError = "Vui lòng nhập nghĩa tiếng Việt"
-                                        else -> {
-                                            onAddWord(
-                                                selectedBook.book.id,
-                                                english,
-                                                vietnamese,
-                                                ipa,
-                                                partOfSpeech,
-                                                example
-                                            )
-                                            resetForm()
-                                        }
-                                    }
-                                },
+                                onClick = { attemptSaveWord() },
                                 shape = MaterialTheme.shapes.small,
                                 contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
                                 modifier = Modifier
@@ -915,5 +998,149 @@ fun AddWordScreen(
                 }
             }
         }
+    }
+
+    // Floating Confirmation Dialog when Duplicate Word Exists in Library
+    duplicateMatch?.let { existing ->
+        val existingBook = remember(allBooks, existing.bookId) {
+            allBooks.find { it.book.id == existing.bookId }
+        }
+        val targetBook = selectedBook
+        AlertDialog(
+            onDismissRequest = { duplicateMatch = null },
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.WarningAmber,
+                    contentDescription = "Cảnh báo từ trùng lặp",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            title = {
+                Text(
+                    text = "Từ \"${existing.english}\" đã có trong kho",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "${existingBook?.shelfName ?: "Tủ từ vựng"} • ${existingBook?.book?.title ?: "Sách"}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = existing.vietnamese,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            if (existing.ipa.isNotBlank() || existing.partOfSpeech.isNotBlank()) {
+                                Text(
+                                    text = listOf(existing.ipa, existing.partOfSpeech)
+                                        .filter { it.isNotBlank() }
+                                        .joinToString(" • "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (existing.example.isNotBlank()) {
+                                Text(
+                                    text = "\"${existing.example}\"",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontStyle = FontStyle.Italic,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = "Bạn muốn thay thế từ đã có bằng nội dung mới hay tiếp tục thêm một mục mới?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                if (targetBook != null) {
+                                    onReplaceWord(
+                                        existing,
+                                        targetBook.book.id,
+                                        english,
+                                        vietnamese,
+                                        ipa,
+                                        partOfSpeech,
+                                        example,
+                                        exampleTranslation
+                                    )
+                                    resetForm()
+                                }
+                            },
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("duplicate_replace_button")
+                        ) {
+                            Text("Thay thế từ đã có")
+                        }
+                        FilledTonalButton(
+                            onClick = {
+                                if (targetBook != null) {
+                                    onAddWord(
+                                        targetBook.book.id,
+                                        english,
+                                        vietnamese,
+                                        ipa,
+                                        partOfSpeech,
+                                        example,
+                                        exampleTranslation
+                                    )
+                                    resetForm()
+                                }
+                            },
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("duplicate_add_anyway_button")
+                        ) {
+                            Text("Tiếp tục thêm")
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(
+                    onClick = { duplicateMatch = null },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("duplicate_cancel_button")
+                ) {
+                    Text("Hủy")
+                }
+            }
+        )
     }
 }

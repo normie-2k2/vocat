@@ -141,6 +141,7 @@ class VocaBookRepository(
         ipa: String,
         partOfSpeech: String,
         example: String,
+        exampleTranslation: String = "",
         bookTitle: String
     ): Long {
         val now = System.currentTimeMillis()
@@ -152,6 +153,7 @@ class VocaBookRepository(
                 ipa = ipa.trim(),
                 partOfSpeech = partOfSpeech.trim(),
                 example = example.trim(),
+                exampleTranslation = exampleTranslation.trim(),
                 isKnown = false,
                 createdAt = now,
                 updatedAt = now
@@ -168,6 +170,42 @@ class VocaBookRepository(
             )
         )
         return id
+    }
+
+    suspend fun replaceWord(
+        existing: WordEntity,
+        targetBookId: Long,
+        english: String,
+        vietnamese: String,
+        ipa: String,
+        partOfSpeech: String,
+        example: String,
+        exampleTranslation: String = "",
+        bookTitle: String
+    ) {
+        val now = System.currentTimeMillis()
+        dao.updateWord(
+            existing.copy(
+                bookId = targetBookId,
+                english = english.trim(),
+                vietnamese = vietnamese.trim(),
+                ipa = ipa.trim(),
+                partOfSpeech = partOfSpeech.trim(),
+                example = example.trim(),
+                exampleTranslation = exampleTranslation.trim(),
+                updatedAt = now
+            )
+        )
+        dao.insertActivityLog(
+            ActivityLogEntity(
+                dateEpochDay = todayEpochDay(),
+                category = ActivityCategory.VOCABULARY,
+                actionTitle = "Thay thế \"${english.trim()}\"",
+                detailSummary = "${vietnamese.trim()} • $bookTitle",
+                itemCount = 1,
+                timestamp = now
+            )
+        )
     }
 
     suspend fun updateWord(word: WordEntity) {
@@ -340,6 +378,7 @@ class VocaBookRepository(
                         ipa = row.ipa.ifBlank { existingWord.ipa },
                         partOfSpeech = row.partOfSpeech.ifBlank { existingWord.partOfSpeech },
                         example = row.example.ifBlank { existingWord.example },
+                        exampleTranslation = row.exampleTranslation.ifBlank { existingWord.exampleTranslation },
                         isKnown = resolvedKnown,
                         masteryStatus = resolvedMastery,
                         updatedAt = System.currentTimeMillis()
@@ -354,6 +393,7 @@ class VocaBookRepository(
                         ipa = row.ipa,
                         partOfSpeech = row.partOfSpeech,
                         example = row.example,
+                        exampleTranslation = row.exampleTranslation,
                         isKnown = resolvedKnown,
                         masteryStatus = resolvedMastery
                     )

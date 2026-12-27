@@ -441,8 +441,14 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                                                 },
                                                 onClearSuggestion = { viewModel.clearSuggestion() },
                                                 onSpeak = { viewModel.speak(it) },
-                                                onAddWord = { bookId, eng, vi, ipa, pos, ex ->
-                                                    viewModel.addWord(bookId, eng, vi, ipa, pos, ex)
+                                                onTranslateExample = { sentence, cb ->
+                                                    viewModel.translateExampleSentence(sentence, cb)
+                                                },
+                                                onAddWord = { bookId, eng, vi, ipa, pos, ex, exVi ->
+                                                    viewModel.addWord(bookId, eng, vi, ipa, pos, ex, exVi)
+                                                },
+                                                onReplaceWord = { existing, bookId, eng, vi, ipa, pos, ex, exVi ->
+                                                    viewModel.replaceWord(existing, bookId, eng, vi, ipa, pos, ex, exVi)
                                                 },
                                                 onDeleteWord = { viewModel.deleteWord(it) }
                                             )

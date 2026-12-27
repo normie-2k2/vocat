@@ -9,6 +9,7 @@ data class WordSuggestionResult(
     val partOfSpeech: String,
     val meanings: List<String>,
     val example: String,
+    val exampleTranslation: String = "",
     val isFromGoogleTranslate: Boolean = false,
     val isFromOfflineDictionary: Boolean = false,
     val notice: String? = null
@@ -33,6 +34,7 @@ data class ClozePassageResult(
 
 interface AiVocabularyRepository {
     suspend fun suggestWordDetails(english: String): WordSuggestionResult
+    suspend fun translateExampleSentence(sentence: String): String
     suspend fun generateClozePassage(words: List<WordEntity>): ClozePassageResult
 }
 
@@ -83,12 +85,20 @@ class LocalSampleAiVocabularyRepository(
             mergedMeanings.addAll(liveLookup.allMeanings)
             offlineMatch?.meanings?.forEach { mergedMeanings.add(it) }
 
+            val resolvedExample = liveLookup.example.ifBlank { offlineMatch?.example.orEmpty() }
+            val resolvedExampleVi = when {
+                liveLookup.exampleTranslation.isNotBlank() -> liveLookup.exampleTranslation
+                resolvedExample.isNotBlank() -> googleTranslateService.translateSentenceToVietnamese(resolvedExample)
+                else -> ""
+            }
+
             return WordSuggestionResult(
                 english = trimmed,
                 ipa = liveLookup.ipa.ifBlank { offlineMatch?.ipa ?: buildApproximateIpa(normalized) },
                 partOfSpeech = liveLookup.partOfSpeech.ifBlank { offlineMatch?.pos ?: guessPartOfSpeech(normalized) },
                 meanings = mergedMeanings.take(8).toList(),
-                example = liveLookup.example.ifBlank { offlineMatch?.example.orEmpty() },
+                example = resolvedExample,
+                exampleTranslation = resolvedExampleVi,
                 isFromGoogleTranslate = true,
                 isFromOfflineDictionary = offlineMatch != null
             )
@@ -96,12 +106,16 @@ class LocalSampleAiVocabularyRepository(
 
         // Offline fallback using bundled 5,000-word dictionary when offline
         if (offlineMatch != null) {
+            val offlineExampleVi = if (offlineMatch.example.isNotBlank()) {
+                googleTranslateService.translateSentenceToVietnamese(offlineMatch.example)
+            } else ""
             return WordSuggestionResult(
                 english = trimmed,
                 ipa = offlineMatch.ipa,
                 partOfSpeech = offlineMatch.pos,
                 meanings = offlineMatch.meanings,
                 example = offlineMatch.example,
+                exampleTranslation = offlineExampleVi,
                 isFromGoogleTranslate = false,
                 isFromOfflineDictionary = true,
                 notice = null
@@ -114,10 +128,15 @@ class LocalSampleAiVocabularyRepository(
             partOfSpeech = guessPartOfSpeech(normalized),
             meanings = emptyList(),
             example = "",
+            exampleTranslation = "",
             isFromGoogleTranslate = false,
             isFromOfflineDictionary = false,
             notice = null
         )
+    }
+
+    override suspend fun translateExampleSentence(sentence: String): String {
+        return googleTranslateService.translateSentenceToVietnamese(sentence)
     }
 
     override suspend fun generateClozePassage(words: List<WordEntity>): ClozePassageResult {

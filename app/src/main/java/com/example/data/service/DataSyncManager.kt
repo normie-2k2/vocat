@@ -22,6 +22,7 @@ data class ImportedWordRow(
     val ipa: String = "",
     val partOfSpeech: String = "",
     val example: String = "",
+    val exampleTranslation: String = "",
     val isKnown: Boolean = false,
     val masteryStatus: Int? = null
 )
@@ -67,6 +68,7 @@ class DataSyncManager {
                     put("ipa", w.ipa)
                     put("partOfSpeech", w.partOfSpeech)
                     put("example", w.example)
+                    put("exampleTranslation", w.exampleTranslation)
                     put("isKnown", w.isKnown)
                     put("masteryStatus", w.masteryStatus)
                 }
@@ -148,6 +150,7 @@ class DataSyncManager {
                     ipa = obj.optString("ipa", "").trim(),
                     partOfSpeech = obj.optString("partOfSpeech", obj.optString("pos", "")).trim(),
                     example = obj.optString("example", "").trim(),
+                    exampleTranslation = obj.optString("exampleTranslation", "").trim(),
                     isKnown = obj.optBoolean("isKnown", false),
                     masteryStatus = if (obj.has("masteryStatus") && !obj.isNull("masteryStatus")) {
                         obj.optInt("masteryStatus")
@@ -166,7 +169,7 @@ class DataSyncManager {
         val bookById = books.associateBy { it.id }
         val sb = StringBuilder()
         sb.append('\uFEFF')
-        sb.appendLine("Shelf,Book,English,Vietnamese,IPA,PartOfSpeech,Example,Known")
+        sb.appendLine("Shelf,Book,English,Vietnamese,IPA,PartOfSpeech,Example,ExampleTranslation,Known")
         words.forEach { w ->
             val book = bookById[w.bookId]
             val shelf = book?.let { shelfById[it.shelfId] }
@@ -178,6 +181,7 @@ class DataSyncManager {
                 w.ipa,
                 w.partOfSpeech,
                 w.example,
+                w.exampleTranslation,
                 if (w.isKnown) "TRUE" else "FALSE"
             )
             sb.appendLine(cols.joinToString(",") { escapeCsv(it) })
@@ -203,6 +207,7 @@ class DataSyncManager {
         val idxIpa = if (hasHeader) firstRow.indexOfFirst { it in setOf("ipa", "pronunciation", "phiên âm") } else -1
         val idxPos = if (hasHeader) firstRow.indexOfFirst { it in setOf("partofspeech", "pos", "từ loại") } else -1
         val idxEx = if (hasHeader) firstRow.indexOfFirst { it in setOf("example", "ví dụ") } else -1
+        val idxExVi = if (hasHeader) firstRow.indexOfFirst { it in setOf("exampletranslation", "example_translation", "dịch ví dụ", "nghĩa ví dụ") } else -1
         val idxKnown = if (hasHeader) firstRow.indexOfFirst { it in setOf("known", "isknown", "đã biết") } else -1
 
         val result = mutableListOf<ImportedWordRow>()
@@ -219,6 +224,7 @@ class DataSyncManager {
                     ipa = cols.getOrNull(idxIpa)?.trim().orEmpty(),
                     partOfSpeech = cols.getOrNull(idxPos)?.trim().orEmpty(),
                     example = cols.getOrNull(idxEx)?.trim().orEmpty(),
+                    exampleTranslation = cols.getOrNull(idxExVi)?.trim().orEmpty(),
                     isKnown = cols.getOrNull(idxKnown)?.trim()?.lowercase() in setOf("true", "1", "yes", "đã biết")
                 )
             } else if (cols.size >= 4) {

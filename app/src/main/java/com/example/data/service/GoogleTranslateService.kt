@@ -15,7 +15,8 @@ data class GoogleTranslateLookup(
     val allMeanings: List<String>,
     val ipa: String,
     val partOfSpeech: String,
-    val example: String
+    val example: String,
+    val exampleTranslation: String = ""
 )
 
 class GoogleTranslateService {
@@ -23,6 +24,12 @@ class GoogleTranslateService {
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(12, TimeUnit.SECONDS)
         .build()
+
+    suspend fun translateSentenceToVietnamese(sentence: String): String = withContext(Dispatchers.IO) {
+        val cleaned = sentence.trim()
+        if (cleaned.isEmpty()) return@withContext ""
+        runCatching { fetchGoogleTranslate(cleaned).primaryMeaning.trim() }.getOrDefault("")
+    }
 
     suspend fun lookupEnglishToVietnamese(rawWord: String): GoogleTranslateLookup = withContext(Dispatchers.IO) {
         val query = rawWord.trim()
@@ -43,12 +50,20 @@ class GoogleTranslateService {
                 if (m.isNotBlank()) combinedMeanings.add(m)
             }
 
+            val example = dictMeta?.example.orEmpty()
+            val exampleTranslation = if (example.isNotBlank()) {
+                runCatching { fetchGoogleTranslate(example).primaryMeaning.trim() }.getOrDefault("")
+            } else {
+                ""
+            }
+
             GoogleTranslateLookup(
                 primaryMeaning = translated.primaryMeaning,
                 allMeanings = combinedMeanings.take(8).toList(),
                 ipa = dictMeta?.ipa.orEmpty(),
                 partOfSpeech = dictMeta?.partOfSpeech?.ifBlank { translated.partOfSpeech } ?: translated.partOfSpeech,
-                example = dictMeta?.example.orEmpty()
+                example = example,
+                exampleTranslation = exampleTranslation
             )
         }
     }

@@ -420,6 +420,7 @@ fun BookDetailScreen(
         var ipa by remember(word.id) { mutableStateOf(word.ipa) }
         var pos by remember(word.id) { mutableStateOf(word.partOfSpeech) }
         var ex by remember(word.id) { mutableStateOf(word.example) }
+        var exVi by remember(word.id) { mutableStateOf(word.exampleTranslation) }
         AlertDialog(
             onDismissRequest = { editWordTarget = null },
             title = { Text("Chỉnh sửa từ vựng") },
@@ -458,6 +459,12 @@ fun BookDetailScreen(
                         label = { Text("Câu ví dụ") },
                         modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedTextField(
+                        value = exVi,
+                        onValueChange = { exVi = it },
+                        label = { Text("Nghĩa dịch câu ví dụ") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     OutlinedButton(
                         onClick = {
                             editWordTarget = null
@@ -486,7 +493,8 @@ fun BookDetailScreen(
                                     vietnamese = vi.trim(),
                                     ipa = ipa.trim(),
                                     partOfSpeech = pos.trim(),
-                                    example = ex.trim()
+                                    example = ex.trim(),
+                                    exampleTranslation = exVi.trim()
                                 )
                             )
                             editWordTarget = null
@@ -688,17 +696,34 @@ private fun WordItemCard(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                // Single-line truncated example sentence
-                if (word.example.isNotBlank()) {
-                    Text(
-                        text = "\"${word.example}\"",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontStyle = FontStyle.Italic,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                // Bilingual example sentence (2 crisp truncated lines: EN + VI)
+                if (word.example.isNotBlank() || word.exampleTranslation.isNotBlank()) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                         modifier = Modifier.fillMaxWidth()
-                    )
+                    ) {
+                        if (word.example.isNotBlank()) {
+                            Text(
+                                text = "\"${word.example}\"",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontStyle = FontStyle.Italic,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        if (word.exampleTranslation.isNotBlank()) {
+                            Text(
+                                text = "↳ ${word.exampleTranslation}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
                 }
             }
         }

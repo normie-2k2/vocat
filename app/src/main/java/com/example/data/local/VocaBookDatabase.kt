@@ -14,7 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WordEntity::class,
         ActivityLogEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class VocaBookDatabase : RoomDatabase() {
@@ -28,6 +28,12 @@ abstract class VocaBookDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE words ADD COLUMN exampleTranslation TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile
         private var INSTANCE: VocaBookDatabase? = null
 
@@ -38,7 +44,7 @@ abstract class VocaBookDatabase : RoomDatabase() {
                     VocaBookDatabase::class.java,
                     "vocabook_local.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }
