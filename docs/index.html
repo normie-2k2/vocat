@@ -1117,9 +1117,18 @@
     .cal-day.today.has-flame { border-color: #F97316 !important; }
     .cal-flame-slot {
       height: 22px;
-      display: grid;
-      place-items: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
       position: relative;
+    }
+    .cal-ex-count {
+      font-size: 0.68rem;
+      font-weight: 800;
+      line-height: 1;
+      position: relative;
+      z-index: 1;
     }
     .cal-flame-glow {
       position: absolute;
@@ -1291,7 +1300,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.17</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.19</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1319,7 +1328,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.17';
+      const APP_VERSION = 'p1.0.19';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -1558,7 +1567,6 @@ function doPost(e) {
         calYear: new Date().getFullYear(),
         calMonth: new Date().getMonth(),
         calSelectedDay: todayEpochDay(),
-        calCategory: 'ALL', // ALL | VOCABULARY | EXERCISE
         syncing: false
       };
 
@@ -4201,13 +4209,13 @@ function doPost(e) {
       // ===== TAB 4: PROGRESS CALENDAR =====
       let flameSvgUid = 0;
 
-      function getFlameStage(streak) {
-        if (streak <= 0) return { level: 0, title: 'Chưa nhóm lửa', next: 1, prev: 0, scale: 0.62, glow: 0, embers: 0 };
-        if (streak <= 2) return { level: 1, title: 'Cấp 1 • Đốm lửa nhỏ', next: 3, prev: 0, scale: 0.76, glow: 0.28, embers: 2 };
-        if (streak <= 6) return { level: 2, title: 'Cấp 2 • Ngọn lửa đều', next: 7, prev: 3, scale: 0.88, glow: 0.36, embers: 3 };
-        if (streak <= 13) return { level: 3, title: 'Cấp 3 • Lửa bùng cháy', next: 14, prev: 7, scale: 0.98, glow: 0.44, embers: 4 };
-        if (streak <= 29) return { level: 4, title: 'Cấp 4 • Rực cháy bền bỉ', next: 30, prev: 14, scale: 1.06, glow: 0.52, embers: 5 };
-        return { level: 5, title: 'Cấp 5 • Ngọn lửa bất diệt', next: null, prev: 30, scale: 1.14, glow: 0.62, embers: 6 };
+      function getFlameIntensity(streak) {
+        if (streak <= 0) return { scale: 0.62, glow: 0, embers: 0 };
+        if (streak <= 2) return { scale: 0.76, glow: 0.28, embers: 2 };
+        if (streak <= 6) return { scale: 0.88, glow: 0.36, embers: 3 };
+        if (streak <= 13) return { scale: 0.98, glow: 0.44, embers: 4 };
+        if (streak <= 29) return { scale: 1.06, glow: 0.52, embers: 5 };
+        return { scale: 1.14, glow: 0.62, embers: 6 };
       }
 
       function renderHeroFlameSvg(stage, isLit) {
@@ -4288,13 +4296,15 @@ function doPost(e) {
         `;
       }
 
-      function renderSmallFlameSvg(runLen) {
+      function renderSmallFlameSvg(runLen, compact = false) {
         const uid = ++flameSvgUid;
-        const px = runLen >= 7 ? 21 : (runLen >= 4 ? 18 : (runLen >= 2 ? 15.5 : 13));
-        const halo = runLen >= 3 ? `<span class="cal-flame-glow" style="width:${px + 8}px;height:${px + 8}px;"></span>` : '';
+        const px = compact
+          ? (runLen >= 7 ? 17 : (runLen >= 4 ? 15 : (runLen >= 2 ? 13.5 : 11.5)))
+          : (runLen >= 7 ? 20 : (runLen >= 4 ? 17.5 : (runLen >= 2 ? 15 : 13)));
+        const halo = runLen >= 3 ? `<span class="cal-flame-glow" style="width:${px + 7}px;height:${px + 7}px;"></span>` : '';
         const spark = runLen >= 7 ? `<circle cx="19" cy="6" r="1.4" fill="#FEF08A"/>` : '';
         const baseStop = runLen >= 7 ? '#B91C1C' : (runLen >= 4 ? '#DC2626' : '#EA580C');
-        return `${halo}<svg viewBox="0 0 24 26" width="${px}" height="${Math.round(px * 1.08)}" style="position:relative;z-index:1;overflow:visible;" aria-label="Chuỗi ${runLen} ngày">
+        return `${halo}<svg viewBox="0 0 24 26" width="${px}" height="${Math.round(px * 1.08)}" style="position:relative;z-index:1;overflow:visible;flex-shrink:0;" aria-label="Chuỗi ${runLen} ngày">
           <defs>
             <linearGradient id="vbSmO_${uid}" x1="0.5" y1="0" x2="0.5" y2="1">
               <stop offset="0%" stop-color="#FACC15"/>
@@ -4320,26 +4330,28 @@ function doPost(e) {
         const daysInMonth = new Date(y, m + 1, 0).getDate();
         const todayEd = todayEpochDay();
 
-        const filteredLogs = state.activityLogs.filter(l => state.calCategory === 'ALL' || l.category === state.calCategory);
-        const filteredActiveDays = new Set(filteredLogs.map(l => l.dateEpochDay));
+        // Completed exercise sessions per day (flames & streaks strictly track completed exercises)
+        const exerciseLogsAll = state.activityLogs.filter(l => l.category === 'EXERCISE');
+        const exerciseCountByDay = {};
+        exerciseLogsAll.forEach(l => {
+          exerciseCountByDay[l.dateEpochDay] = (exerciseCountByDay[l.dateEpochDay] || 0) + 1;
+        });
+        const exerciseDays = new Set(Object.keys(exerciseCountByDay).map(Number));
 
-        // Consecutive streak run length ending on each active day in filtered view
         const streakRunByDay = {};
-        filteredActiveDays.forEach(ed => {
+        exerciseDays.forEach(ed => {
           let run = 0;
           let d = ed;
-          while (filteredActiveDays.has(d)) { run++; d--; }
+          while (exerciseDays.has(d)) { run++; d--; }
           streakRunByDay[ed] = run;
         });
 
-        // Overall streak across all training logs for Top Growing Flame Hero
-        const allActiveDays = new Set(state.activityLogs.map(l => l.dateEpochDay));
-        const trainedToday = allActiveDays.has(todayEd);
+        const trainedToday = exerciseDays.has(todayEd);
         let streak = 0;
         let checkD = trainedToday ? todayEd : todayEd - 1;
-        while (allActiveDays.has(checkD)) { streak++; checkD--; }
+        while (exerciseDays.has(checkD)) { streak++; checkD--; }
 
-        const sortedDays = [...allActiveDays].sort((a, b) => a - b);
+        const sortedDays = [...exerciseDays].sort((a, b) => a - b);
         let longestStreak = sortedDays.length > 0 ? 1 : 0;
         let curRun = 1;
         for (let i = 1; i < sortedDays.length; i++) {
@@ -4351,21 +4363,18 @@ function doPost(e) {
           }
         }
 
-        const stage = getFlameStage(streak);
+        const intensity = getFlameIntensity(streak);
         const isLit = streak > 0;
-        const progressPct = stage.next === null
-          ? 100
-          : Math.min(100, Math.max(0, Math.round(((streak - stage.prev) / Math.max(1, stage.next - stage.prev)) * 100)));
 
-        const exLogs = state.activityLogs.filter(l => l.category === 'EXERCISE' && l.accuracyPercent != null);
-        const avgAcc = exLogs.length ? Math.round(exLogs.reduce((a, b) => a + b.accuracyPercent, 0) / exLogs.length) : 0;
+        const exLogsWithAcc = exerciseLogsAll.filter(l => l.accuracyPercent != null);
+        const avgAcc = exLogsWithAcc.length ? Math.round(exLogsWithAcc.reduce((a, b) => a + b.accuracyPercent, 0) / exLogsWithAcc.length) : 0;
 
-        // 7-day chart
+        // 7-day completed exercises chart
         const last7 = [];
         for (let i = 6; i >= 0; i--) {
           const ed = todayEd - i;
           const dt = dateFromEpochDay(ed);
-          const count = (filteredLogs.filter(l => l.dateEpochDay === ed)).length;
+          const count = exerciseCountByDay[ed] || 0;
           last7.push({ label: `${dt.getUTCDate()}/${dt.getUTCMonth() + 1}`, count });
         }
         const maxBar = Math.max(1, ...last7.map(x => x.count));
@@ -4375,12 +4384,16 @@ function doPost(e) {
         for (let d = 1; d <= daysInMonth; d++) {
           const ed = epochDayFromYMD(y, m, d);
           const runLen = streakRunByDay[ed] || 0;
+          const exCount = exerciseCountByDay[ed] || 0;
           const hasFlame = runLen > 0;
           const heatCls = runLen >= 7 ? 'has-flame flame-big' : (runLen >= 3 ? 'has-flame flame-mid' : (hasFlame ? 'has-flame' : ''));
           cells += `
-            <div class="cal-day ${ed === todayEd ? 'today' : ''} ${heatCls}" title="${hasFlame ? `Chuỗi ${runLen} ngày` : `${d}/${m + 1}`}">
+            <div class="cal-day ${ed === todayEd ? 'today' : ''} ${heatCls}" title="${exCount > 0 ? `${exCount} bài tập` : `${d}/${m + 1}`}">
               <span>${d}</span>
-              <span class="cal-flame-slot">${hasFlame ? renderSmallFlameSvg(runLen) : ''}</span>
+              <span class="cal-flame-slot">
+                ${hasFlame ? renderSmallFlameSvg(runLen, exCount > 0) : ''}
+                ${exCount > 0 ? `<span class="cal-ex-count">${exCount}</span>` : ''}
+              </span>
             </div>
           `;
         }
@@ -4389,24 +4402,17 @@ function doPost(e) {
           <div class="flame-hero-card ${isLit ? 'lit' : ''}">
             <div class="row" style="gap: 14px; align-items: center;">
               <div class="flame-stage-svg ${isLit ? 'lit' : ''}">
-                ${renderHeroFlameSvg(stage, isLit)}
+                ${renderHeroFlameSvg(intensity, isLit)}
               </div>
               <div class="grow" style="min-width: 0;">
-                <span class="flame-tier-badge ${isLit ? 'lit' : ''}">${stage.title}</span>
-                <div class="row" style="align-items: baseline; gap: 6px; margin-top: 6px;">
+                <div class="row" style="align-items: baseline; gap: 6px;">
                   <span class="flame-streak-num ${isLit ? 'lit' : ''}">${streak}</span>
                   <span class="small muted" style="font-weight: 700;">ngày liên tiếp</span>
                 </div>
+                <div class="xs" style="margin-top: 6px; font-weight: 700; ${isLit ? 'color: #F97316;' : 'color: var(--text-muted);'}">
+                  Kỷ lục: ${longestStreak} ngày
+                </div>
                 ${isLit && !trainedToday ? `<div class="xs" style="margin-top: 4px; color: #EA580C; font-weight: 600;">Hôm nay chưa rèn luyện</div>` : ''}
-              </div>
-            </div>
-            <div style="margin-top: 12px;">
-              <div class="row-between xs muted" style="margin-bottom: 5px;">
-                <span>${stage.next !== null ? `Mốc tiếp: ${stage.next} ngày` : 'Cấp tối đa'}</span>
-                <span style="font-weight: 700; ${isLit ? 'color: #F97316;' : ''}">Kỷ lục: ${longestStreak} ngày</span>
-              </div>
-              <div class="flame-progress-track">
-                <div class="flame-progress-fill" style="width: ${progressPct}%;"></div>
               </div>
             </div>
           </div>
@@ -4423,12 +4429,6 @@ function doPost(e) {
           </div>
 
           <div class="card col">
-            <div class="segmented">
-              <button class="${state.calCategory === 'ALL' ? 'active' : ''}" data-cal-cat="ALL">Tất cả</button>
-              <button class="${state.calCategory === 'VOCABULARY' ? 'active' : ''}" data-cal-cat="VOCABULARY">Từ vựng</button>
-              <button class="${state.calCategory === 'EXERCISE' ? 'active' : ''}" data-cal-cat="EXERCISE">Bài tập</button>
-            </div>
-
             <div class="row-between">
               <button class="icon-btn" id="cal-prev" aria-label="Tháng trước">${ICONS.back}</button>
               <div class="section-title">Tháng ${m + 1} / ${y}</div>
@@ -4463,7 +4463,6 @@ function doPost(e) {
           if (state.calMonth === 11) { state.calMonth = 0; state.calYear++; } else state.calMonth++;
           render();
         };
-        root.querySelectorAll('[data-cal-cat]').forEach(b => b.onclick = () => { state.calCategory = b.dataset.calCat; render(); });
       }
 
       // ===== TAB 5: SETTINGS (COMPACT CAT ROWS + FLOATING MODALS) =====

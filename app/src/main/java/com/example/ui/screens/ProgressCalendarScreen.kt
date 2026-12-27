@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -53,15 +52,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,6 +75,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.local.ActivityCategory
 import com.example.data.local.ActivityLogEntity
 import com.example.data.local.WordEntity
@@ -100,77 +96,19 @@ private val FlameCoreGold = Color(0xFFFACC15)
 private val FlameCoreBright = Color(0xFFFEF08A)
 private val FlameIncandescent = Color(0xFFFFFBEB)
 
-private enum class CalendarFilter(val label: String) {
-    ALL("Tất cả"),
-    VOCABULARY("Từ vựng"),
-    EXERCISE("Bài tập")
-}
-
-private data class FlameStage(
-    val level: Int,
-    val title: String,
-    val nextMilestone: Int?,
-    val prevMilestone: Int,
+private data class FlameIntensity(
     val flameScale: Float,
     val glowAlpha: Float,
     val sparkCount: Int
 )
 
-private fun flameStageForStreak(streak: Int): FlameStage = when {
-    streak <= 0 -> FlameStage(
-        level = 0,
-        title = "Chưa nhóm lửa",
-        nextMilestone = 1,
-        prevMilestone = 0,
-        flameScale = 0.58f,
-        glowAlpha = 0.0f,
-        sparkCount = 0
-    )
-    streak <= 2 -> FlameStage(
-        level = 1,
-        title = "Cấp 1 • Đốm lửa nhỏ",
-        nextMilestone = 3,
-        prevMilestone = 0,
-        flameScale = 0.72f,
-        glowAlpha = 0.22f,
-        sparkCount = 2
-    )
-    streak <= 6 -> FlameStage(
-        level = 2,
-        title = "Cấp 2 • Lửa đều",
-        nextMilestone = 7,
-        prevMilestone = 3,
-        flameScale = 0.84f,
-        glowAlpha = 0.30f,
-        sparkCount = 3
-    )
-    streak <= 13 -> FlameStage(
-        level = 3,
-        title = "Cấp 3 • Bùng cháy",
-        nextMilestone = 14,
-        prevMilestone = 7,
-        flameScale = 0.94f,
-        glowAlpha = 0.38f,
-        sparkCount = 4
-    )
-    streak <= 29 -> FlameStage(
-        level = 4,
-        title = "Cấp 4 • Rực cháy",
-        nextMilestone = 30,
-        prevMilestone = 14,
-        flameScale = 1.03f,
-        glowAlpha = 0.45f,
-        sparkCount = 5
-    )
-    else -> FlameStage(
-        level = 5,
-        title = "Cấp 5 • Bất diệt",
-        nextMilestone = null,
-        prevMilestone = 30,
-        flameScale = 1.12f,
-        glowAlpha = 0.52f,
-        sparkCount = 6
-    )
+private fun flameIntensityForStreak(streak: Int): FlameIntensity = when {
+    streak <= 0 -> FlameIntensity(flameScale = 0.58f, glowAlpha = 0.0f, sparkCount = 0)
+    streak <= 2 -> FlameIntensity(flameScale = 0.72f, glowAlpha = 0.24f, sparkCount = 2)
+    streak <= 6 -> FlameIntensity(flameScale = 0.84f, glowAlpha = 0.32f, sparkCount = 3)
+    streak <= 13 -> FlameIntensity(flameScale = 0.94f, glowAlpha = 0.40f, sparkCount = 4)
+    streak <= 29 -> FlameIntensity(flameScale = 1.03f, glowAlpha = 0.48f, sparkCount = 5)
+    else -> FlameIntensity(flameScale = 1.12f, glowAlpha = 0.56f, sparkCount = 6)
 }
 
 @Composable
@@ -185,41 +123,36 @@ fun ProgressCalendarScreen(
     val todayCalendar = remember { Calendar.getInstance() }
     val todayEpoch = remember { VocaBookRepository.todayEpochDay() }
 
-    var selectedFilter by remember { mutableStateOf(CalendarFilter.ALL) }
     var displayYear by remember { mutableIntStateOf(todayCalendar.get(Calendar.YEAR)) }
     var displayMonth by remember { mutableIntStateOf(todayCalendar.get(Calendar.MONTH)) } // 0-based
 
-    val filteredLogs = remember(activityLogs, selectedFilter) {
-        when (selectedFilter) {
-            CalendarFilter.ALL -> activityLogs
-            CalendarFilter.VOCABULARY -> activityLogs.filter { it.category == ActivityCategory.VOCABULARY }
-            CalendarFilter.EXERCISE -> activityLogs.filter { it.category == ActivityCategory.EXERCISE }
-        }
+    // Study Statistics & Completed Exercises per day
+    val totalWords = allWords.size
+    val knownWords = remember(allWords) { allWords.count { it.isKnown } }
+    val exerciseLogs = remember(activityLogs) {
+        activityLogs.filter { it.category == ActivityCategory.EXERCISE }
+    }
+    val exerciseCountByDay = remember(exerciseLogs) {
+        exerciseLogs.groupingBy { it.dateEpochDay }.eachCount()
+    }
+    val exerciseDays = remember(exerciseCountByDay) {
+        exerciseCountByDay.keys
     }
 
-    val logsByDay = remember(filteredLogs) {
-        filteredLogs.groupBy { it.dateEpochDay }
-    }
-
-    // Active days for overall streak (Top Flame Hero)
-    val allActiveDays = remember(activityLogs) {
-        activityLogs.map { it.dateEpochDay }.toSet()
-    }
-
-    val currentStreak = remember(allActiveDays, todayEpoch) {
+    val currentStreak = remember(exerciseDays, todayEpoch) {
         var streak = 0
-        var checkDay = if (todayEpoch in allActiveDays) todayEpoch else todayEpoch - 1
-        while (checkDay in allActiveDays) {
+        var checkDay = if (todayEpoch in exerciseDays) todayEpoch else todayEpoch - 1
+        while (checkDay in exerciseDays) {
             streak++
             checkDay--
         }
         streak
     }
 
-    val longestStreak = remember(allActiveDays) {
-        if (allActiveDays.isEmpty()) 0
+    val longestStreak = remember(exerciseDays) {
+        if (exerciseDays.isEmpty()) 0
         else {
-            val sorted = allActiveDays.sorted()
+            val sorted = exerciseDays.sorted()
             var best = 1
             var run = 1
             for (i in 1 until sorted.size) {
@@ -234,14 +167,13 @@ fun ProgressCalendarScreen(
         }
     }
 
-    // Consecutive streak run length ending on each active day (for growing daily flames on the calendar grid)
-    val streakRunByDay = remember(logsByDay) {
-        val activeSet = logsByDay.keys
-        val map = HashMap<Long, Int>(activeSet.size)
-        for (day in activeSet) {
+    // Consecutive exercise streak run length ending on each exercise day
+    val streakRunByDay = remember(exerciseDays) {
+        val map = HashMap<Long, Int>(exerciseDays.size)
+        for (day in exerciseDays) {
             var run = 0
             var d = day
-            while (d in activeSet) {
+            while (d in exerciseDays) {
                 run++
                 d--
             }
@@ -250,24 +182,18 @@ fun ProgressCalendarScreen(
         map
     }
 
-    // Study Statistics
-    val totalWords = allWords.size
-    val knownWords = remember(allWords) { allWords.count { it.isKnown } }
-    val exerciseLogs = remember(activityLogs) {
-        activityLogs.filter { it.category == ActivityCategory.EXERCISE }
-    }
     val avgAccuracy = remember(exerciseLogs) {
         val valid = exerciseLogs.mapNotNull { it.accuracyPercent }
         if (valid.isEmpty()) 0 else valid.average().toInt()
     }
 
-    // Last 7 days counts for bar chart
-    val last7DaysData = remember(logsByDay, todayEpoch) {
+    // Last 7 days completed exercises for bar chart
+    val last7DaysData = remember(exerciseCountByDay, todayEpoch) {
         val fmt = SimpleDateFormat("dd/MM", Locale.getDefault())
         (6 downTo 0).map { daysAgo ->
             val epoch = todayEpoch - daysAgo
             val cal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -daysAgo) }
-            val count = logsByDay[epoch].orEmpty().sumOf { it.itemCount.coerceAtLeast(1) }
+            val count = exerciseCountByDay[epoch] ?: 0
             fmt.format(cal.time) to count
         }
     }
@@ -283,48 +209,24 @@ fun ProgressCalendarScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Top Growing Flame Hero Card
+            // Top Growing Flame Hero Card (no flame levels/tiers)
             item {
                 FlameStreakHeroCard(
                     currentStreak = currentStreak,
                     longestStreak = longestStreak,
-                    trainedToday = todayEpoch in allActiveDays,
+                    trainedToday = todayEpoch in exerciseDays,
                     isDark = isDark
                 )
             }
 
-            // Mode Switcher (Tất cả / Từ vựng / Bài tập)
-            item {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    CalendarFilter.entries.forEachIndexed { idx, filter ->
-                        SegmentedButton(
-                            selected = selectedFilter == filter,
-                            onClick = { selectedFilter = filter },
-                            icon = {},
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = idx,
-                                count = CalendarFilter.entries.size
-                            ),
-                            modifier = Modifier.testTag("calendar_mode_${filter.name.lowercase()}")
-                        ) {
-                            Text(
-                                text = filter.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Monthly Calendar Card with Growing Daily Flames (no daily activity feed card below)
+            // Monthly Calendar Card with Growing Daily Flames & Daily Exercise Counts
             item {
                 MonthlyFlameCalendarCard(
                     year = displayYear,
                     monthZeroBased = displayMonth,
                     todayEpochDay = todayEpoch,
                     streakRunByDay = streakRunByDay,
+                    exerciseCountByDay = exerciseCountByDay,
                     onPreviousMonth = {
                         if (displayMonth == 0) {
                             displayMonth = 11
@@ -459,11 +361,7 @@ fun ProgressCalendarScreen(
 
             // 7-Day Activity Bar Chart (Native Compose Canvas)
             item {
-                val barColor = when (selectedFilter) {
-                    CalendarFilter.ALL -> FlameOrange
-                    CalendarFilter.VOCABULARY -> MaterialTheme.colorScheme.primary
-                    CalendarFilter.EXERCISE -> successColor
-                }
+                val barColor = FlameOrange
                 val trackColor = MaterialTheme.colorScheme.surfaceVariant
                 Card(
                     shape = MaterialTheme.shapes.large,
@@ -545,19 +443,8 @@ private fun FlameStreakHeroCard(
     trainedToday: Boolean,
     isDark: Boolean
 ) {
-    val stage = remember(currentStreak) { flameStageForStreak(currentStreak) }
+    val intensity = remember(currentStreak) { flameIntensityForStreak(currentStreak) }
     val isLit = currentStreak > 0
-
-    val progressToNext = remember(currentStreak, stage) {
-        val target = stage.nextMilestone ?: return@remember 1f
-        val span = (target - stage.prevMilestone).coerceAtLeast(1)
-        ((currentStreak - stage.prevMilestone).toFloat() / span).coerceIn(0f, 1f)
-    }
-    val animatedProgress by animateFloatAsState(
-        targetValue = progressToNext,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow),
-        label = "flame_stage_progress"
-    )
 
     val borderColor = if (isLit) {
         FlameOrange.copy(alpha = if (isDark) 0.55f else 0.42f)
@@ -574,106 +461,55 @@ private fun FlameStreakHeroCard(
             .fillMaxWidth()
             .testTag("calendar_flame_hero_card")
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            GrowingStreakFlameCanvas(
+                intensity = intensity,
+                isLit = isLit,
+                isDark = isDark,
+                modifier = Modifier.size(86.dp)
+            )
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                GrowingStreakFlameCanvas(
-                    stage = stage,
-                    isLit = isLit,
-                    isDark = isDark,
-                    modifier = Modifier.size(88.dp)
-                )
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (isLit) {
-                            FlameOrange.copy(alpha = if (isDark) 0.22f else 0.14f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        }
-                    ) {
-                        Text(
-                            text = stage.title,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isLit) FlameOrange else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "$currentStreak",
-                            style = MaterialTheme.typography.headlineLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (isLit) FlameOrange else MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "ngày liên tiếp",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 4.dp)
-                        )
-                    }
-                    if (isLit && !trainedToday) {
-                        Text(
-                            text = "Hôm nay chưa học",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = FlameDeepOrange
-                        )
-                    }
-                }
-            }
-
-            // Progress bar to next flame tier + Record
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = if (stage.nextMilestone != null) {
-                            "Mốc tiếp: ${stage.nextMilestone} ngày"
-                        } else {
-                            "Cấp tối đa"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "$currentStreak",
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (isLit) FlameOrange else MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Kỷ lục: $longestStreak ngày",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = "ngày liên tiếp",
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isLit) FlameOrange else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 4.dp)
                     )
                 }
-                LinearProgressIndicator(
-                    progress = { animatedProgress },
-                    color = if (isLit) FlameOrange else MaterialTheme.colorScheme.outline,
-                    trackColor = FlameOrange.copy(alpha = 0.16f),
-                    strokeCap = StrokeCap.Round,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(7.dp)
+                Text(
+                    text = "Kỷ lục: $longestStreak ngày",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isLit) FlameOrange else MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (isLit && !trainedToday) {
+                    Text(
+                        text = "Hôm nay chưa học",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = FlameDeepOrange
+                    )
+                }
             }
         }
     }
@@ -681,7 +517,7 @@ private fun FlameStreakHeroCard(
 
 @Composable
 private fun GrowingStreakFlameCanvas(
-    stage: FlameStage,
+    intensity: FlameIntensity,
     isLit: Boolean,
     isDark: Boolean,
     modifier: Modifier = Modifier
@@ -725,21 +561,21 @@ private fun GrowingStreakFlameCanvas(
         val cx = w * 0.50f
         val baseY = h * 0.90f
 
-        val activeScale = if (isLit) stage.flameScale * (0.98f + (flicker - 1f) * 0.45f) else stage.flameScale
+        val activeScale = if (isLit) intensity.flameScale * (0.98f + (flicker - 1f) * 0.45f) else intensity.flameScale
         val flameH = h * 0.74f * activeScale
         val flameW = w * 0.62f * activeScale
         val tipSway = if (isLit) sway * flameW * 0.10f else 0f
         val midSway = if (isLit) -sway * flameW * 0.06f else 0f
 
         // 1. Ambient volumetric heat aura + warm ember bed beneath base
-        if (isLit && stage.glowAlpha > 0f) {
+        if (isLit && intensity.glowAlpha > 0f) {
             val auraR = (w * 0.50f * activeScale).coerceAtMost(w * 0.54f)
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        FlameCoreGold.copy(alpha = stage.glowAlpha * 0.55f),
-                        FlameOrange.copy(alpha = stage.glowAlpha * 0.48f),
-                        FlameCrimson.copy(alpha = stage.glowAlpha * 0.20f),
+                        FlameCoreGold.copy(alpha = intensity.glowAlpha * 0.55f),
+                        FlameOrange.copy(alpha = intensity.glowAlpha * 0.48f),
+                        FlameCrimson.copy(alpha = intensity.glowAlpha * 0.20f),
                         Color.Transparent
                     ),
                     center = Offset(cx, baseY - flameH * 0.36f),
@@ -752,7 +588,7 @@ private fun GrowingStreakFlameCanvas(
             drawOval(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        FlameDeepOrange.copy(alpha = stage.glowAlpha * 0.75f),
+                        FlameDeepOrange.copy(alpha = intensity.glowAlpha * 0.75f),
                         Color.Transparent
                     ),
                     center = Offset(cx, baseY + h * 0.01f),
@@ -901,7 +737,7 @@ private fun GrowingStreakFlameCanvas(
         }
 
         // 5. Rising glowing embers/sparks (cycle smoothly upward and fade out)
-        if (isLit && stage.sparkCount > 0) {
+        if (isLit && intensity.sparkCount > 0) {
             val sparkSeeds = listOf(
                 Triple(-0.34f, 0.00f, 2.3f),
                 Triple(0.36f, 0.33f, 2.0f),
@@ -910,7 +746,7 @@ private fun GrowingStreakFlameCanvas(
                 Triple(-0.42f, 0.48f, 1.7f),
                 Triple(0.06f, 0.78f, 2.4f)
             )
-            for (i in 0 until stage.sparkCount.coerceAtMost(sparkSeeds.size)) {
+            for (i in 0 until intensity.sparkCount.coerceAtMost(sparkSeeds.size)) {
                 val (xBias, phaseOffset, baseRadiusDp) = sparkSeeds[i]
                 val p = (emberPhase + phaseOffset) % 1f
                 val alpha = when {
@@ -936,13 +772,23 @@ private fun GrowingStreakFlameCanvas(
 @Composable
 private fun MiniRealisticFlameCanvas(
     runLen: Int,
+    compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val flameDp = when {
-        runLen >= 7 -> 22.dp
-        runLen >= 4 -> 19.dp
-        runLen >= 2 -> 16.dp
-        else -> 13.dp
+    val flameDp = if (compact) {
+        when {
+            runLen >= 7 -> 18.dp
+            runLen >= 4 -> 16.dp
+            runLen >= 2 -> 14.dp
+            else -> 12.dp
+        }
+    } else {
+        when {
+            runLen >= 7 -> 21.dp
+            runLen >= 4 -> 18.dp
+            runLen >= 2 -> 15.dp
+            else -> 13.dp
+        }
     }
     Canvas(modifier = modifier.size(flameDp)) {
         val w = size.width
@@ -1050,6 +896,7 @@ private fun MonthlyFlameCalendarCard(
     monthZeroBased: Int,
     todayEpochDay: Long,
     streakRunByDay: Map<Long, Int>,
+    exerciseCountByDay: Map<Long, Int>,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit
 ) {
@@ -1152,6 +999,7 @@ private fun MonthlyFlameCalendarCard(
                                 } else {
                                     val epoch = VocaBookRepository.epochDayFor(year, monthZeroBased, dayNum)
                                     val runLen = streakRunByDay[epoch] ?: 0
+                                    val exCount = exerciseCountByDay[epoch] ?: 0
                                     val hasFlame = runLen > 0
                                     val isToday = epoch == todayEpochDay
 
@@ -1165,7 +1013,7 @@ private fun MonthlyFlameCalendarCard(
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .aspectRatio(0.92f)
+                                            .aspectRatio(0.90f)
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(cellBg)
                                             .then(
@@ -1195,13 +1043,27 @@ private fun MonthlyFlameCalendarCard(
                                                     else -> MaterialTheme.colorScheme.onSurface
                                                 }
                                             )
-                                            // Fixed-height realistic flame slot so day cells align cleanly
-                                            Box(
+                                            // Below day number: realistic flame + daily exercise count
+                                            Row(
                                                 modifier = Modifier.height(22.dp),
-                                                contentAlignment = Alignment.Center
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(2.dp)
                                             ) {
                                                 if (hasFlame) {
-                                                    MiniRealisticFlameCanvas(runLen = runLen)
+                                                    MiniRealisticFlameCanvas(
+                                                        runLen = runLen,
+                                                        compact = exCount > 0
+                                                    )
+                                                }
+                                                if (exCount > 0) {
+                                                    Text(
+                                                        text = "$exCount",
+                                                        fontSize = 11.sp,
+                                                        lineHeight = 12.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (isDark) FlameAmber else FlameDeepOrange,
+                                                        maxLines = 1
+                                                    )
                                                 }
                                             }
                                         }
