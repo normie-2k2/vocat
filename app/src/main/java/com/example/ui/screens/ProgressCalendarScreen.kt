@@ -69,6 +69,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -87,7 +90,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
-// Semantic realistic Fire palette (preserved across all themes including Monochrome)
+// Semantic realistic Campfire palette (preserved across all themes including Monochrome)
 private val FlameCrimson = Color(0xFFB91C1C)
 private val FlameDeepOrange = Color(0xFFEA580C)
 private val FlameOrange = Color(0xFFF97316)
@@ -95,20 +98,28 @@ private val FlameAmber = Color(0xFFFB923C)
 private val FlameCoreGold = Color(0xFFFACC15)
 private val FlameCoreBright = Color(0xFFFEF08A)
 private val FlameIncandescent = Color(0xFFFFFBEB)
+private val WoodDark = Color(0xFF3A2010)
+private val WoodMid = Color(0xFF6B3E1F)
+private val WoodLight = Color(0xFF8F5A34)
+private val WoodCut = Color(0xFFD5A97C)
+private val WoodRing = Color(0xFF8C5B32)
+private val AshChar = Color(0xFF292421)
 
 private data class FlameIntensity(
     val flameScale: Float,
     val glowAlpha: Float,
-    val sparkCount: Int
+    val sparkCount: Int,
+    val sideTongues: Boolean,
+    val smokeAlpha: Float
 )
 
 private fun flameIntensityForStreak(streak: Int): FlameIntensity = when {
-    streak <= 0 -> FlameIntensity(flameScale = 0.58f, glowAlpha = 0.0f, sparkCount = 0)
-    streak <= 2 -> FlameIntensity(flameScale = 0.72f, glowAlpha = 0.24f, sparkCount = 2)
-    streak <= 6 -> FlameIntensity(flameScale = 0.84f, glowAlpha = 0.32f, sparkCount = 3)
-    streak <= 13 -> FlameIntensity(flameScale = 0.94f, glowAlpha = 0.40f, sparkCount = 4)
-    streak <= 29 -> FlameIntensity(flameScale = 1.03f, glowAlpha = 0.48f, sparkCount = 5)
-    else -> FlameIntensity(flameScale = 1.12f, glowAlpha = 0.56f, sparkCount = 6)
+    streak <= 0 -> FlameIntensity(flameScale = 0.0f, glowAlpha = 0.0f, sparkCount = 0, sideTongues = false, smokeAlpha = 1.0f)
+    streak <= 2 -> FlameIntensity(flameScale = 0.44f, glowAlpha = 0.24f, sparkCount = 2, sideTongues = false, smokeAlpha = 0.32f)
+    streak <= 6 -> FlameIntensity(flameScale = 0.66f, glowAlpha = 0.34f, sparkCount = 3, sideTongues = false, smokeAlpha = 0.0f)
+    streak <= 13 -> FlameIntensity(flameScale = 0.86f, glowAlpha = 0.44f, sparkCount = 4, sideTongues = true, smokeAlpha = 0.0f)
+    streak <= 29 -> FlameIntensity(flameScale = 1.02f, glowAlpha = 0.52f, sparkCount = 5, sideTongues = true, smokeAlpha = 0.0f)
+    else -> FlameIntensity(flameScale = 1.14f, glowAlpha = 0.60f, sparkCount = 6, sideTongues = true, smokeAlpha = 0.0f)
 }
 
 @Composable
@@ -472,7 +483,7 @@ private fun FlameStreakHeroCard(
                 intensity = intensity,
                 isLit = isLit,
                 isDark = isDark,
-                modifier = Modifier.size(86.dp)
+                modifier = Modifier.size(96.dp)
             )
 
             Column(
@@ -522,12 +533,12 @@ private fun GrowingStreakFlameCanvas(
     isDark: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val transition = rememberInfiniteTransition(label = "realistic_flame")
+    val transition = rememberInfiniteTransition(label = "realistic_campfire")
     val flicker by transition.animateFloat(
-        initialValue = 0.94f,
+        initialValue = 0.93f,
         targetValue = 1.07f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 920, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 860, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "flame_flicker"
@@ -536,7 +547,7 @@ private fun GrowingStreakFlameCanvas(
         initialValue = -1f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1480, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 1420, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "flame_sway"
@@ -550,100 +561,257 @@ private fun GrowingStreakFlameCanvas(
         ),
         label = "flame_embers"
     )
+    val smokePhase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "campfire_smoke"
+    )
 
-    val unlitOuter = MaterialTheme.colorScheme.outlineVariant
-    val unlitMid = MaterialTheme.colorScheme.surfaceVariant
-    val unlitCore = MaterialTheme.colorScheme.surface
+    val smokeBaseColor = if (isDark) Color(0xFFCBD5E1) else Color(0xFF64748B)
 
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
         val cx = w * 0.50f
-        val baseY = h * 0.90f
+        val logBaseY = h * 0.85f
+        val fireBaseY = h * 0.78f
 
-        val activeScale = if (isLit) intensity.flameScale * (0.98f + (flicker - 1f) * 0.45f) else intensity.flameScale
-        val flameH = h * 0.74f * activeScale
-        val flameW = w * 0.62f * activeScale
-        val tipSway = if (isLit) sway * flameW * 0.10f else 0f
-        val midSway = if (isLit) -sway * flameW * 0.06f else 0f
+        val activeScale = if (isLit) intensity.flameScale * (0.97f + (flicker - 1f) * 0.45f) else 0f
+        val flameH = h * 0.64f * activeScale
+        val flameW = w * 0.56f * activeScale
+        val tipSway = if (isLit) sway * flameW * 0.11f else 0f
+        val midSway = if (isLit) -sway * flameW * 0.07f else 0f
 
-        // 1. Ambient volumetric heat aura + warm ember bed beneath base
+        // 1. Ambient volumetric heat aura when lit
         if (isLit && intensity.glowAlpha > 0f) {
-            val auraR = (w * 0.50f * activeScale).coerceAtMost(w * 0.54f)
+            val auraR = (w * 0.34f + w * 0.22f * activeScale).coerceAtMost(w * 0.56f)
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
                         FlameCoreGold.copy(alpha = intensity.glowAlpha * 0.55f),
-                        FlameOrange.copy(alpha = intensity.glowAlpha * 0.48f),
-                        FlameCrimson.copy(alpha = intensity.glowAlpha * 0.20f),
+                        FlameOrange.copy(alpha = intensity.glowAlpha * 0.46f),
+                        FlameCrimson.copy(alpha = intensity.glowAlpha * 0.18f),
                         Color.Transparent
                     ),
-                    center = Offset(cx, baseY - flameH * 0.36f),
+                    center = Offset(cx, fireBaseY - flameH * 0.38f),
                     radius = auraR
                 ),
                 radius = auraR,
-                center = Offset(cx, baseY - flameH * 0.36f)
+                center = Offset(cx, fireBaseY - flameH * 0.38f)
             )
-            // Subtle incandescent base reflection
+        }
+
+        // 2. Ground ash shadow & glowing ember pit beneath woodpile
+        drawOval(
+            color = AshChar.copy(alpha = if (isDark) 0.55f else 0.24f),
+            topLeft = Offset(cx - w * 0.36f, logBaseY - h * 0.01f),
+            size = Size(w * 0.72f, h * 0.12f)
+        )
+        if (isLit) {
             drawOval(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        FlameDeepOrange.copy(alpha = intensity.glowAlpha * 0.75f),
+                        FlameCoreGold.copy(alpha = (0.45f + intensity.glowAlpha * 0.45f).coerceAtMost(0.88f)),
+                        FlameOrange.copy(alpha = 0.62f),
+                        FlameCrimson.copy(alpha = 0.28f),
                         Color.Transparent
                     ),
-                    center = Offset(cx, baseY + h * 0.01f),
-                    radius = flameW * 0.58f
+                    center = Offset(cx, logBaseY - h * 0.02f),
+                    radius = w * 0.30f
                 ),
-                topLeft = Offset(cx - flameW * 0.52f, baseY - h * 0.06f),
-                size = Size(flameW * 1.04f, h * 0.14f)
+                topLeft = Offset(cx - w * 0.30f, logBaseY - h * 0.10f),
+                size = Size(w * 0.60f, h * 0.18f)
             )
-        } else {
+        }
+
+        // 3. Back wooden log (behind the fire/smoke center)
+        drawCampfireLog(
+            centerX = cx,
+            centerY = logBaseY - h * 0.055f,
+            length = w * 0.54f,
+            thickness = h * 0.095f,
+            angleDeg = -4f,
+            cutOnRight = true,
+            fireLight = if (isLit) (0.35f + intensity.glowAlpha * 0.6f).coerceAtMost(0.9f) else 0f
+        )
+
+        // 4. Rising translucent curling smoke wisps (dominant when 0 days, faint above small fire)
+        if (intensity.smokeAlpha > 0f) {
+            val smokeBaseY = if (isLit) (fireBaseY - flameH * 0.82f) else (fireBaseY - h * 0.02f)
+            val puffSeeds = listOf(
+                Triple(-0.04f, 0.00f, 1.00f),
+                Triple(0.05f, 0.25f, 0.92f),
+                Triple(-0.02f, 0.50f, 1.08f),
+                Triple(0.04f, 0.75f, 0.88f)
+            )
+            // Soft curling ribbon wisps
+            for (i in 0 until 2) {
+                val p = (smokePhase + i * 0.5f) % 1f
+                val wispAlpha = when {
+                    p < 0.20f -> (p / 0.20f)
+                    else -> ((1f - p) / 0.80f).coerceIn(0f, 1f)
+                } * intensity.smokeAlpha * (if (isDark) 0.30f else 0.26f)
+                val rise = h * (if (isLit) 0.28f else 0.56f)
+                val xShift = kotlin.math.sin((p * 6.283f) + i * 2.1f).toFloat() * w * 0.08f
+                val startY = smokeBaseY - rise * p * 0.28f
+                val endY = (smokeBaseY - rise * (0.45f + p * 0.55f)).coerceAtLeast(h * 0.04f)
+                val midY = (startY + endY) * 0.5f
+                val wispPath = Path().apply {
+                    moveTo(cx + (if (i == 0) -w * 0.03f else w * 0.03f), startY)
+                    cubicTo(
+                        cx - w * 0.10f + xShift, midY + (startY - endY) * 0.16f,
+                        cx + w * 0.12f - xShift, midY - (startY - endY) * 0.18f,
+                        cx + xShift * 1.4f, endY
+                    )
+                }
+                drawPath(
+                    path = wispPath,
+                    color = smokeBaseColor.copy(alpha = wispAlpha),
+                    style = Stroke(width = (3.5f + p * 5.5f).dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+            // Soft feathered smoke puffs expanding and drifting upward
+            for (idx in puffSeeds.indices) {
+                val (xBias, phaseOff, scaleMul) = puffSeeds[idx]
+                val p = (smokePhase + phaseOff) % 1f
+                val alpha = when {
+                    p < 0.18f -> p / 0.18f
+                    else -> ((1f - p) / 0.82f).coerceIn(0f, 1f)
+                } * intensity.smokeAlpha * (if (isDark) 0.34f else 0.28f)
+                val riseH = h * (if (isLit) 0.30f else 0.62f)
+                val driftX = kotlin.math.sin((p * 5.2f) + idx * 1.7f).toFloat() * w * (0.05f + p * 0.08f)
+                val px = cx + xBias * w + driftX
+                val py = (smokeBaseY - p * riseH).coerceAtLeast(h * 0.05f)
+                val pr = w * (0.07f + p * 0.13f) * scaleMul
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            smokeBaseColor.copy(alpha = alpha),
+                            smokeBaseColor.copy(alpha = alpha * 0.45f),
+                            Color.Transparent
+                        ),
+                        center = Offset(px, py),
+                        radius = pr
+                    ),
+                    radius = pr,
+                    center = Offset(px, py)
+                )
+            }
+        }
+
+        // 5. Glowing smoldering coals in the crook of the logs
+        if (!isLit) {
+            val smolderPulse = 0.45f + (flicker - 0.93f) * 3.0f
             drawCircle(
-                color = unlitOuter.copy(alpha = if (isDark) 0.22f else 0.32f),
-                radius = w * 0.32f,
-                center = Offset(cx, baseY - flameH * 0.40f)
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        FlameDeepOrange.copy(alpha = (0.48f * smolderPulse).coerceIn(0.2f, 0.7f)),
+                        FlameCrimson.copy(alpha = 0.22f),
+                        Color.Transparent
+                    ),
+                    center = Offset(cx, fireBaseY + h * 0.02f),
+                    radius = w * 0.13f
+                ),
+                radius = w * 0.13f,
+                center = Offset(cx, fireBaseY + h * 0.02f)
             )
-        }
+            // Tiny glowing ember specks in the charred wood center
+            drawCircle(FlameOrange.copy(alpha = (0.72f * smolderPulse).coerceIn(0.3f, 0.95f)), 1.9.dp.toPx(), Offset(cx - w * 0.04f, fireBaseY + h * 0.025f))
+            drawCircle(FlameDeepOrange.copy(alpha = (0.65f * smolderPulse).coerceIn(0.25f, 0.85f)), 1.5.dp.toPx(), Offset(cx + w * 0.05f, fireBaseY + h * 0.03f))
+            drawCircle(FlameCoreGold.copy(alpha = (0.50f * smolderPulse).coerceIn(0.2f, 0.75f)), 1.2.dp.toPx(), Offset(cx + w * 0.005f, fireBaseY + h * 0.01f))
+        } else {
+            // 6. Real growing multi-layered flames emerging from the woodpile!
+            // Optional secondary licking side flames for large/roaring campfires (7+ days)
+            if (intensity.sideTongues) {
+                val leftH = flameH * 0.56f * (0.96f + (flicker - 1f) * 0.7f)
+                val leftW = flameW * 0.36f
+                val leftBaseX = cx - flameW * 0.24f
+                val leftPath = Path().apply {
+                    moveTo(leftBaseX - leftW * 0.35f + midSway * 0.9f, fireBaseY - leftH)
+                    cubicTo(
+                        leftBaseX + leftW * 0.20f, fireBaseY - leftH * 0.62f,
+                        leftBaseX + leftW * 0.42f, fireBaseY - leftH * 0.25f,
+                        leftBaseX + leftW * 0.15f, fireBaseY + h * 0.02f
+                    )
+                    cubicTo(
+                        leftBaseX - leftW * 0.28f, fireBaseY + h * 0.02f,
+                        leftBaseX - leftW * 0.55f, fireBaseY - leftH * 0.38f,
+                        leftBaseX - leftW * 0.35f + midSway * 0.9f, fireBaseY - leftH
+                    )
+                    close()
+                }
+                drawPath(
+                    path = leftPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(FlameCoreGold, FlameOrange, FlameCrimson),
+                        startY = fireBaseY - leftH,
+                        endY = fireBaseY + h * 0.02f
+                    )
+                )
 
-        // 2. Organic asymmetric outer flame with licking side tongues
-        val outerPath = Path().apply {
-            val topX = cx + tipSway
-            val topY = baseY - flameH
-            moveTo(topX, topY)
-            // Upper-right organic curve with a licking side shoulder
-            cubicTo(
-                cx + flameW * 0.12f + tipSway * 0.6f, baseY - flameH * 0.76f,
-                cx + flameW * 0.44f, baseY - flameH * 0.60f,
-                cx + flameW * 0.38f + midSway * 0.4f, baseY - flameH * 0.44f
-            )
-            // Side right wisp peak
-            cubicTo(
-                cx + flameW * 0.54f, baseY - flameH * 0.50f,
-                cx + flameW * 0.60f, baseY - flameH * 0.28f,
-                cx + flameW * 0.46f, baseY - flameH * 0.10f
-            )
-            // Rounded base of flame
-            cubicTo(
-                cx + flameW * 0.34f, baseY + flameH * 0.06f,
-                cx - flameW * 0.34f, baseY + flameH * 0.06f,
-                cx - flameW * 0.46f, baseY - flameH * 0.10f
-            )
-            // Left organic shoulder wisp
-            cubicTo(
-                cx - flameW * 0.60f, baseY - flameH * 0.30f,
-                cx - flameW * 0.50f, baseY - flameH * 0.54f,
-                cx - flameW * 0.34f - midSway * 0.35f, baseY - flameH * 0.44f
-            )
-            // Sweep back up to flickering tip
-            cubicTo(
-                cx - flameW * 0.40f, baseY - flameH * 0.66f,
-                cx - flameW * 0.10f + tipSway * 0.5f, baseY - flameH * 0.80f,
-                topX, topY
-            )
-            close()
-        }
+                val rightH = flameH * 0.52f * (1.03f - (flicker - 1f) * 0.6f)
+                val rightW = flameW * 0.34f
+                val rightBaseX = cx + flameW * 0.25f
+                val rightPath = Path().apply {
+                    moveTo(rightBaseX + rightW * 0.32f + tipSway * 0.8f, fireBaseY - rightH)
+                    cubicTo(
+                        rightBaseX + rightW * 0.56f, fireBaseY - rightH * 0.36f,
+                        rightBaseX + rightW * 0.30f, fireBaseY + h * 0.02f,
+                        rightBaseX - rightW * 0.14f, fireBaseY + h * 0.02f
+                    )
+                    cubicTo(
+                        rightBaseX - rightW * 0.38f, fireBaseY - rightH * 0.28f,
+                        rightBaseX - rightW * 0.18f, fireBaseY - rightH * 0.65f,
+                        rightBaseX + rightW * 0.32f + tipSway * 0.8f, fireBaseY - rightH
+                    )
+                    close()
+                }
+                drawPath(
+                    path = rightPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(FlameCoreGold, FlameOrange, FlameCrimson),
+                        startY = fireBaseY - rightH,
+                        endY = fireBaseY + h * 0.02f
+                    )
+                )
+            }
 
-        if (isLit) {
+            // Main organic asymmetric outer flame
+            val outerPath = Path().apply {
+                val topX = cx + tipSway
+                val topY = (fireBaseY - flameH).coerceAtLeast(h * 0.05f)
+                moveTo(topX, topY)
+                cubicTo(
+                    cx + flameW * 0.14f + tipSway * 0.6f, fireBaseY - flameH * 0.74f,
+                    cx + flameW * 0.44f, fireBaseY - flameH * 0.58f,
+                    cx + flameW * 0.38f + midSway * 0.4f, fireBaseY - flameH * 0.42f
+                )
+                cubicTo(
+                    cx + flameW * 0.54f, fireBaseY - flameH * 0.48f,
+                    cx + flameW * 0.58f, fireBaseY - flameH * 0.24f,
+                    cx + flameW * 0.44f, fireBaseY - flameH * 0.06f
+                )
+                cubicTo(
+                    cx + flameW * 0.32f, fireBaseY + h * 0.04f,
+                    cx - flameW * 0.32f, fireBaseY + h * 0.04f,
+                    cx - flameW * 0.44f, fireBaseY - flameH * 0.06f
+                )
+                cubicTo(
+                    cx - flameW * 0.58f, fireBaseY - flameH * 0.26f,
+                    cx - flameW * 0.48f, fireBaseY - flameH * 0.52f,
+                    cx - flameW * 0.32f - midSway * 0.35f, fireBaseY - flameH * 0.42f
+                )
+                cubicTo(
+                    cx - flameW * 0.38f, fireBaseY - flameH * 0.64f,
+                    cx - flameW * 0.10f + tipSway * 0.5f, fireBaseY - flameH * 0.78f,
+                    topX, topY
+                )
+                close()
+            }
             drawPath(
                 path = outerPath,
                 brush = Brush.verticalGradient(
@@ -653,40 +821,35 @@ private fun GrowingStreakFlameCanvas(
                         0.72f to FlameDeepOrange,
                         1.00f to FlameCrimson
                     ),
-                    startY = baseY - flameH,
-                    endY = baseY + flameH * 0.05f
+                    startY = (fireBaseY - flameH).coerceAtLeast(h * 0.05f),
+                    endY = fireBaseY + h * 0.04f
                 )
             )
-        } else {
-            drawPath(path = outerPath, color = unlitOuter.copy(alpha = 0.72f))
-        }
 
-        // 3. Mid radiant amber-gold flame layer (slightly offset sway for realism)
-        val midH = flameH * 0.72f * (0.97f + (flicker - 1f) * 0.65f)
-        val midW = flameW * 0.66f
-        val midPath = Path().apply {
-            val topX = cx + midSway * 1.15f
-            val topY = baseY - midH - flameH * 0.03f
-            moveTo(topX, topY)
-            cubicTo(
-                cx + midW * 0.34f, baseY - midH * 0.66f,
-                cx + midW * 0.56f, baseY - midH * 0.32f,
-                cx + midW * 0.36f, baseY - flameH * 0.08f
-            )
-            cubicTo(
-                cx + midW * 0.22f, baseY + flameH * 0.03f,
-                cx - midW * 0.22f, baseY + flameH * 0.03f,
-                cx - midW * 0.36f, baseY - flameH * 0.08f
-            )
-            cubicTo(
-                cx - midW * 0.56f, baseY - midH * 0.32f,
-                cx - midW * 0.32f, baseY - midH * 0.66f,
-                topX, topY
-            )
-            close()
-        }
-
-        if (isLit) {
+            // Mid radiant golden-amber swirling layer
+            val midH = flameH * 0.72f * (0.97f + (flicker - 1f) * 0.65f)
+            val midW = flameW * 0.65f
+            val midPath = Path().apply {
+                val topX = cx + midSway * 1.15f
+                val topY = fireBaseY - midH - flameH * 0.02f
+                moveTo(topX, topY)
+                cubicTo(
+                    cx + midW * 0.34f, fireBaseY - midH * 0.64f,
+                    cx + midW * 0.54f, fireBaseY - midH * 0.30f,
+                    cx + midW * 0.34f, fireBaseY - flameH * 0.05f
+                )
+                cubicTo(
+                    cx + midW * 0.20f, fireBaseY + h * 0.03f,
+                    cx - midW * 0.20f, fireBaseY + h * 0.03f,
+                    cx - midW * 0.34f, fireBaseY - flameH * 0.05f
+                )
+                cubicTo(
+                    cx - midW * 0.54f, fireBaseY - midH * 0.30f,
+                    cx - midW * 0.32f, fireBaseY - midH * 0.64f,
+                    topX, topY
+                )
+                close()
+            }
             drawPath(
                 path = midPath,
                 brush = Brush.verticalGradient(
@@ -695,77 +858,174 @@ private fun GrowingStreakFlameCanvas(
                         0.45f to FlameCoreGold,
                         1.00f to FlameOrange
                     ),
-                    startY = baseY - midH - flameH * 0.03f,
-                    endY = baseY
+                    startY = fireBaseY - midH - flameH * 0.02f,
+                    endY = fireBaseY + h * 0.02f
                 )
             )
-        } else {
-            drawPath(path = midPath, color = unlitMid.copy(alpha = 0.85f))
-        }
 
-        // 4. Incandescent white-cream inner heart near base
-        val coreH = flameH * 0.42f * flicker
-        val coreW = flameW * 0.36f
-        val corePath = Path().apply {
-            val topX = cx + tipSway * 0.35f
-            val topY = baseY - coreH - flameH * 0.05f
-            moveTo(topX, topY)
-            cubicTo(
-                cx + coreW * 0.50f, baseY - coreH * 0.48f,
-                cx + coreW * 0.44f, baseY - flameH * 0.08f,
-                cx, baseY - flameH * 0.03f
-            )
-            cubicTo(
-                cx - coreW * 0.44f, baseY - flameH * 0.08f,
-                cx - coreW * 0.50f, baseY - coreH * 0.48f,
-                topX, topY
-            )
-            close()
-        }
-
-        if (isLit) {
+            // Incandescent white-cream inner heart near logs
+            val coreH = flameH * 0.42f * flicker
+            val coreW = flameW * 0.36f
+            val corePath = Path().apply {
+                val topX = cx + tipSway * 0.35f
+                val topY = fireBaseY - coreH - flameH * 0.03f
+                moveTo(topX, topY)
+                cubicTo(
+                    cx + coreW * 0.50f, fireBaseY - coreH * 0.46f,
+                    cx + coreW * 0.42f, fireBaseY - flameH * 0.05f,
+                    cx, fireBaseY + h * 0.01f
+                )
+                cubicTo(
+                    cx - coreW * 0.42f, fireBaseY - flameH * 0.05f,
+                    cx - coreW * 0.50f, fireBaseY - coreH * 0.46f,
+                    topX, topY
+                )
+                close()
+            }
             drawPath(
                 path = corePath,
                 brush = Brush.verticalGradient(
                     colors = listOf(FlameIncandescent, FlameCoreBright, FlameCoreGold.copy(alpha = 0.88f)),
-                    startY = baseY - coreH - flameH * 0.05f,
-                    endY = baseY
+                    startY = fireBaseY - coreH - flameH * 0.03f,
+                    endY = fireBaseY + h * 0.01f
                 )
             )
-        } else {
-            drawPath(path = corePath, color = unlitCore.copy(alpha = 0.72f))
-        }
 
-        // 5. Rising glowing embers/sparks (cycle smoothly upward and fade out)
-        if (isLit && intensity.sparkCount > 0) {
-            val sparkSeeds = listOf(
-                Triple(-0.34f, 0.00f, 2.3f),
-                Triple(0.36f, 0.33f, 2.0f),
-                Triple(-0.14f, 0.62f, 1.9f),
-                Triple(0.22f, 0.18f, 2.2f),
-                Triple(-0.42f, 0.48f, 1.7f),
-                Triple(0.06f, 0.78f, 2.4f)
-            )
-            for (i in 0 until intensity.sparkCount.coerceAtMost(sparkSeeds.size)) {
-                val (xBias, phaseOffset, baseRadiusDp) = sparkSeeds[i]
-                val p = (emberPhase + phaseOffset) % 1f
-                val alpha = when {
-                    p < 0.18f -> p / 0.18f
-                    p > 0.70f -> ((1f - p) / 0.30f).coerceIn(0f, 1f)
-                    else -> 1f
-                }
-                val driftX = kotlin.math.sin((p * 6.283f) + i).toFloat() * flameW * 0.08f
-                val sx = cx + xBias * flameW + driftX
-                val sy = baseY - flameH * (0.62f + p * 0.52f)
-                val r = baseRadiusDp.dp.toPx() * (1f - p * 0.45f)
-                val sparkColor = if (i % 2 == 0) FlameCoreBright else FlameAmber
-                drawCircle(
-                    color = sparkColor.copy(alpha = alpha * 0.90f),
-                    radius = r,
-                    center = Offset(sx, sy)
+            // Rising glowing embers/sparks
+            if (intensity.sparkCount > 0) {
+                val sparkSeeds = listOf(
+                    Triple(-0.32f, 0.00f, 2.0f),
+                    Triple(0.34f, 0.33f, 1.8f),
+                    Triple(-0.14f, 0.62f, 1.7f),
+                    Triple(0.22f, 0.18f, 2.0f),
+                    Triple(-0.40f, 0.48f, 1.6f),
+                    Triple(0.06f, 0.78f, 2.1f)
                 )
+                for (i in 0 until intensity.sparkCount.coerceAtMost(sparkSeeds.size)) {
+                    val (xBias, phaseOffset, baseRadiusDp) = sparkSeeds[i]
+                    val p = (emberPhase + phaseOffset) % 1f
+                    val alpha = when {
+                        p < 0.18f -> p / 0.18f
+                        p > 0.70f -> ((1f - p) / 0.30f).coerceIn(0f, 1f)
+                        else -> 1f
+                    }
+                    val driftX = kotlin.math.sin((p * 6.283f) + i).toFloat() * (flameW * 0.12f + w * 0.03f)
+                    val sx = cx + xBias * (flameW.coerceAtLeast(w * 0.24f)) + driftX
+                    val sy = (fireBaseY - flameH * (0.58f + p * 0.56f) - h * 0.06f * p).coerceAtLeast(h * 0.04f)
+                    val r = baseRadiusDp.dp.toPx() * (1f - p * 0.45f)
+                    val sparkColor = if (i % 2 == 0) FlameCoreBright else FlameAmber
+                    drawCircle(
+                        color = sparkColor.copy(alpha = alpha * 0.92f),
+                        radius = r,
+                        center = Offset(sx, sy)
+                    )
+                }
             }
         }
+
+        // 7. Front two crossed wooden logs overlapping the flame/coal base for 3D realism
+        val frontFireLight = if (isLit) (0.45f + intensity.glowAlpha * 0.55f).coerceAtMost(0.95f) else 0f
+        drawCampfireLog(
+            centerX = cx - w * 0.02f,
+            centerY = logBaseY - h * 0.015f,
+            length = w * 0.64f,
+            thickness = h * 0.105f,
+            angleDeg = 17f,
+            cutOnRight = true,
+            fireLight = frontFireLight
+        )
+        drawCampfireLog(
+            centerX = cx + w * 0.02f,
+            centerY = logBaseY - h * 0.01f,
+            length = w * 0.64f,
+            thickness = h * 0.105f,
+            angleDeg = -17f,
+            cutOnRight = false,
+            fireLight = frontFireLight
+        )
+
+        // Glowing hot coal specks peeking between front crossed logs when lit
+        if (isLit) {
+            drawCircle(FlameCoreBright.copy(alpha = 0.85f), 1.8.dp.toPx(), Offset(cx, logBaseY - h * 0.03f))
+            drawCircle(FlameOrange.copy(alpha = 0.85f), 2.1.dp.toPx(), Offset(cx - w * 0.08f, logBaseY + h * 0.015f))
+            drawCircle(FlameDeepOrange.copy(alpha = 0.80f), 1.8.dp.toPx(), Offset(cx + w * 0.09f, logBaseY + h * 0.01f))
+        }
+    }
+}
+
+private fun DrawScope.drawCampfireLog(
+    centerX: Float,
+    centerY: Float,
+    length: Float,
+    thickness: Float,
+    angleDeg: Float,
+    cutOnRight: Boolean,
+    fireLight: Float
+) {
+    val halfL = length * 0.5f
+    val halfT = thickness * 0.5f
+    rotate(degrees = angleDeg, pivot = Offset(centerX, centerY)) {
+        // Main log bark cylinder
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to if (fireLight > 0f) Color(0xFF9C5E31) else WoodLight,
+                    0.42f to WoodMid,
+                    1.00f to WoodDark
+                ),
+                startY = centerY - halfT,
+                endY = centerY + halfT
+            ),
+            topLeft = Offset(centerX - halfL, centerY - halfT),
+            size = Size(length, thickness),
+            cornerRadius = CornerRadius(halfT, halfT)
+        )
+        // Warm orange firelight rim on the top surface of the log when fire is lit
+        if (fireLight > 0f) {
+            drawRoundRect(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        FlameOrange.copy(alpha = fireLight * 0.52f),
+                        FlameCoreGold.copy(alpha = fireLight * 0.42f),
+                        Color.Transparent
+                    ),
+                    startX = centerX - halfL * 0.7f,
+                    endX = centerX + halfL * 0.7f
+                ),
+                topLeft = Offset(centerX - halfL * 0.7f, centerY - halfT),
+                size = Size(length * 0.7f, thickness * 0.34f),
+                cornerRadius = CornerRadius(halfT * 0.5f, halfT * 0.5f)
+            )
+        }
+        // Subtle dark bark grain striations
+        drawLine(
+            color = WoodDark.copy(alpha = 0.55f),
+            start = Offset(centerX - halfL * 0.58f, centerY - halfT * 0.15f),
+            end = Offset(centerX + halfL * 0.42f, centerY - halfT * 0.15f),
+            strokeWidth = 1.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = WoodDark.copy(alpha = 0.45f),
+            start = Offset(centerX - halfL * 0.35f, centerY + halfT * 0.30f),
+            end = Offset(centerX + halfL * 0.55f, centerY + halfT * 0.30f),
+            strokeWidth = 0.9.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        // Cut wood cross-section end with inner grain ring
+        val endX = if (cutOnRight) centerX + halfL - halfT * 0.85f else centerX - halfL + halfT * 0.85f
+        drawOval(
+            color = WoodCut,
+            topLeft = Offset(endX - halfT * 0.65f, centerY - halfT * 0.85f),
+            size = Size(halfT * 1.30f, thickness * 0.85f)
+        )
+        drawOval(
+            color = WoodRing.copy(alpha = 0.65f),
+            topLeft = Offset(endX - halfT * 0.34f, centerY - halfT * 0.45f),
+            size = Size(halfT * 0.68f, thickness * 0.45f),
+            style = Stroke(width = 0.8.dp.toPx())
+        )
     }
 }
 
@@ -794,9 +1054,9 @@ private fun MiniRealisticFlameCanvas(
         val w = size.width
         val h = size.height
         val cx = w * 0.50f
-        val baseY = h * 0.92f
-        val fh = h * 0.82f
-        val fw = w * 0.74f
+        val baseY = h * 0.84f
+        val fh = h * 0.74f
+        val fw = w * 0.72f
 
         // Warm glow halo for streaks >= 3
         if (runLen >= 3) {
@@ -887,6 +1147,22 @@ private fun MiniRealisticFlameCanvas(
                 center = Offset(cx + fw * 0.28f, baseY - fh * 0.96f)
             )
         }
+
+        // Subtle miniature crossed wood logs beneath the daily flame
+        drawLine(
+            color = WoodMid,
+            start = Offset(cx - fw * 0.42f, h * 0.84f),
+            end = Offset(cx + fw * 0.42f, h * 0.96f),
+            strokeWidth = (h * 0.11f).coerceAtLeast(1.4.dp.toPx()),
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = WoodDark,
+            start = Offset(cx + fw * 0.42f, h * 0.84f),
+            end = Offset(cx - fw * 0.42f, h * 0.96f),
+            strokeWidth = (h * 0.11f).coerceAtLeast(1.4.dp.toPx()),
+            cap = StrokeCap.Round
+        )
     }
 }
 

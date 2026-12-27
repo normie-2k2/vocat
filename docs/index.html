@@ -969,31 +969,41 @@
       border-color: var(--primary);
     }
 
-    /* Realistic Volumetric Flame Streak Hero & Daily Flames */
+    /* Realistic Campfire Progression: Smoldering Woodpile + Smoke -> Small Flame -> Roaring Fire */
     @keyframes flameOuterSway {
       0%, 100% { transform: scaleX(1) scaleY(1) skewX(0deg); }
-      25% { transform: scaleX(0.97) scaleY(1.04) skewX(-2.2deg); }
-      55% { transform: scaleX(1.03) scaleY(0.97) skewX(2.4deg); }
-      80% { transform: scaleX(0.985) scaleY(1.025) skewX(-1.2deg); }
+      25% { transform: scaleX(0.96) scaleY(1.05) skewX(-2.4deg); }
+      55% { transform: scaleX(1.04) scaleY(0.96) skewX(2.6deg); }
+      80% { transform: scaleX(0.98) scaleY(1.03) skewX(-1.3deg); }
     }
     @keyframes flameMidSway {
       0%, 100% { transform: scaleX(1) scaleY(1) skewX(0deg); }
-      30% { transform: scaleX(1.04) scaleY(0.96) skewX(2.8deg); }
-      65% { transform: scaleX(0.96) scaleY(1.05) skewX(-2.5deg); }
+      30% { transform: scaleX(1.05) scaleY(0.95) skewX(3deg); }
+      65% { transform: scaleX(0.95) scaleY(1.06) skewX(-2.6deg); }
     }
     @keyframes flameCorePulse {
-      0%, 100% { transform: scale(1); opacity: 0.96; }
-      50% { transform: scale(1.06, 1.09); opacity: 1; }
+      0%, 100% { transform: scale(1); opacity: 0.95; }
+      50% { transform: scale(1.07, 1.10); opacity: 1; }
     }
     @keyframes flameAuraPulse {
-      0%, 100% { transform: scale(0.96); opacity: 0.85; }
+      0%, 100% { transform: scale(0.95); opacity: 0.82; }
       50% { transform: scale(1.06); opacity: 1; }
     }
     @keyframes emberRise {
       0% { transform: translate(0, 6px) scale(0.8); opacity: 0; }
       18% { opacity: 0.95; }
       80% { opacity: 0.5; }
-      100% { transform: translate(var(--ex, 3px), -18px) scale(0.25); opacity: 0; }
+      100% { transform: translate(var(--ex, 3px), -20px) scale(0.22); opacity: 0; }
+    }
+    @keyframes smokeDrift {
+      0% { transform: translate(0, 10px) scale(0.55); opacity: 0; }
+      18% { opacity: var(--sm-op, 0.55); }
+      62% { transform: translate(var(--sx, -6px), -18px) scale(1.05); opacity: calc(var(--sm-op, 0.55) * 0.58); }
+      100% { transform: translate(var(--sx2, 5px), -42px) scale(1.55); opacity: 0; }
+    }
+    @keyframes smolderGlow {
+      0%, 100% { opacity: 0.45; transform: scale(0.94); }
+      50% { opacity: 0.95; transform: scale(1.08); }
     }
     .flame-hero-card {
       background: var(--surface);
@@ -1007,8 +1017,8 @@
       border-color: rgba(249, 115, 22, 0.48) !important;
     }
     .flame-stage-svg {
-      width: 92px;
-      height: 92px;
+      width: 96px;
+      height: 96px;
       flex-shrink: 0;
       display: grid;
       place-items: center;
@@ -1016,25 +1026,46 @@
     .flame-stage-svg svg {
       overflow: visible;
     }
+    .flame-stage-svg .fl-smoke {
+      transform-box: fill-box;
+      transform-origin: center center;
+      animation: smokeDrift var(--sdur, 3.6s) ease-out infinite;
+      animation-delay: var(--sdelay, 0s);
+    }
+    .flame-stage-svg .fl-smolder {
+      transform-box: fill-box;
+      transform-origin: center center;
+      animation: smolderGlow 2.1s ease-in-out infinite;
+    }
     .flame-stage-svg.lit .fl-aura {
       transform-box: fill-box;
       transform-origin: center center;
-      animation: flameAuraPulse 2.2s ease-in-out infinite;
+      animation: flameAuraPulse 2.1s ease-in-out infinite;
     }
     .flame-stage-svg.lit .fl-outer {
       transform-box: fill-box;
       transform-origin: center bottom;
-      animation: flameOuterSway 1.75s ease-in-out infinite;
+      animation: flameOuterSway 1.65s ease-in-out infinite;
+    }
+    .flame-stage-svg.lit .fl-side-l {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: flameMidSway 1.45s ease-in-out infinite;
+    }
+    .flame-stage-svg.lit .fl-side-r {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: flameOuterSway 1.55s ease-in-out infinite reverse;
     }
     .flame-stage-svg.lit .fl-mid {
       transform-box: fill-box;
       transform-origin: center bottom;
-      animation: flameMidSway 1.35s ease-in-out infinite;
+      animation: flameMidSway 1.3s ease-in-out infinite;
     }
     .flame-stage-svg.lit .fl-core {
       transform-box: fill-box;
       transform-origin: center bottom;
-      animation: flameCorePulse 1.05s ease-in-out infinite;
+      animation: flameCorePulse 1.0s ease-in-out infinite;
     }
     .flame-stage-svg.lit .fl-ember {
       transform-box: fill-box;
@@ -1300,7 +1331,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.19</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.20</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1328,7 +1359,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.19';
+      const APP_VERSION = 'p1.0.20';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -4210,60 +4241,138 @@ function doPost(e) {
       let flameSvgUid = 0;
 
       function getFlameIntensity(streak) {
-        if (streak <= 0) return { scale: 0.62, glow: 0, embers: 0 };
-        if (streak <= 2) return { scale: 0.76, glow: 0.28, embers: 2 };
-        if (streak <= 6) return { scale: 0.88, glow: 0.36, embers: 3 };
-        if (streak <= 13) return { scale: 0.98, glow: 0.44, embers: 4 };
-        if (streak <= 29) return { scale: 1.06, glow: 0.52, embers: 5 };
-        return { scale: 1.14, glow: 0.62, embers: 6 };
+        if (streak <= 0) return { scale: 0, glow: 0, embers: 0, sideTongues: false, smokeOp: 0.62 };
+        if (streak <= 2) return { scale: 0.46, glow: 0.28, embers: 2, sideTongues: false, smokeOp: 0.24 };
+        if (streak <= 6) return { scale: 0.68, glow: 0.38, embers: 3, sideTongues: false, smokeOp: 0 };
+        if (streak <= 13) return { scale: 0.88, glow: 0.48, embers: 4, sideTongues: true, smokeOp: 0 };
+        if (streak <= 29) return { scale: 1.02, glow: 0.56, embers: 5, sideTongues: true, smokeOp: 0 };
+        return { scale: 1.14, glow: 0.64, embers: 6, sideTongues: true, smokeOp: 0 };
       }
 
       function renderHeroFlameSvg(stage, isLit) {
         const uid = ++flameSvgUid;
-        const size = Math.round(78 * stage.scale);
+        const darkMode = ['dark', 'mono_dark'].includes(document.documentElement.getAttribute('data-theme') || '');
+        const smokeCol = darkMode ? '#CBD5E1' : '#64748B';
+
+        const logDefs = `
+          <linearGradient id="vbBark_${uid}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${isLit ? '#A06134' : '#8A5631'}"/>
+            <stop offset="45%" stop-color="#6B3E1F"/>
+            <stop offset="100%" stop-color="#3A2010"/>
+          </linearGradient>
+          <linearGradient id="vbLogGlow_${uid}" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#F97316" stop-opacity="0"/>
+            <stop offset="50%" stop-color="#FBBF24" stop-opacity="${isLit ? '0.62' : '0'}"/>
+            <stop offset="100%" stop-color="#F97316" stop-opacity="0"/>
+          </linearGradient>
+          <filter id="vbSmokeBlur_${uid}" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="2.1"/>
+          </filter>
+        `;
+
+        const backLogSvg = `
+          <ellipse cx="48" cy="83" rx="33" ry="6.5" fill="rgba(32,26,22,${darkMode ? '0.6' : '0.24'})"/>
+          <g transform="rotate(-4 48 74)">
+            <rect x="23" y="69.5" width="50" height="9" rx="4.5" fill="url(#vbBark_${uid})"/>
+            <line x1="30" y1="73" x2="62" y2="73" stroke="#3A2010" stroke-width="1" stroke-linecap="round" opacity="0.5"/>
+            <ellipse cx="70" cy="74" rx="2.7" ry="4" fill="#D5A97C"/>
+            <ellipse cx="70" cy="74" rx="1.4" ry="2.1" fill="none" stroke="#8C5B32" stroke-width="0.7"/>
+          </g>
+        `;
+
+        const frontLogsSvg = `
+          <g transform="rotate(17 46 78)">
+            <rect x="16" y="73" width="60" height="10" rx="5" fill="url(#vbBark_${uid})"/>
+            ${isLit ? `<rect x="26" y="73" width="40" height="3.2" rx="1.6" fill="url(#vbLogGlow_${uid})"/>` : ''}
+            <line x1="25" y1="76.5" x2="62" y2="76.5" stroke="#3A2010" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
+            <line x1="32" y1="80" x2="66" y2="80" stroke="#3A2010" stroke-width="0.9" stroke-linecap="round" opacity="0.42"/>
+            <ellipse cx="72.5" cy="78" rx="3" ry="4.4" fill="#D5A97C"/>
+            <ellipse cx="72.5" cy="78" rx="1.5" ry="2.3" fill="none" stroke="#8C5B32" stroke-width="0.8"/>
+          </g>
+          <g transform="rotate(-17 50 78.5)">
+            <rect x="20" y="73.5" width="60" height="10" rx="5" fill="url(#vbBark_${uid})"/>
+            ${isLit ? `<rect x="30" y="73.5" width="40" height="3.2" rx="1.6" fill="url(#vbLogGlow_${uid})"/>` : ''}
+            <line x1="34" y1="77" x2="71" y2="77" stroke="#3A2010" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
+            <line x1="28" y1="80.5" x2="63" y2="80.5" stroke="#3A2010" stroke-width="0.9" stroke-linecap="round" opacity="0.42"/>
+            <ellipse cx="23.5" cy="78.5" rx="3" ry="4.4" fill="#D5A97C"/>
+            <ellipse cx="23.5" cy="78.5" rx="1.5" ry="2.3" fill="none" stroke="#8C5B32" stroke-width="0.8"/>
+          </g>
+          ${isLit ? `
+            <circle cx="48" cy="76" r="2.1" fill="#FEF08A" opacity="0.88"/>
+            <circle cx="41" cy="80.5" r="2.2" fill="#F97316" opacity="0.85"/>
+            <circle cx="55.5" cy="80" r="1.9" fill="#EA580C" opacity="0.82"/>
+          ` : ''}
+        `;
+
+        const buildSmokeSvg = (baseY, op) => {
+          if (!op) return '';
+          const puffs = [
+            { cx: 45, cy: baseY, rx: 6.5, ry: 5.5, sx: '-7px', sx2: '6px', dur: '3.4s', delay: '0s' },
+            { cx: 51, cy: baseY - 2, rx: 7.5, ry: 6, sx: '8px', sx2: '-5px', dur: '3.9s', delay: '0.9s' },
+            { cx: 47, cy: baseY - 4, rx: 8.5, ry: 6.5, sx: '-5px', sx2: '7px', dur: '4.3s', delay: '1.8s' },
+            { cx: 50, cy: baseY - 1, rx: 6, ry: 5, sx: '6px', sx2: '-6px', dur: '3.6s', delay: '2.7s' }
+          ];
+          return `
+            <g filter="url(#vbSmokeBlur_${uid})">
+              ${puffs.map(p => `<ellipse class="fl-smoke" cx="${p.cx}" cy="${p.cy}" rx="${p.rx}" ry="${p.ry}" fill="${smokeCol}" style="--sm-op:${op};--sx:${p.sx};--sx2:${p.sx2};--sdur:${p.dur};--sdelay:${p.delay};"/>`).join('')}
+            </g>
+          `;
+        };
+
         if (!isLit) {
           return `
-            <svg viewBox="0 0 80 86" width="${size}" height="${Math.round(size * 1.07)}" aria-hidden="true">
+            <svg viewBox="0 0 96 96" width="94" height="94" aria-hidden="true">
               <defs>
-                <linearGradient id="vbOffO_${uid}" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#94A3B8" stop-opacity="0.55"/>
-                  <stop offset="100%" stop-color="#64748B" stop-opacity="0.45"/>
-                </linearGradient>
-                <linearGradient id="vbOffI_${uid}" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#CBD5E1" stop-opacity="0.65"/>
-                  <stop offset="100%" stop-color="#94A3B8" stop-opacity="0.4"/>
-                </linearGradient>
+                ${logDefs}
+                <radialGradient id="vbSmold_${uid}" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#F97316" stop-opacity="0.62"/>
+                  <stop offset="55%" stop-color="#B91C1C" stop-opacity="0.30"/>
+                  <stop offset="100%" stop-color="#B91C1C" stop-opacity="0"/>
+                </radialGradient>
               </defs>
-              <ellipse cx="40" cy="74" rx="18" ry="4" fill="rgba(148,163,184,0.2)"/>
-              <path d="M40 12 C46 25, 58 34, 59 50 C60 64, 51 74, 40 74 C29 74, 20 64, 21 50 C22 36, 33 27, 40 12 Z" fill="url(#vbOffO_${uid})"/>
-              <path d="M40 34 C44 43, 50 49, 49 59 C48 67, 44 71, 40 71 C36 71, 32 67, 31 59 C30 49, 36 43, 40 34 Z" fill="url(#vbOffI_${uid})"/>
+              ${backLogSvg}
+              ${buildSmokeSvg(64, stage.smokeOp)}
+              <circle class="fl-smolder" cx="48" cy="72" r="11" fill="url(#vbSmold_${uid})"/>
+              <circle class="fl-smolder" cx="45" cy="73" r="1.9" fill="#F97316"/>
+              <circle class="fl-smolder" cx="51.5" cy="73.5" r="1.5" fill="#EA580C"/>
+              <circle class="fl-smolder" cx="48.5" cy="71" r="1.2" fill="#FACC15"/>
+              ${frontLogsSvg}
             </svg>
           `;
         }
+
+        const s = stage.scale;
         const emberSpecs = [
-          { cx: 24, cy: 30, r: 2.1, fill: '#FDE047', ex: '-5px', dur: '1.8s', delay: '0s' },
-          { cx: 56, cy: 32, r: 1.9, fill: '#FB923C', ex: '6px',  dur: '2.1s', delay: '0.5s' },
-          { cx: 43, cy: 17, r: 2.0, fill: '#FEF08A', ex: '3px',  dur: '1.65s', delay: '0.9s' },
-          { cx: 31, cy: 20, r: 1.6, fill: '#FACC15', ex: '-4px', dur: '2.25s', delay: '1.2s' },
-          { cx: 51, cy: 22, r: 1.8, fill: '#FEF9C3', ex: '5px',  dur: '1.95s', delay: '0.3s' },
-          { cx: 38, cy: 12, r: 1.5, fill: '#FFFBEB', ex: '-2px', dur: '1.7s', delay: '0.7s' }
+          { cx: 30, cy: 36, r: 2.0, fill: '#FDE047', ex: '-6px', dur: '1.8s', delay: '0s' },
+          { cx: 66, cy: 38, r: 1.8, fill: '#FB923C', ex: '7px',  dur: '2.1s', delay: '0.5s' },
+          { cx: 51, cy: 20, r: 1.9, fill: '#FEF08A', ex: '3px',  dur: '1.65s', delay: '0.9s' },
+          { cx: 37, cy: 24, r: 1.6, fill: '#FACC15', ex: '-5px', dur: '2.25s', delay: '1.2s' },
+          { cx: 60, cy: 26, r: 1.7, fill: '#FEF9C3', ex: '5px',  dur: '1.95s', delay: '0.3s' },
+          { cx: 46, cy: 14, r: 1.5, fill: '#FFFBEB', ex: '-2px', dur: '1.7s', delay: '0.7s' }
         ].slice(0, stage.embers);
 
         const embersSvg = emberSpecs.map(e =>
           `<circle class="fl-ember" cx="${e.cx}" cy="${e.cy}" r="${e.r}" fill="${e.fill}" style="--ex:${e.ex};--dur:${e.dur};--delay:${e.delay};"/>`
         ).join('');
 
+        const sideTonguesSvg = stage.sideTongues ? `
+          <path class="fl-side-l" d="M29 36 C34 46, 39 56, 37 74 C31 74, 24 67, 24 55 C24 46, 26 42, 29 36 Z" fill="url(#vbOuter_${uid})"/>
+          <path class="fl-side-r" d="M67 39 C72 49, 73 61, 66 74 C60 74, 58 63, 60 54 C61 48, 64 44, 67 39 Z" fill="url(#vbOuter_${uid})"/>
+        ` : '';
+
         return `
-          <svg viewBox="0 0 80 86" width="${size}" height="${Math.round(size * 1.07)}" aria-hidden="true">
+          <svg viewBox="0 0 96 96" width="94" height="94" aria-hidden="true">
             <defs>
+              ${logDefs}
               <radialGradient id="vbAura_${uid}" cx="50%" cy="56%" r="50%">
                 <stop offset="0%" stop-color="#FACC15" stop-opacity="${Math.min(0.65, stage.glow + 0.14)}"/>
                 <stop offset="48%" stop-color="#F97316" stop-opacity="${stage.glow}"/>
                 <stop offset="100%" stop-color="#DC2626" stop-opacity="0"/>
               </radialGradient>
-              <radialGradient id="vbBase_${uid}" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#FB923C" stop-opacity="0.52"/>
-                <stop offset="100%" stop-color="#EA580C" stop-opacity="0"/>
+              <radialGradient id="vbCoals_${uid}" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FACC15" stop-opacity="0.72"/>
+                <stop offset="48%" stop-color="#F97316" stop-opacity="0.58"/>
+                <stop offset="100%" stop-color="#B91C1C" stop-opacity="0"/>
               </radialGradient>
               <linearGradient id="vbOuter_${uid}" x1="0.45" y1="0" x2="0.55" y2="1">
                 <stop offset="0%" stop-color="#FDE047"/>
@@ -4283,15 +4392,18 @@ function doPost(e) {
                 <stop offset="100%" stop-color="#FBBF24"/>
               </linearGradient>
             </defs>
-            <circle class="fl-aura" cx="40" cy="48" r="36" fill="url(#vbAura_${uid})"/>
-            <ellipse cx="40" cy="76" rx="22" ry="5.5" fill="url(#vbBase_${uid})"/>
-            <!-- Outer licking crimson-to-gold flame -->
-            <path class="fl-outer" d="M41 5 C45 17, 54 22, 57 34 C59 29, 62 32, 62 41 C65 56, 56 75, 40 76 C24 75, 15 58, 18 42 C19 35, 22 32, 24 37 C25 25, 35 19, 41 5 Z" fill="url(#vbOuter_${uid})"/>
-            <!-- Mid swirling golden-amber tongue -->
-            <path class="fl-mid" d="M39 20 C45 31, 53 40, 53 54 C53 66, 47 73, 40 73 C32 73, 26 65, 27 53 C27 42, 34 33, 39 20 Z" fill="url(#vbMid_${uid})"/>
-            <!-- Incandescent white-cream inner heart -->
-            <path class="fl-core" d="M40 38 C44 46, 47 52, 46 61 C45 68, 43 71, 40 71 C37 71, 35 68, 34 61 C33 52, 36 46, 40 38 Z" fill="url(#vbCore_${uid})"/>
-            ${embersSvg}
+            <circle class="fl-aura" cx="48" cy="${Math.round(74 - 28 * s)}" r="${Math.round(24 + 20 * s)}" fill="url(#vbAura_${uid})"/>
+            ${backLogSvg}
+            <ellipse cx="48" cy="77" rx="24" ry="7.5" fill="url(#vbCoals_${uid})"/>
+            ${stage.smokeOp > 0 ? buildSmokeSvg(Math.round(72 - 50 * s), stage.smokeOp) : ''}
+            <g transform="translate(48 75) scale(${s.toFixed(2)}) translate(-48 -75)">
+              ${sideTonguesSvg}
+              <path class="fl-outer" d="M49 12 C53 24, 62 29, 64 41 C66 36, 69 39, 69 47 C72 60, 63 76, 48 77 C33 76, 24 62, 27 48 C28 41, 31 38, 33 43 C34 31, 43 26, 49 12 Z" fill="url(#vbOuter_${uid})"/>
+              <path class="fl-mid" d="M47 26 C53 37, 60 45, 60 58 C60 69, 54 75, 48 75 C41 75, 35 68, 36 57 C36 47, 42 38, 47 26 Z" fill="url(#vbMid_${uid})"/>
+              <path class="fl-core" d="M48 44 C52 51, 54 57, 53 65 C52 71, 50 74, 48 74 C46 74, 44 71, 43 65 C42 57, 44 51, 48 44 Z" fill="url(#vbCore_${uid})"/>
+              ${embersSvg}
+            </g>
+            ${frontLogsSvg}
           </svg>
         `;
       }
@@ -4302,7 +4414,7 @@ function doPost(e) {
           ? (runLen >= 7 ? 17 : (runLen >= 4 ? 15 : (runLen >= 2 ? 13.5 : 11.5)))
           : (runLen >= 7 ? 20 : (runLen >= 4 ? 17.5 : (runLen >= 2 ? 15 : 13)));
         const halo = runLen >= 3 ? `<span class="cal-flame-glow" style="width:${px + 7}px;height:${px + 7}px;"></span>` : '';
-        const spark = runLen >= 7 ? `<circle cx="19" cy="6" r="1.4" fill="#FEF08A"/>` : '';
+        const spark = runLen >= 7 ? `<circle cx="19" cy="5.5" r="1.4" fill="#FEF08A"/>` : '';
         const baseStop = runLen >= 7 ? '#B91C1C' : (runLen >= 4 ? '#DC2626' : '#EA580C');
         return `${halo}<svg viewBox="0 0 24 26" width="${px}" height="${Math.round(px * 1.08)}" style="position:relative;z-index:1;overflow:visible;flex-shrink:0;" aria-label="Chuỗi ${runLen} ngày">
           <defs>
@@ -4316,9 +4428,11 @@ function doPost(e) {
               <stop offset="100%" stop-color="#F59E0B"/>
             </linearGradient>
           </defs>
-          <path d="M12.4 1.5 C14.5 6.5, 19.2 9.4, 19.3 15.4 C19.4 20.6, 16.2 24.2, 12 24.2 C7.8 24.2, 4.6 20.6, 4.7 15.4 C4.8 11.4, 7.2 9.2, 8.2 10.6 C8.4 6.8, 10.8 4.8, 12.4 1.5 Z" fill="url(#vbSmO_${uid})"/>
-          <path d="M11.8 8.2 C14.2 12, 16.4 14.5, 16.1 18.4 C15.8 21.6, 14 23.2, 12 23.2 C10 23.2, 8.2 21.6, 7.9 18.4 C7.6 14.8, 9.8 12, 11.8 8.2 Z" fill="url(#vbSmM_${uid})"/>
-          <path d="M12 14.5 C13.2 16.8, 14.1 18.4, 13.8 20.4 C13.6 21.9, 12.9 22.6, 12 22.6 C11.1 22.6, 10.4 21.9, 10.2 20.4 C9.9 18.4, 10.8 16.8, 12 14.5 Z" fill="#FFFBEB"/>
+          <path d="M12.4 1.5 C14.5 6.2, 19 9, 19.1 14.5 C19.2 19.2, 16.1 22.4, 12 22.4 C7.9 22.4, 4.8 19.2, 4.9 14.5 C5 10.8, 7.3 8.8, 8.3 10.1 C8.5 6.5, 10.8 4.6, 12.4 1.5 Z" fill="url(#vbSmO_${uid})"/>
+          <path d="M11.8 7.8 C14.1 11.4, 16.2 13.7, 15.9 17.3 C15.6 20.2, 13.9 21.6, 12 21.6 C10.1 21.6, 8.4 20.2, 8.1 17.3 C7.8 14, 9.9 11.4, 11.8 7.8 Z" fill="url(#vbSmM_${uid})"/>
+          <path d="M12 13.8 C13.1 15.9, 13.9 17.3, 13.7 19.2 C13.5 20.5, 12.8 21.1, 12 21.1 C11.2 21.1, 10.5 20.5, 10.3 19.2 C10.1 17.3, 10.9 15.9, 12 13.8 Z" fill="#FFFBEB"/>
+          <line x1="5.5" y1="22.4" x2="18.5" y2="25.2" stroke="#6B3E1F" stroke-width="2.1" stroke-linecap="round"/>
+          <line x1="18.5" y1="22.4" x2="5.5" y2="25.2" stroke="#3A2010" stroke-width="2.1" stroke-linecap="round"/>
           ${spark}
         </svg>`;
       }
