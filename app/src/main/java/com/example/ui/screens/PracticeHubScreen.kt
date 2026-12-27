@@ -342,18 +342,18 @@ private fun PracticeModeCard(
         elevation = CardDefaults.cardElevation(defaultElevation = if (isDark) 0.dp else 2.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 98.dp)
+            .heightIn(min = 76.dp)
             .testTag("practice_card_${type.key}")
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 15.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(50.dp)
+                    .size(46.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)),
                 contentAlignment = Alignment.Center
@@ -362,48 +362,36 @@ private fun PracticeModeCard(
                     imageVector = icon,
                     contentDescription = type.title,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
             Spacer(modifier = Modifier.width(14.dp))
-            Column(
+            Row(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Text(
+                    text = type.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Text(
-                        text = type.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        text = type.badge,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                        Text(
-                            text = type.badge,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
                 }
-                Text(
-                    text = type.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    minLines = 2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
             Spacer(modifier = Modifier.width(6.dp))
             Icon(
@@ -621,25 +609,14 @@ fun PracticeConfigBottomSheet(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = if (selectedBookIds.isEmpty()) {
-                                                "Chọn tủ và sách ôn tập"
+                                                "Chọn tủ & sách"
                                             } else {
-                                                "Đã chọn ${selectedBookIds.size}/${allBookIds.size} sách"
+                                                "${selectedBookIds.size}/${allBookIds.size} sách • ${wordsInSelectedBooks.size} từ"
                                             },
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = if (selectedBookIds.isEmpty()) {
-                                                "Chạm để mở danh sách tủ sách"
-                                            } else {
-                                                "${wordsInSelectedBooks.size} từ khả dụng • Chạm để đổi"
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
                                             color = if (selectedBookIds.isEmpty()) {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                                MaterialTheme.colorScheme.onSurface
                                             } else {
                                                 MaterialTheme.colorScheme.primary
                                             },
@@ -675,18 +652,13 @@ fun PracticeConfigBottomSheet(
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = "Chọn từ cụ thể trong sách",
+                                                text = if (customWordSelectionEnabled) {
+                                                    "Chọn từ (${selectedWordIds.intersect(wordsInSelectedBooks.map { it.id }.toSet()).size})"
+                                                } else {
+                                                    "Chọn từ cụ thể"
+                                                },
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.Medium
-                                            )
-                                            Text(
-                                                text = if (customWordSelectionEnabled) {
-                                                    "Đang chọn ${selectedWordIds.intersect(wordsInSelectedBooks.map { it.id }.toSet()).size} từ"
-                                                } else {
-                                                    "Mặc định ôn toàn bộ từ trong sách đã chọn"
-                                                },
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                         Switch(
@@ -765,19 +737,17 @@ fun PracticeConfigBottomSheet(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Số lượng từ kiểm tra",
+                                        text = "Số lượng từ",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold
                                     )
-                                    Text(
-                                        text = if (eligibleBaseWords.isEmpty()) {
-                                            "Chọn sách để xác định giới hạn tối đa"
-                                        } else {
-                                            "Tối đa $maxSelectableCount từ khả dụng"
-                                        },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                    if (eligibleBaseWords.isNotEmpty()) {
+                                        Text(
+                                            text = "Tối đa $maxSelectableCount",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                                 OutlinedTextField(
                                     value = questionCountText,
@@ -871,18 +841,12 @@ fun PracticeConfigBottomSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Tự động đổi màu dấu chân mèo",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = "Thuộc → xanh lục, chưa thuộc → đỏ sau khi làm bài",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            Text(
+                                text = "Tự đổi màu dấu chân mèo",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.weight(1f)
+                            )
                             Switch(
                                 checked = autoMarkKnown,
                                 onCheckedChange = { autoMarkKnown = it }
@@ -892,32 +856,27 @@ fun PracticeConfigBottomSheet(
 
                     1 -> {
                         // Xem tab: Display visibility options
-                        Text(
-                            text = "Các mục hiển thị trong bài tập",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
                         ToggleSettingRow(
-                            title = "Hiển thị từ vựng (Tiếng Anh)",
-                            subtitle = "Hiện từ gốc hoặc gợi ý mặt thẻ tiếng Anh",
+                            title = "Tiếng Anh",
+                            subtitle = "",
                             checked = showEnglish,
                             onCheckedChange = { showEnglish = it }
                         )
                         ToggleSettingRow(
-                            title = "Hiển thị nghĩa tiếng Việt",
-                            subtitle = "Hiện nghĩa tiếng Việt trên thẻ và gợi ý đọc hiểu",
+                            title = "Nghĩa tiếng Việt",
+                            subtitle = "",
                             checked = showVietnamese,
                             onCheckedChange = { showVietnamese = it }
                         )
                         ToggleSettingRow(
-                            title = "Hiển thị cách phát âm (IPA)",
-                            subtitle = "Hiện phiên âm quốc tế bên dưới từ vựng",
+                            title = "Phiên âm (IPA)",
+                            subtitle = "",
                             checked = showIpa,
                             onCheckedChange = { showIpa = it }
                         )
                         ToggleSettingRow(
-                            title = "Hiển thị câu ví dụ",
-                            subtitle = "Hiện ngữ cảnh sử dụng khi xem đáp án",
+                            title = "Câu ví dụ",
+                            subtitle = "",
                             checked = showExample,
                             onCheckedChange = { showExample = it }
                         )
@@ -927,7 +886,7 @@ fun PracticeConfigBottomSheet(
                         // Giọng nói tab: Voice configuration
                         ToggleSettingRow(
                             title = "Tự động phát âm",
-                            subtitle = "Đọc từ tiếng Anh tự động khi chuyển sang câu mới",
+                            subtitle = "",
                             checked = autoPlayVoice,
                             onCheckedChange = { autoPlayVoice = it }
                         )
@@ -1018,11 +977,7 @@ fun PracticeConfigBottomSheet(
             ) {
                 if (finalCandidateWords.isEmpty()) {
                     Text(
-                        text = if (selectedBookIds.isEmpty()) {
-                            "Chạm ô Phạm vi tủ & sách phía trên để chọn ít nhất 1 sách."
-                        } else {
-                            "Không có từ vựng nào phù hợp. Hãy thêm từ mới hoặc nới lỏng bộ lọc."
-                        },
+                        text = if (selectedBookIds.isEmpty()) "Chưa chọn sách" else "Không có từ phù hợp",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -1574,11 +1529,13 @@ private fun ToggleSettingRow(
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium
             )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         Spacer(modifier = Modifier.width(12.dp))
         Switch(checked = checked, onCheckedChange = onCheckedChange)

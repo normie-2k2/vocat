@@ -3,6 +3,8 @@ package com.example.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -40,6 +42,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.TableView
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
@@ -124,6 +127,7 @@ fun SettingsScreen(
     onGenerateJsonBackup: suspend () -> String,
     onGenerateCsvBackup: suspend () -> String,
     onImportBackupContent: (String, Boolean) -> Unit,
+    onImportExcelBytes: (ByteArray, String) -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -194,17 +198,33 @@ fun SettingsScreen(
         if (uri != null) {
             scope.launch {
                 try {
-                    val content = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)
-                            ?.use { it.readText() }.orEmpty()
+                    val fileName = withContext(Dispatchers.IO) { queryDisplayName(context, uri) }
+                    val rawBytes = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
                     }
-                    if (content.isBlank()) {
-                        onShowMessage("Tệp trống, không có dữ liệu để nhập")
+                    if (rawBytes.isEmpty()) {
+                        onShowMessage("Tệp trống")
                         return@launch
                     }
+                    val isZip = rawBytes.size >= 4 && rawBytes[0] == 0x50.toByte() && rawBytes[1] == 0x4B.toByte()
+                    val isOle2 = rawBytes.size >= 4 && rawBytes[0] == 0xD0.toByte() && rawBytes[1] == 0xCF.toByte()
+                    val lowerName = fileName.lowercase()
+                    if (isZip || isOle2 || lowerName.endsWith(".xlsx") || lowerName.endsWith(".xls")) {
+                        onImportExcelBytes(rawBytes, fileName)
+                        return@launch
+                    }
+                    val content = rawBytes.toString(Charsets.UTF_8)
                     val trimmed = content.trimStart()
-                    val isJson = trimmed.startsWith("{") || trimmed.startsWith("[")
-                    onImportBackupContent(content, isJson)
+                    if (trimmed.isEmpty()) {
+                        onShowMessage("Tệp trống")
+                        return@launch
+                    }
+                    if (trimmed.startsWith("<?xml", ignoreCase = true) || trimmed.contains("<Workbook", ignoreCase = true)) {
+                        onImportExcelBytes(rawBytes, fileName)
+                    } else {
+                        val isJson = trimmed.startsWith("{") || trimmed.startsWith("[")
+                        onImportBackupContent(content, isJson)
+                    }
                 } catch (e: Exception) {
                     onShowMessage("Không thể đọc tệp: ${e.localizedMessage ?: "Lỗi"}")
                 }
@@ -238,9 +258,9 @@ fun SettingsScreen(
 
             item {
                 val sheetSummary = when {
-                    preferences.appsScriptUrl.isNotBlank() -> "Đã liên kết Apps Script 2 chiều"
-                    preferences.publicSheetUrl.isNotBlank() -> "Đã lưu liên kết Sheet công khai"
-                    else -> "Đồng bộ 2 chiều & nhập Sheet"
+                    preferences.appsScriptUrl.isNotBlank() -> "Apps Script 2 chiều"
+                    preferences.publicSheetUrl.isNotBlank() -> "Sheet công khai"
+                    else -> "Chưa liên kết"
                 }
                 CompactSettingsRow(
                     icon = CatIcons.SheetSync,
@@ -267,7 +287,7 @@ fun SettingsScreen(
                 CompactSettingsRow(
                     icon = CatIcons.Backup,
                     title = "Sao lưu & Khôi phục",
-                    summary = "Xuất hoặc nhập tệp JSON / CSV",
+                    summary = "Excel / JSON / CSV",
                     testTag = "settings_row_backup",
                     isDark = isDark,
                     onClick = { activeSheet = SettingsSheetType.BACKUP }
@@ -800,12 +820,51 @@ fun SettingsScreen(
                             }
                         }
 
+                        Button(
+                            onClick = {
+                                importFileLauncher.launch(
+                                    arrayOf(
+                                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                        "application/vnd.ms-excel",
+                                        "text/csv",
+                                        "text/comma-separated-values",
+                                        "*/*"
+                                    )
+                                )
+                            },
+                            enabled = !isSyncing,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("import_excel_button")
+                        ) {
+                            if (isSyncing) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            } else {
+                                Icon(Icons.Rounded.TableView, contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Nhập tài liệu Excel (.xlsx)")
+                        }
+
                         OutlinedButton(
                             onClick = {
                                 importFileLauncher.launch(
-                                    arrayOf("application/json", "text/csv", "text/comma-separated-values", "text/plain", "*/*")
+                                    arrayOf(
+                                        "application/json",
+                                        "text/csv",
+                                        "text/comma-separated-values",
+                                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                        "text/plain",
+                                        "*/*"
+                                    )
                                 )
                             },
+                            enabled = !isSyncing,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
@@ -813,7 +872,7 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Nhập từ tệp JSON / CSV")
+                            Text("Nhập JSON / CSV")
                         }
                     }
 
@@ -1018,4 +1077,17 @@ private fun SheetHeader(icon: ImageVector, title: String) {
             color = MaterialTheme.colorScheme.onSurface
         )
     }
+}
+
+private fun queryDisplayName(context: Context, uri: Uri): String {
+    return runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0) cursor.getString(idx) else null
+            } else null
+        }
+    }.getOrNull()?.takeIf { it.isNotBlank() }
+        ?: uri.lastPathSegment?.substringAfterLast('/')
+        ?: "Excel"
 }

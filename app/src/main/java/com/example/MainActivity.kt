@@ -530,6 +530,9 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                                                 onImportBackupContent = { content, isJson ->
                                                     viewModel.importBackupContent(content, isJson)
                                                 },
+                                                onImportExcelBytes = { bytes, fileName ->
+                                                    viewModel.importExcelFile(bytes, fileName)
+                                                },
                                                 onShowMessage = { viewModel.showMessage(it) }
                                             )
                                         }

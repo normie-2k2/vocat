@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -90,12 +91,14 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
-// Semantic Flame palette (preserved even in monochrome themes so streaks stay vibrant)
+// Semantic realistic Fire palette (preserved across all themes including Monochrome)
+private val FlameCrimson = Color(0xFFB91C1C)
 private val FlameDeepOrange = Color(0xFFEA580C)
 private val FlameOrange = Color(0xFFF97316)
 private val FlameAmber = Color(0xFFFB923C)
 private val FlameCoreGold = Color(0xFFFACC15)
 private val FlameCoreBright = Color(0xFFFEF08A)
+private val FlameIncandescent = Color(0xFFFFFBEB)
 
 private enum class CalendarFilter(val label: String) {
     ALL("Tất cả"),
@@ -106,74 +109,67 @@ private enum class CalendarFilter(val label: String) {
 private data class FlameStage(
     val level: Int,
     val title: String,
-    val subtitle: String,
     val nextMilestone: Int?,
     val prevMilestone: Int,
     val flameScale: Float,
     val glowAlpha: Float,
-    val showSparks: Boolean
+    val sparkCount: Int
 )
 
 private fun flameStageForStreak(streak: Int): FlameStage = when {
     streak <= 0 -> FlameStage(
         level = 0,
         title = "Chưa nhóm lửa",
-        subtitle = "Học 1 bài tập hoặc thêm từ hôm nay để thắp lửa!",
         nextMilestone = 1,
         prevMilestone = 0,
-        flameScale = 0.56f,
+        flameScale = 0.58f,
         glowAlpha = 0.0f,
-        showSparks = false
+        sparkCount = 0
     )
     streak <= 2 -> FlameStage(
         level = 1,
         title = "Cấp 1 • Đốm lửa nhỏ",
-        subtitle = "Khởi đầu tuyệt vời! Duy trì tiếp để ngọn lửa lớn hơn.",
         nextMilestone = 3,
         prevMilestone = 0,
-        flameScale = 0.68f,
-        glowAlpha = 0.16f,
-        showSparks = false
+        flameScale = 0.72f,
+        glowAlpha = 0.22f,
+        sparkCount = 2
     )
     streak <= 6 -> FlameStage(
         level = 2,
-        title = "Cấp 2 • Ngọn lửa đều",
-        subtitle = "Thói quen đang hình thành rõ rệt mỗi ngày!",
+        title = "Cấp 2 • Lửa đều",
         nextMilestone = 7,
         prevMilestone = 3,
-        flameScale = 0.80f,
-        glowAlpha = 0.24f,
-        showSparks = false
+        flameScale = 0.84f,
+        glowAlpha = 0.30f,
+        sparkCount = 3
     )
     streak <= 13 -> FlameStage(
         level = 3,
-        title = "Cấp 3 • Ngọn lửa bùng cháy",
-        subtitle = "Chuỗi rèn luyện cực kỳ ấn tượng, tiếp tục giữ nhiệt!",
+        title = "Cấp 3 • Bùng cháy",
         nextMilestone = 14,
         prevMilestone = 7,
-        flameScale = 0.92f,
-        glowAlpha = 0.32f,
-        showSparks = true
+        flameScale = 0.94f,
+        glowAlpha = 0.38f,
+        sparkCount = 4
     )
     streak <= 29 -> FlameStage(
         level = 4,
-        title = "Cấp 4 • Rực cháy bền bỉ",
-        subtitle = "Kỷ luật đáng nể — ngọn lửa của bạn đang cháy rực!",
+        title = "Cấp 4 • Rực cháy",
         nextMilestone = 30,
         prevMilestone = 14,
-        flameScale = 1.02f,
-        glowAlpha = 0.40f,
-        showSparks = true
+        flameScale = 1.03f,
+        glowAlpha = 0.45f,
+        sparkCount = 5
     )
     else -> FlameStage(
         level = 5,
-        title = "Cấp 5 • Ngọn lửa bất diệt",
-        subtitle = "Đỉnh cao bền bỉ! Bạn đã giữ lửa suốt hơn 30 ngày liên tiếp.",
+        title = "Cấp 5 • Bất diệt",
         nextMilestone = null,
         prevMilestone = 30,
         flameScale = 1.12f,
-        glowAlpha = 0.48f,
-        showSparks = true
+        glowAlpha = 0.52f,
+        sparkCount = 6
     )
 }
 
@@ -351,7 +347,7 @@ fun ProgressCalendarScreen(
             // Study Statistics Header
             item {
                 Text(
-                    text = "Thống kê học tập",
+                    text = "Thống kê",
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(top = 4.dp)
                 )
@@ -369,7 +365,7 @@ fun ProgressCalendarScreen(
                         StatMetricCard(
                             icon = Icons.Rounded.LocalFireDepartment,
                             tint = FlameOrange,
-                            label = "Kỷ lục chuỗi lửa",
+                            label = "Kỷ lục",
                             value = "$longestStreak ngày",
                             modifier = Modifier
                                 .weight(1f)
@@ -378,7 +374,7 @@ fun ProgressCalendarScreen(
                         StatMetricCard(
                             icon = Icons.AutoMirrored.Rounded.MenuBook,
                             tint = MaterialTheme.colorScheme.primary,
-                            label = "Tổng từ vựng",
+                            label = "Tổng từ",
                             value = "$totalWords từ",
                             modifier = Modifier
                                 .weight(1f)
@@ -394,7 +390,7 @@ fun ProgressCalendarScreen(
                         StatMetricCard(
                             icon = Icons.Rounded.Quiz,
                             tint = successColor,
-                            label = "Phiên bài tập",
+                            label = "Bài tập",
                             value = "${exerciseLogs.size} lần",
                             modifier = Modifier
                                 .weight(1f)
@@ -403,7 +399,7 @@ fun ProgressCalendarScreen(
                         StatMetricCard(
                             icon = Icons.Rounded.TrackChanges,
                             tint = MaterialTheme.colorScheme.secondary,
-                            label = "Độ chính xác TB",
+                            label = "Chính xác",
                             value = "$avgAccuracy%",
                             modifier = Modifier
                                 .weight(1f)
@@ -437,12 +433,12 @@ fun ProgressCalendarScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Tỷ lệ ghi nhớ từ vựng",
+                                text = "Đã thuộc",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "$knownWords / $totalWords đã biết (${(masteryFraction * 100).toInt()}%)",
+                                text = "$knownWords/$totalWords (${(masteryFraction * 100).toInt()}%)",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = successColor
@@ -480,11 +476,7 @@ fun ProgressCalendarScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = when (selectedFilter) {
-                                CalendarFilter.ALL -> "Hoạt động rèn luyện 7 ngày gần nhất"
-                                CalendarFilter.VOCABULARY -> "Hoạt động từ vựng 7 ngày gần nhất"
-                                CalendarFilter.EXERCISE -> "Số câu luyện tập 7 ngày gần nhất"
-                            },
+                            text = "7 ngày gần nhất",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -640,17 +632,13 @@ private fun FlameStreakHeroCard(
                             modifier = Modifier.padding(bottom = 4.dp)
                         )
                     }
-                    Text(
-                        text = if (isLit && !trainedToday) {
-                            "Hôm nay chưa rèn luyện — làm ngay để giữ chuỗi $currentStreak ngày!"
-                        } else {
-                            stage.subtitle
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (isLit && !trainedToday) {
+                        Text(
+                            text = "Hôm nay chưa học",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = FlameDeepOrange
+                        )
+                    }
                 }
             }
 
@@ -663,9 +651,9 @@ private fun FlameStreakHeroCard(
                 ) {
                     Text(
                         text = if (stage.nextMilestone != null) {
-                            "Mốc lửa tiếp theo: ${stage.nextMilestone} ngày"
+                            "Mốc tiếp: ${stage.nextMilestone} ngày"
                         } else {
-                            "Đã đạt ngọn lửa cấp tối đa!"
+                            "Cấp tối đa"
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -698,81 +686,123 @@ private fun GrowingStreakFlameCanvas(
     isDark: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val transition = rememberInfiniteTransition(label = "flame_flicker")
-    val pulse by transition.animateFloat(
-        initialValue = 0.96f,
-        targetValue = 1.05f,
+    val transition = rememberInfiniteTransition(label = "realistic_flame")
+    val flicker by transition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.07f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1350, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 920, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "flame_pulse"
+        label = "flame_flicker"
     )
-    val sparkShift by transition.animateFloat(
+    val sway by transition.animateFloat(
+        initialValue = -1f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1480, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "flame_sway"
+    )
+    val emberPhase by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
+            animation = tween(durationMillis = 2200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
         ),
-        label = "flame_spark_shift"
+        label = "flame_embers"
     )
 
-    val unlitBase = MaterialTheme.colorScheme.outlineVariant
-    val unlitCore = MaterialTheme.colorScheme.surfaceVariant
+    val unlitOuter = MaterialTheme.colorScheme.outlineVariant
+    val unlitMid = MaterialTheme.colorScheme.surfaceVariant
+    val unlitCore = MaterialTheme.colorScheme.surface
 
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val cx = w / 2f
-        val baseY = h * 0.88f
+        val cx = w * 0.50f
+        val baseY = h * 0.90f
 
-        val activeScale = if (isLit) stage.flameScale * pulse else stage.flameScale
-        val flameH = h * 0.72f * activeScale
-        val flameW = w * 0.58f * activeScale
+        val activeScale = if (isLit) stage.flameScale * (0.98f + (flicker - 1f) * 0.45f) else stage.flameScale
+        val flameH = h * 0.74f * activeScale
+        val flameW = w * 0.62f * activeScale
+        val tipSway = if (isLit) sway * flameW * 0.10f else 0f
+        val midSway = if (isLit) -sway * flameW * 0.06f else 0f
 
-        // Outer warm aura glow
+        // 1. Ambient volumetric heat aura + warm ember bed beneath base
         if (isLit && stage.glowAlpha > 0f) {
-            val auraRadius = (w * 0.48f * activeScale).coerceAtMost(w * 0.52f)
+            val auraR = (w * 0.50f * activeScale).coerceAtMost(w * 0.54f)
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        FlameOrange.copy(alpha = stage.glowAlpha),
-                        FlameAmber.copy(alpha = stage.glowAlpha * 0.45f),
+                        FlameCoreGold.copy(alpha = stage.glowAlpha * 0.55f),
+                        FlameOrange.copy(alpha = stage.glowAlpha * 0.48f),
+                        FlameCrimson.copy(alpha = stage.glowAlpha * 0.20f),
                         Color.Transparent
                     ),
-                    center = Offset(cx, baseY - flameH * 0.42f),
-                    radius = auraRadius
+                    center = Offset(cx, baseY - flameH * 0.36f),
+                    radius = auraR
                 ),
-                radius = auraRadius,
-                center = Offset(cx, baseY - flameH * 0.42f)
+                radius = auraR,
+                center = Offset(cx, baseY - flameH * 0.36f)
+            )
+            // Subtle incandescent base reflection
+            drawOval(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        FlameDeepOrange.copy(alpha = stage.glowAlpha * 0.75f),
+                        Color.Transparent
+                    ),
+                    center = Offset(cx, baseY + h * 0.01f),
+                    radius = flameW * 0.58f
+                ),
+                topLeft = Offset(cx - flameW * 0.52f, baseY - h * 0.06f),
+                size = Size(flameW * 1.04f, h * 0.14f)
             )
         } else {
-            // Subtle dim ember ring when unlit
             drawCircle(
-                color = unlitBase.copy(alpha = if (isDark) 0.25f else 0.35f),
-                radius = w * 0.34f,
-                center = Offset(cx, baseY - flameH * 0.42f)
+                color = unlitOuter.copy(alpha = if (isDark) 0.22f else 0.32f),
+                radius = w * 0.32f,
+                center = Offset(cx, baseY - flameH * 0.40f)
             )
         }
 
-        // Outer Flame Silhouette
+        // 2. Organic asymmetric outer flame with licking side tongues
         val outerPath = Path().apply {
-            moveTo(cx, baseY - flameH)
+            val topX = cx + tipSway
+            val topY = baseY - flameH
+            moveTo(topX, topY)
+            // Upper-right organic curve with a licking side shoulder
             cubicTo(
-                cx + flameW * 0.36f, baseY - flameH * 0.66f,
-                cx + flameW * 0.62f, baseY - flameH * 0.36f,
-                cx + flameW * 0.44f, baseY - flameH * 0.12f
+                cx + flameW * 0.12f + tipSway * 0.6f, baseY - flameH * 0.76f,
+                cx + flameW * 0.44f, baseY - flameH * 0.60f,
+                cx + flameW * 0.38f + midSway * 0.4f, baseY - flameH * 0.44f
             )
+            // Side right wisp peak
             cubicTo(
-                cx + flameW * 0.32f, baseY + flameH * 0.04f,
-                cx - flameW * 0.32f, baseY + flameH * 0.04f,
-                cx - flameW * 0.44f, baseY - flameH * 0.12f
+                cx + flameW * 0.54f, baseY - flameH * 0.50f,
+                cx + flameW * 0.60f, baseY - flameH * 0.28f,
+                cx + flameW * 0.46f, baseY - flameH * 0.10f
             )
+            // Rounded base of flame
             cubicTo(
-                cx - flameW * 0.62f, baseY - flameH * 0.36f,
-                cx - flameW * 0.36f, baseY - flameH * 0.66f,
-                cx, baseY - flameH
+                cx + flameW * 0.34f, baseY + flameH * 0.06f,
+                cx - flameW * 0.34f, baseY + flameH * 0.06f,
+                cx - flameW * 0.46f, baseY - flameH * 0.10f
+            )
+            // Left organic shoulder wisp
+            cubicTo(
+                cx - flameW * 0.60f, baseY - flameH * 0.30f,
+                cx - flameW * 0.50f, baseY - flameH * 0.54f,
+                cx - flameW * 0.34f - midSway * 0.35f, baseY - flameH * 0.44f
+            )
+            // Sweep back up to flickering tip
+            cubicTo(
+                cx - flameW * 0.40f, baseY - flameH * 0.66f,
+                cx - flameW * 0.10f + tipSway * 0.5f, baseY - flameH * 0.80f,
+                topX, topY
             )
             close()
         }
@@ -781,69 +811,235 @@ private fun GrowingStreakFlameCanvas(
             drawPath(
                 path = outerPath,
                 brush = Brush.verticalGradient(
-                    colors = listOf(FlameCoreGold, FlameOrange, FlameDeepOrange),
+                    colorStops = arrayOf(
+                        0.00f to FlameCoreGold,
+                        0.28f to FlameOrange,
+                        0.72f to FlameDeepOrange,
+                        1.00f to FlameCrimson
+                    ),
                     startY = baseY - flameH,
-                    endY = baseY
+                    endY = baseY + flameH * 0.05f
                 )
             )
         } else {
-            drawPath(
-                path = outerPath,
-                color = unlitBase.copy(alpha = 0.72f)
-            )
+            drawPath(path = outerPath, color = unlitOuter.copy(alpha = 0.72f))
         }
 
-        // Inner bright core flame
-        val innerH = flameH * 0.56f
-        val innerW = flameW * 0.52f
-        val innerPath = Path().apply {
-            moveTo(cx, baseY - innerH - flameH * 0.06f)
+        // 3. Mid radiant amber-gold flame layer (slightly offset sway for realism)
+        val midH = flameH * 0.72f * (0.97f + (flicker - 1f) * 0.65f)
+        val midW = flameW * 0.66f
+        val midPath = Path().apply {
+            val topX = cx + midSway * 1.15f
+            val topY = baseY - midH - flameH * 0.03f
+            moveTo(topX, topY)
             cubicTo(
-                cx + innerW * 0.45f, baseY - innerH * 0.52f,
-                cx + innerW * 0.46f, baseY - innerH * 0.14f,
-                cx, baseY - flameH * 0.04f
+                cx + midW * 0.34f, baseY - midH * 0.66f,
+                cx + midW * 0.56f, baseY - midH * 0.32f,
+                cx + midW * 0.36f, baseY - flameH * 0.08f
             )
             cubicTo(
-                cx - innerW * 0.46f, baseY - innerH * 0.14f,
-                cx - innerW * 0.45f, baseY - innerH * 0.52f,
-                cx, baseY - innerH - flameH * 0.06f
+                cx + midW * 0.22f, baseY + flameH * 0.03f,
+                cx - midW * 0.22f, baseY + flameH * 0.03f,
+                cx - midW * 0.36f, baseY - flameH * 0.08f
+            )
+            cubicTo(
+                cx - midW * 0.56f, baseY - midH * 0.32f,
+                cx - midW * 0.32f, baseY - midH * 0.66f,
+                topX, topY
             )
             close()
         }
 
         if (isLit) {
             drawPath(
-                path = innerPath,
+                path = midPath,
                 brush = Brush.verticalGradient(
-                    colors = listOf(FlameCoreBright, FlameCoreGold),
-                    startY = baseY - innerH - flameH * 0.06f,
+                    colorStops = arrayOf(
+                        0.00f to FlameCoreBright,
+                        0.45f to FlameCoreGold,
+                        1.00f to FlameOrange
+                    ),
+                    startY = baseY - midH - flameH * 0.03f,
                     endY = baseY
                 )
             )
         } else {
-            drawPath(path = innerPath, color = unlitCore.copy(alpha = 0.85f))
+            drawPath(path = midPath, color = unlitMid.copy(alpha = 0.85f))
         }
 
-        // Floating sparks for Level 3+ streaks
-        if (isLit && stage.showSparks) {
-            val lift = sparkShift * h * 0.09f
-            drawCircle(
-                color = FlameCoreGold.copy(alpha = 0.85f),
-                radius = 2.6.dp.toPx(),
-                center = Offset(cx - flameW * 0.42f, baseY - flameH * 0.78f - lift)
+        // 4. Incandescent white-cream inner heart near base
+        val coreH = flameH * 0.42f * flicker
+        val coreW = flameW * 0.36f
+        val corePath = Path().apply {
+            val topX = cx + tipSway * 0.35f
+            val topY = baseY - coreH - flameH * 0.05f
+            moveTo(topX, topY)
+            cubicTo(
+                cx + coreW * 0.50f, baseY - coreH * 0.48f,
+                cx + coreW * 0.44f, baseY - flameH * 0.08f,
+                cx, baseY - flameH * 0.03f
             )
-            drawCircle(
-                color = FlameAmber.copy(alpha = 0.8f),
-                radius = 2.1.dp.toPx(),
-                center = Offset(cx + flameW * 0.46f, baseY - flameH * 0.68f - lift * 0.7f)
+            cubicTo(
+                cx - coreW * 0.44f, baseY - flameH * 0.08f,
+                cx - coreW * 0.50f, baseY - coreH * 0.48f,
+                topX, topY
             )
-            if (stage.level >= 4) {
+            close()
+        }
+
+        if (isLit) {
+            drawPath(
+                path = corePath,
+                brush = Brush.verticalGradient(
+                    colors = listOf(FlameIncandescent, FlameCoreBright, FlameCoreGold.copy(alpha = 0.88f)),
+                    startY = baseY - coreH - flameH * 0.05f,
+                    endY = baseY
+                )
+            )
+        } else {
+            drawPath(path = corePath, color = unlitCore.copy(alpha = 0.72f))
+        }
+
+        // 5. Rising glowing embers/sparks (cycle smoothly upward and fade out)
+        if (isLit && stage.sparkCount > 0) {
+            val sparkSeeds = listOf(
+                Triple(-0.34f, 0.00f, 2.3f),
+                Triple(0.36f, 0.33f, 2.0f),
+                Triple(-0.14f, 0.62f, 1.9f),
+                Triple(0.22f, 0.18f, 2.2f),
+                Triple(-0.42f, 0.48f, 1.7f),
+                Triple(0.06f, 0.78f, 2.4f)
+            )
+            for (i in 0 until stage.sparkCount.coerceAtMost(sparkSeeds.size)) {
+                val (xBias, phaseOffset, baseRadiusDp) = sparkSeeds[i]
+                val p = (emberPhase + phaseOffset) % 1f
+                val alpha = when {
+                    p < 0.18f -> p / 0.18f
+                    p > 0.70f -> ((1f - p) / 0.30f).coerceIn(0f, 1f)
+                    else -> 1f
+                }
+                val driftX = kotlin.math.sin((p * 6.283f) + i).toFloat() * flameW * 0.08f
+                val sx = cx + xBias * flameW + driftX
+                val sy = baseY - flameH * (0.62f + p * 0.52f)
+                val r = baseRadiusDp.dp.toPx() * (1f - p * 0.45f)
+                val sparkColor = if (i % 2 == 0) FlameCoreBright else FlameAmber
                 drawCircle(
-                    color = FlameCoreBright.copy(alpha = 0.9f),
-                    radius = 2.2.dp.toPx(),
-                    center = Offset(cx + flameW * 0.16f, baseY - flameH * 0.98f - lift * 0.5f)
+                    color = sparkColor.copy(alpha = alpha * 0.90f),
+                    radius = r,
+                    center = Offset(sx, sy)
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun MiniRealisticFlameCanvas(
+    runLen: Int,
+    modifier: Modifier = Modifier
+) {
+    val flameDp = when {
+        runLen >= 7 -> 22.dp
+        runLen >= 4 -> 19.dp
+        runLen >= 2 -> 16.dp
+        else -> 13.dp
+    }
+    Canvas(modifier = modifier.size(flameDp)) {
+        val w = size.width
+        val h = size.height
+        val cx = w * 0.50f
+        val baseY = h * 0.92f
+        val fh = h * 0.82f
+        val fw = w * 0.74f
+
+        // Warm glow halo for streaks >= 3
+        if (runLen >= 3) {
+            val haloAlpha = if (runLen >= 7) 0.36f else 0.22f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(FlameCoreGold.copy(alpha = haloAlpha), Color.Transparent),
+                    center = Offset(cx, baseY - fh * 0.38f),
+                    radius = w * 0.52f
+                ),
+                radius = w * 0.52f,
+                center = Offset(cx, baseY - fh * 0.38f)
+            )
+        }
+
+        // Organic outer crimson-orange flame silhouette
+        val outer = Path().apply {
+            moveTo(cx + fw * 0.04f, baseY - fh)
+            cubicTo(
+                cx + fw * 0.22f, baseY - fh * 0.68f,
+                cx + fw * 0.56f, baseY - fh * 0.44f,
+                cx + fw * 0.44f, baseY - fh * 0.14f
+            )
+            cubicTo(
+                cx + fw * 0.32f, baseY + fh * 0.04f,
+                cx - fw * 0.32f, baseY + fh * 0.04f,
+                cx - fw * 0.44f, baseY - fh * 0.14f
+            )
+            cubicTo(
+                cx - fw * 0.58f, baseY - fh * 0.40f,
+                cx - fw * 0.34f, baseY - fh * 0.64f,
+                cx - fw * 0.22f, baseY - fh * 0.50f
+            )
+            cubicTo(
+                cx - fw * 0.28f, baseY - fh * 0.72f,
+                cx - fw * 0.06f, baseY - fh * 0.86f,
+                cx + fw * 0.04f, baseY - fh
+            )
+            close()
+        }
+        val outerStops = if (runLen >= 7) {
+            arrayOf(0.0f to FlameCoreGold, 0.35f to FlameOrange, 0.78f to FlameDeepOrange, 1.0f to FlameCrimson)
+        } else if (runLen >= 4) {
+            arrayOf(0.0f to FlameCoreGold, 0.45f to FlameOrange, 1.0f to FlameDeepOrange)
+        } else {
+            arrayOf(0.0f to FlameCoreBright, 0.45f to FlameAmber, 1.0f to FlameOrange)
+        }
+        drawPath(
+            path = outer,
+            brush = Brush.verticalGradient(
+                colorStops = outerStops,
+                startY = baseY - fh,
+                endY = baseY
+            )
+        )
+
+        // Bright amber-cream inner flame core
+        val ch = fh * 0.54f
+        val cw = fw * 0.48f
+        val core = Path().apply {
+            moveTo(cx, baseY - ch - fh * 0.04f)
+            cubicTo(
+                cx + cw * 0.52f, baseY - ch * 0.48f,
+                cx + cw * 0.44f, baseY - fh * 0.08f,
+                cx, baseY - fh * 0.03f
+            )
+            cubicTo(
+                cx - cw * 0.44f, baseY - fh * 0.08f,
+                cx - cw * 0.52f, baseY - ch * 0.48f,
+                cx, baseY - ch - fh * 0.04f
+            )
+            close()
+        }
+        drawPath(
+            path = core,
+            brush = Brush.verticalGradient(
+                colors = listOf(FlameIncandescent, FlameCoreBright, FlameCoreGold),
+                startY = baseY - ch - fh * 0.04f,
+                endY = baseY
+            )
+        )
+
+        // Tiny glowing spark above large flames (7+ days)
+        if (runLen >= 7) {
+            drawCircle(
+                color = FlameCoreBright.copy(alpha = 0.92f),
+                radius = 1.25.dp.toPx(),
+                center = Offset(cx + fw * 0.28f, baseY - fh * 0.96f)
+            )
         }
     }
 }
@@ -999,41 +1195,13 @@ private fun MonthlyFlameCalendarCard(
                                                     else -> MaterialTheme.colorScheme.onSurface
                                                 }
                                             )
-                                            // Fixed-height flame slot so all day cells align evenly while flame grows
+                                            // Fixed-height realistic flame slot so day cells align cleanly
                                             Box(
-                                                modifier = Modifier.height(20.dp),
+                                                modifier = Modifier.height(22.dp),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 if (hasFlame) {
-                                                    val flameSize = when {
-                                                        runLen >= 7 -> 19.dp
-                                                        runLen >= 4 -> 16.dp
-                                                        runLen >= 2 -> 13.5.dp
-                                                        else -> 11.dp
-                                                    }
-                                                    val flameTint = when {
-                                                        runLen >= 7 -> FlameDeepOrange
-                                                        runLen >= 4 -> FlameOrange
-                                                        else -> FlameAmber
-                                                    }
-                                                    if (runLen >= 4) {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .size(flameSize + 3.dp)
-                                                                .clip(CircleShape)
-                                                                .background(
-                                                                    FlameCoreGold.copy(
-                                                                        alpha = if (runLen >= 7) 0.30f else 0.18f
-                                                                    )
-                                                                )
-                                                        )
-                                                    }
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.LocalFireDepartment,
-                                                        contentDescription = "Chuỗi rèn luyện $runLen ngày",
-                                                        tint = flameTint,
-                                                        modifier = Modifier.size(flameSize)
-                                                    )
+                                                    MiniRealisticFlameCanvas(runLen = runLen)
                                                 }
                                             }
                                         }
@@ -1043,42 +1211,6 @@ private fun MonthlyFlameCalendarCard(
                         }
                     }
                 }
-            }
-
-            // Compact Flame Legend
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Đốm lửa lớn dần theo chuỗi ngày liên tiếp:",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = Icons.Rounded.LocalFireDepartment,
-                    contentDescription = null,
-                    tint = FlameAmber,
-                    modifier = Modifier.size(11.dp)
-                )
-                Spacer(modifier = Modifier.width(3.dp))
-                Icon(
-                    imageVector = Icons.Rounded.LocalFireDepartment,
-                    contentDescription = null,
-                    tint = FlameOrange,
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(modifier = Modifier.width(3.dp))
-                Icon(
-                    imageVector = Icons.Rounded.LocalFireDepartment,
-                    contentDescription = null,
-                    tint = FlameDeepOrange,
-                    modifier = Modifier.size(18.dp)
-                )
             }
         }
     }

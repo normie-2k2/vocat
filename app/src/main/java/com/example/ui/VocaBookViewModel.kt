@@ -560,6 +560,25 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun importExcelFile(bytes: ByteArray, fileName: String) {
+        viewModelScope.launch {
+            _isSyncing.value = true
+            try {
+                val count = withContext(Dispatchers.IO) {
+                    repository.importExcelBytes(bytes, fileName)
+                }
+                showMessage(
+                    if (count > 0) "Đã nhập $count từ từ Excel"
+                    else "Không tìm thấy từ vựng hợp lệ trong tệp Excel"
+                )
+            } catch (e: Exception) {
+                showMessage(e.localizedMessage ?: "Lỗi đọc tệp Excel")
+            } finally {
+                _isSyncing.value = false
+            }
+        }
+    }
+
     fun importStarter5000Words(autoSeed: Boolean = false) {
         viewModelScope.launch {
             runStarter5000Import(autoSeed = autoSeed)

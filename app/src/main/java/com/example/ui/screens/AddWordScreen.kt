@@ -423,7 +423,7 @@ fun AddWordScreen(
                                         }
                                     }
                                 },
-                                label = { Text("Từ vựng tiếng Anh *") },
+                                label = { Text("Tiếng Anh *") },
                                 singleLine = true,
                                 trailingIcon = {
                                     if (english.isNotEmpty()) {
@@ -488,7 +488,7 @@ fun AddWordScreen(
                                 vietnamese = it
                                 validationError = null
                             },
-                            label = { Text("Nghĩa tiếng Việt *") },
+                            label = { Text("Tiếng Việt *") },
                             minLines = 1,
                             maxLines = 3,
                             trailingIcon = {
@@ -547,7 +547,7 @@ fun AddWordScreen(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Text(
-                                            text = "Tùy chọn nghĩa",
+                                            text = "Gợi ý nghĩa",
                                             style = MaterialTheme.typography.labelLarge,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -571,7 +571,7 @@ fun AddWordScreen(
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Thêm tùy chọn")
+                                        Text("Thêm")
                                     }
                                 }
 
@@ -732,7 +732,7 @@ fun AddWordScreen(
                                         ) {
                                             Text(
                                                 text = (suggestionState as? WordSuggestionUiState.Error)?.message
-                                                    ?: "Chưa tìm thấy nghĩa gợi ý — thử tra lại hoặc tự thêm.",
+                                                    ?: "Chưa có gợi ý",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.weight(1f)
@@ -835,7 +835,7 @@ fun AddWordScreen(
                             OutlinedTextField(
                                 value = ipa,
                                 onValueChange = { ipa = it },
-                                label = { Text("Phiên âm (IPA)") },
+                                label = { Text("IPA") },
                                 singleLine = true,
                                 shape = MaterialTheme.shapes.small,
                                 modifier = Modifier
@@ -904,7 +904,7 @@ fun AddWordScreen(
                         OutlinedTextField(
                             value = exampleTranslation,
                             onValueChange = { exampleTranslation = it },
-                            label = { Text("Nghĩa dịch câu ví dụ") },
+                            label = { Text("Dịch ví dụ") },
                             minLines = 1,
                             maxLines = 3,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -954,7 +954,7 @@ fun AddWordScreen(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Lưu từ vựng")
+                                Text("Lưu")
                             }
                         }
                     }
@@ -1146,16 +1146,11 @@ fun AddWordScreen(
                             }
                         }
                     }
-                    Text(
-                        text = "Bạn muốn thay thế từ đã có bằng nội dung mới hay tiếp tục thêm một mục mới?",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                     Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 4.dp)
+                            .padding(top = 2.dp)
                     ) {
                         Button(
                             onClick = {

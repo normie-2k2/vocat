@@ -429,6 +429,11 @@ class VocaBookRepository(
         return importRows(rows, "CSV")
     }
 
+    suspend fun importExcelBytes(bytes: ByteArray, fileName: String): Int {
+        val rows = syncManager.parseExcelBytes(bytes, fileName)
+        return importRows(rows, "Excel")
+    }
+
     suspend fun importFromPublicGoogleSheet(url: String): Int {
         val rows = syncManager.fetchPublicGoogleSheet(url)
         return importRows(rows, "Google Sheet")

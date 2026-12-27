@@ -969,10 +969,31 @@
       border-color: var(--primary);
     }
 
-    /* Flame Streak Hero & Growing Daily Flames (semantic fire palette preserved across themes) */
-    @keyframes flameFlicker {
-      0%, 100% { transform: scale(1) translateY(0); }
-      50% { transform: scale(1.055) translateY(-1.5px); }
+    /* Realistic Volumetric Flame Streak Hero & Daily Flames */
+    @keyframes flameOuterSway {
+      0%, 100% { transform: scaleX(1) scaleY(1) skewX(0deg); }
+      25% { transform: scaleX(0.97) scaleY(1.04) skewX(-2.2deg); }
+      55% { transform: scaleX(1.03) scaleY(0.97) skewX(2.4deg); }
+      80% { transform: scaleX(0.985) scaleY(1.025) skewX(-1.2deg); }
+    }
+    @keyframes flameMidSway {
+      0%, 100% { transform: scaleX(1) scaleY(1) skewX(0deg); }
+      30% { transform: scaleX(1.04) scaleY(0.96) skewX(2.8deg); }
+      65% { transform: scaleX(0.96) scaleY(1.05) skewX(-2.5deg); }
+    }
+    @keyframes flameCorePulse {
+      0%, 100% { transform: scale(1); opacity: 0.96; }
+      50% { transform: scale(1.06, 1.09); opacity: 1; }
+    }
+    @keyframes flameAuraPulse {
+      0%, 100% { transform: scale(0.96); opacity: 0.85; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    @keyframes emberRise {
+      0% { transform: translate(0, 6px) scale(0.8); opacity: 0; }
+      18% { opacity: 0.95; }
+      80% { opacity: 0.5; }
+      100% { transform: translate(var(--ex, 3px), -18px) scale(0.25); opacity: 0; }
     }
     .flame-hero-card {
       background: var(--surface);
@@ -986,15 +1007,40 @@
       border-color: rgba(249, 115, 22, 0.48) !important;
     }
     .flame-stage-svg {
-      width: 86px;
-      height: 86px;
+      width: 92px;
+      height: 92px;
       flex-shrink: 0;
       display: grid;
       place-items: center;
     }
-    .flame-stage-svg.lit svg {
-      animation: flameFlicker 1.5s ease-in-out infinite;
+    .flame-stage-svg svg {
+      overflow: visible;
+    }
+    .flame-stage-svg.lit .fl-aura {
+      transform-box: fill-box;
+      transform-origin: center center;
+      animation: flameAuraPulse 2.2s ease-in-out infinite;
+    }
+    .flame-stage-svg.lit .fl-outer {
+      transform-box: fill-box;
       transform-origin: center bottom;
+      animation: flameOuterSway 1.75s ease-in-out infinite;
+    }
+    .flame-stage-svg.lit .fl-mid {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: flameMidSway 1.35s ease-in-out infinite;
+    }
+    .flame-stage-svg.lit .fl-core {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: flameCorePulse 1.05s ease-in-out infinite;
+    }
+    .flame-stage-svg.lit .fl-ember {
+      transform-box: fill-box;
+      transform-origin: center center;
+      animation: emberRise var(--dur, 1.9s) ease-out infinite;
+      animation-delay: var(--delay, 0s);
     }
     .flame-tier-badge {
       display: inline-flex;
@@ -1029,7 +1075,7 @@
     .flame-progress-fill {
       height: 100%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #FB923C, #EA580C) !important;
+      background: linear-gradient(90deg, #FBBF24, #F97316, #DC2626) !important;
       transition: width 0.3s ease;
     }
 
@@ -1048,8 +1094,8 @@
       padding: 4px 0;
     }
     .cal-day {
-      aspect-ratio: 0.92;
-      min-height: 46px;
+      aspect-ratio: 0.90;
+      min-height: 48px;
       border-radius: 12px;
       display: flex;
       flex-direction: column;
@@ -1070,7 +1116,7 @@
     [data-theme="mono_dark"] .cal-day.has-flame { color: #FB923C !important; }
     .cal-day.today.has-flame { border-color: #F97316 !important; }
     .cal-flame-slot {
-      height: 20px;
+      height: 22px;
       display: grid;
       place-items: center;
       position: relative;
@@ -1078,7 +1124,7 @@
     .cal-flame-glow {
       position: absolute;
       border-radius: 50%;
-      background: rgba(250, 204, 21, 0.28) !important;
+      background: radial-gradient(circle, rgba(251, 146, 60, 0.42) 0%, rgba(250, 204, 21, 0.16) 55%, rgba(249, 115, 22, 0) 100%) !important;
       pointer-events: none;
     }
 
@@ -1245,7 +1291,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.16</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.17</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1273,7 +1319,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.16';
+      const APP_VERSION = 'p1.0.17';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -2377,11 +2423,11 @@ function doPost(e) {
           <div style="margin-top: 2px;" class="col soft-reveal" id="meaning-options-box">
             <div class="row-between">
               <div class="row" style="gap: 8px;">
-                <span class="small muted" style="font-weight: 700;">Tùy chọn nghĩa</span>
-                ${f.loadingSuggest ? '<span class="spinner"></span><span class="xs muted">Đang tra nghĩa...</span>' : ''}
+                <span class="small muted" style="font-weight: 700;">Gợi ý nghĩa</span>
+                ${f.loadingSuggest ? '<span class="spinner"></span><span class="xs muted">Đang tra...</span>' : ''}
               </div>
               <button type="button" class="btn-ghost small" id="btn-add-custom-opt" style="padding: 4px 10px; min-height: 38px;">
-                + Thêm tùy chọn
+                + Thêm
               </button>
             </div>
             <div class="col" style="gap: 8px;">
@@ -2408,7 +2454,7 @@ function doPost(e) {
               }).join('')}
               ${isEmptyOrError && !f.addingCustom ? `
                 <div class="row-between" style="padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); gap: 8px;">
-                  <span class="xs muted">Chưa tìm thấy nghĩa gợi ý — thử tra lại hoặc bấm + Thêm tùy chọn.</span>
+                  <span class="xs muted">Chưa có gợi ý</span>
                   <button type="button" class="btn-ghost xs" id="btn-retry-suggest" style="padding: 6px 10px; min-height: 36px; color: var(--primary); font-weight: 700; flex-shrink: 0;">Tra lại</button>
                 </div>
               ` : ''}
@@ -2556,16 +2602,16 @@ function doPost(e) {
 
           <form class="card col" id="add-word-form">
             <div>
-              <label class="field-label" for="add-en">Từ vựng tiếng Anh *</label>
+              <label class="field-label" for="add-en">Tiếng Anh *</label>
               <div class="row" style="gap: 6px;">
                 <input class="input grow" id="add-en" value="${esc(f.english)}" autocomplete="off" />
-                <button type="button" class="icon-btn tonal" id="btn-lookup-meaning" title="Tra nghĩa tiếng Việt" aria-label="Tra nghĩa tiếng Việt">${ICONS.search}</button>
+                <button type="button" class="icon-btn tonal" id="btn-lookup-meaning" title="Tra nghĩa" aria-label="Tra nghĩa">${ICONS.search}</button>
                 <button type="button" class="icon-btn tonal" id="btn-speak-preview" title="Nghe phát âm" aria-label="Nghe phát âm">${ICONS.volume}</button>
               </div>
             </div>
 
             <div>
-              <label class="field-label" for="add-vi">Nghĩa tiếng Việt *</label>
+              <label class="field-label" for="add-vi">Tiếng Việt *</label>
               <input class="input" id="add-vi" value="${esc(f.vietnamese)}" autocomplete="off" />
             </div>
 
@@ -2573,7 +2619,7 @@ function doPost(e) {
 
             <div class="grid-2">
               <div>
-                <label class="field-label" for="add-ipa">Phiên âm (IPA)</label>
+                <label class="field-label" for="add-ipa">IPA</label>
                 <input class="input" id="add-ipa" value="${esc(f.ipa)}" />
               </div>
               <div>
@@ -2584,20 +2630,20 @@ function doPost(e) {
 
             <div>
               <div class="row-between" style="margin-bottom: 5px;">
-                <label class="field-label" for="add-ex" style="margin-bottom: 0;">Câu ví dụ (tùy chọn)</label>
-                <button type="button" class="btn-ghost xs" id="btn-translate-ex" style="padding: 2px 8px; min-height: 30px;">Dịch ví dụ</button>
+                <label class="field-label" for="add-ex" style="margin-bottom: 0;">Câu ví dụ</label>
+                <button type="button" class="btn-ghost xs" id="btn-translate-ex" style="padding: 2px 8px; min-height: 30px;">Dịch</button>
               </div>
               <textarea class="textarea" id="add-ex">${esc(f.example)}</textarea>
             </div>
 
             <div>
-              <label class="field-label" for="add-ex-vi">Nghĩa dịch câu ví dụ</label>
+              <label class="field-label" for="add-ex-vi">Dịch ví dụ</label>
               <textarea class="textarea" id="add-ex-vi" style="min-height: 58px;">${esc(f.exampleTranslation)}</textarea>
             </div>
 
             <div class="row-between" style="padding-top: 4px;">
-              <button type="button" class="btn-ghost" id="btn-reset-add">Xóa trắng</button>
-              <button type="submit" class="btn btn-primary">${ICONS.plus} Lưu từ vựng</button>
+              <button type="button" class="btn-ghost" id="btn-reset-add">Xóa</button>
+              <button type="submit" class="btn btn-primary">${ICONS.plus} Lưu</button>
             </div>
           </form>
         `;
@@ -2632,7 +2678,7 @@ function doPost(e) {
           const translated = await Store.translateToVietnamese(sentence);
           if (myExReq !== exampleTranslateRequestId) return;
           const btnNow = document.getElementById('btn-translate-ex');
-          if (btnNow) btnNow.textContent = 'Dịch ví dụ';
+          if (btnNow) btnNow.textContent = 'Dịch';
           if (translated && f.example.trim() === sentence) {
             f.exampleTranslation = translated;
             f.lastAutoExVi = translated;
@@ -2722,7 +2768,6 @@ function doPost(e) {
                   ${(existing.ipa || existing.partOfSpeech) ? `<div class="xs muted" style="margin-top: 2px;">${esc([existing.ipa, existing.partOfSpeech].filter(Boolean).join(' • '))}</div>` : ''}
                   ${existing.example ? `<div class="xs muted" style="font-style: italic; margin-top: 4px;">"${esc(existing.example)}"</div>` : ''}
                 </div>
-                <div class="small muted">Bạn muốn thay thế từ đã có bằng nội dung mới hay tiếp tục thêm một mục mới?</div>
                 <div class="col" style="gap: 8px;">
                   <button type="button" class="btn btn-primary" id="dup-replace" style="width: 100%;">Thay thế từ đã có</button>
                   <button type="button" class="btn btn-tonal" id="dup-add" style="width: 100%;">Tiếp tục thêm</button>
@@ -3039,13 +3084,12 @@ function doPost(e) {
               <button type="button" class="${state.bookFilter === 'unknown' ? 'active' : ''}" data-bf="unknown">Chưa thuộc (${allBookWords.filter(w => wordStatus(w) !== 1).length})</button>
               <button type="button" class="${state.bookFilter === 'known' ? 'active' : ''}" data-bf="known">Đã thuộc (${allBookWords.filter(w => wordStatus(w) === 1).length})</button>
             </div>
-            <div class="xs muted" style="line-height: 1.4;">Gạt thẻ sang trái để xóa • Gạt sang phải để chỉnh sửa • Chạm dấu chân mèo để đổi trạng thái</div>
           </div>
 
           <div class="col" style="gap: 10px;">
             ${filtered.length === 0 ? `
-              <div class="card" style="text-align: center; padding: 32px;">
-                <div class="muted">Không có từ vựng nào phù hợp.</div>
+              <div class="card" style="text-align: center; padding: 28px;">
+                <div class="muted">Chưa có từ nào</div>
               </div>
             ` : filtered.map(w => {
               const st = wordStatus(w);
@@ -3390,10 +3434,10 @@ function doPost(e) {
 
       // ===== TAB 3: PRACTICE HUB + 3-TAB SETUP + 4 MODES =====
       const PRACTICE_MODES = [
-        { key: 'flashcard', title: 'Thẻ ghi nhớ', desc: 'Lật thẻ 3D hai mặt, tự đánh giá mức độ nhớ từ nhanh chóng.' },
-        { key: 'quiz', title: 'Trắc nghiệm', desc: 'Chọn đáp án đúng trong 4 phương án theo nghĩa hoặc từ vựng.' },
-        { key: 'dictation', title: 'Nghe chép chính tả', desc: 'Nghe phát âm chuẩn và gõ lại chính xác từng ký tự tiếng Anh.' },
-        { key: 'cloze', title: 'Đọc & hoàn thành đoạn văn', desc: 'Điền từ vào ngữ cảnh đoạn văn hoàn chỉnh với kho từ gợi ý.' }
+        { key: 'flashcard', title: 'Thẻ ghi nhớ' },
+        { key: 'quiz', title: 'Trắc nghiệm' },
+        { key: 'dictation', title: 'Nghe chép chính tả' },
+        { key: 'cloze', title: 'Hoàn thành đoạn văn' }
       ];
 
       function resolveDraftWords(draft) {
@@ -3420,12 +3464,12 @@ function doPost(e) {
           resumeHtml = `
             <div class="resume-card col" style="gap: 10px;">
               <div class="row-between">
-                <span class="badge primary">Bài kiểm tra đang làm dở</span>
+                <span class="badge primary">Đang làm dở</span>
                 <span class="xs muted">${esc(draft.cfg?.title || 'Luyện tập')}</span>
               </div>
               <div class="row-between">
                 <div style="font-weight: 800; font-size: 1rem;">
-                  ${isCloze ? `Đã điền ${doneCount}/${total} chỗ trống` : `Đang ở câu ${Math.min(doneCount + 1, total)} / ${total}`}
+                  ${isCloze ? `${doneCount}/${total} chỗ trống` : `Câu ${Math.min(doneCount + 1, total)} / ${total}`}
                 </div>
                 <span class="xs muted">${pct}%</span>
               </div>
@@ -3444,13 +3488,11 @@ function doPost(e) {
           ${resumeHtml}
           <div class="grid-2 collapse-sm">
             ${PRACTICE_MODES.map(m => `
-              <div class="book-card practice-mode-card" data-start-mode="${m.key}">
-                <div class="row-between">
-                  <span class="badge primary">${m.title}</span>
-                  <span class="muted" style="width:20px;height:20px;display:grid;place-items:center;">${ICONS.chevRight}</span>
+              <div class="book-card practice-mode-card" style="min-height: 74px; justify-content: center;" data-start-mode="${m.key}">
+                <div class="row-between" style="gap: 10px;">
+                  <div class="section-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${m.title}</div>
+                  <span class="muted" style="width:20px;height:20px;display:grid;place-items:center;flex-shrink:0;">${ICONS.chevRight}</span>
                 </div>
-                <div class="section-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${m.title}</div>
-                <div class="small muted practice-mode-desc">${m.desc}</div>
               </div>
             `).join('')}
           </div>
@@ -3651,11 +3693,10 @@ function doPost(e) {
             body = `
               <div class="col">
                 <div>
-                  <div class="field-label">Phạm vi tủ &amp; sách</div>
+                  <div class="field-label">Phạm vi</div>
                   <button type="button" class="scope-trigger-box ${hasSel ? 'has-selection' : ''}" id="ps-open-scope-picker">
                     <span class="grow" style="min-width: 0;">
                       <div style="font-weight: 700; font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${scopeSummary}</div>
-                      <div class="xs muted" style="margin-top: 2px;">Chạm để chọn tủ và tích sách trong hộp thoại nổi</div>
                     </span>
                     <span class="muted" style="width: 20px; height: 20px; display: grid; place-items: center; flex-shrink: 0;">${ICONS.chevRight}</span>
                   </button>
@@ -3663,8 +3704,8 @@ function doPost(e) {
 
                 <div>
                   <div class="row-between" style="margin-bottom: 6px;">
-                    <span class="field-label" style="margin-bottom: 0;">Số lượng từ kiểm tra</span>
-                    <span class="xs muted">Tối đa ${maxCap} từ</span>
+                    <span class="field-label" style="margin-bottom: 0;">Số lượng từ</span>
+                    <span class="xs muted">Tối đa ${maxCap}</span>
                   </div>
                   <div class="row" style="gap: 10px;">
                     <input type="range" id="ps-count-slider" min="${maxCap > 0 ? 1 : 0}" max="${Math.max(1, maxCap)}" step="1" value="${clampedCount}" ${maxCap <= 1 ? 'disabled' : ''} style="flex: 1;" />
@@ -3673,14 +3714,14 @@ function doPost(e) {
                 </div>
 
                 <div>
-                  <div class="field-label">Mục tiêu kiểm tra</div>
+                  <div class="field-label">Mục tiêu</div>
                   <div class="segmented">
-                    <button type="button" class="${cfg.target === 'en_to_vi' ? 'active' : ''}" data-ps-target="en_to_vi">Tiếng Anh → Nghĩa</button>
-                    <button type="button" class="${cfg.target === 'vi_to_en' ? 'active' : ''}" data-ps-target="vi_to_en">Nghĩa → Tiếng Anh</button>
+                    <button type="button" class="${cfg.target === 'en_to_vi' ? 'active' : ''}" data-ps-target="en_to_vi">Anh → Việt</button>
+                    <button type="button" class="${cfg.target === 'vi_to_en' ? 'active' : ''}" data-ps-target="vi_to_en">Việt → Anh</button>
                   </div>
                 </div>
                 <div>
-                  <div class="field-label">Lọc trạng thái từ</div>
+                  <div class="field-label">Trạng thái</div>
                   <div class="segmented">
                     <button type="button" class="${cfg.knownFilter === 'all' ? 'active' : ''}" data-ps-kf="all">Tất cả</button>
                     <button type="button" class="${cfg.knownFilter === 'unknown' ? 'active' : ''}" data-ps-kf="unknown">Chưa thuộc</button>
@@ -3688,17 +3729,17 @@ function doPost(e) {
                   </div>
                 </div>
                 <div>
-                  <div class="field-label">Kiểu sắp xếp</div>
+                  <div class="field-label">Sắp xếp</div>
                   <select class="select" id="ps-sort">
                     <option value="random" ${cfg.sort === 'random' ? 'selected' : ''}>Ngẫu nhiên</option>
-                    <option value="newest" ${cfg.sort === 'newest' ? 'selected' : ''}>Mới thêm gần đây</option>
-                    <option value="alpha" ${cfg.sort === 'alpha' ? 'selected' : ''}>Thứ tự A → Z</option>
-                    <option value="review" ${cfg.sort === 'review' ? 'selected' : ''}>Ưu tiên từ hay quên</option>
+                    <option value="newest" ${cfg.sort === 'newest' ? 'selected' : ''}>Mới thêm</option>
+                    <option value="alpha" ${cfg.sort === 'alpha' ? 'selected' : ''}>A → Z</option>
+                    <option value="review" ${cfg.sort === 'review' ? 'selected' : ''}>Hay quên</option>
                   </select>
                 </div>
                 <label class="row" style="cursor: pointer;">
                   <input type="checkbox" id="ps-automark" ${cfg.autoMarkKnown ? 'checked' : ''} style="width:18px;height:18px;" />
-                  <span class="small">Tự động tô xanh/đỏ dấu chân mèo theo kết quả</span>
+                  <span class="small">Tự đổi màu dấu chân mèo</span>
                 </label>
               </div>
             `;
@@ -3706,19 +3747,19 @@ function doPost(e) {
             body = `
               <div class="col">
                 <label class="row-between card" style="padding: 12px 14px; cursor: pointer;">
-                  <span>Hiển thị phiên âm (IPA)</span>
+                  <span>Phiên âm (IPA)</span>
                   <input type="checkbox" data-ps-view="showIpa" ${cfg.showIpa ? 'checked' : ''} style="width:20px;height:20px;" />
                 </label>
                 <label class="row-between card" style="padding: 12px 14px; cursor: pointer;">
-                  <span>Hiển thị từ loại (n / v / adj)</span>
+                  <span>Từ loại</span>
                   <input type="checkbox" data-ps-view="showPos" ${cfg.showPos ? 'checked' : ''} style="width:20px;height:20px;" />
                 </label>
                 <label class="row-between card" style="padding: 12px 14px; cursor: pointer;">
-                  <span>Hiển thị câu ví dụ ngữ cảnh</span>
+                  <span>Câu ví dụ</span>
                   <input type="checkbox" data-ps-view="showExample" ${cfg.showExample ? 'checked' : ''} style="width:20px;height:20px;" />
                 </label>
                 <label class="row-between card" style="padding: 12px 14px; cursor: pointer;">
-                  <span>Hiển thị gợi ý nghĩa khi làm bài</span>
+                  <span>Gợi ý nghĩa</span>
                   <input type="checkbox" data-ps-view="showHint" ${cfg.showHint ? 'checked' : ''} style="width:20px;height:20px;" />
                 </label>
               </div>
@@ -3727,7 +3768,7 @@ function doPost(e) {
             body = `
               <div class="col">
                 <div>
-                  <div class="field-label">Giọng đọc tiếng Anh</div>
+                  <div class="field-label">Giọng đọc</div>
                   <div class="segmented">
                     <button type="button" class="${cfg.accent === 'us' ? 'active' : ''}" data-ps-acc="us">Anh - Mỹ</button>
                     <button type="button" class="${cfg.accent === 'uk' ? 'active' : ''}" data-ps-acc="uk">Anh - Anh</button>
@@ -3735,18 +3776,18 @@ function doPost(e) {
                   </div>
                 </div>
                 <div>
-                  <div class="row-between field-label"><span>Tốc độ đọc</span><span>${cfg.rate.toFixed(2)}x</span></div>
+                  <div class="row-between field-label"><span>Tốc độ</span><span>${cfg.rate.toFixed(2)}x</span></div>
                   <input type="range" id="ps-rate" min="0.6" max="1.4" step="0.05" value="${cfg.rate}" style="width:100%;" />
                 </div>
                 <div>
-                  <div class="row-between field-label"><span>Cao độ giọng</span><span>${cfg.pitch.toFixed(2)}</span></div>
+                  <div class="row-between field-label"><span>Cao độ</span><span>${cfg.pitch.toFixed(2)}</span></div>
                   <input type="range" id="ps-pitch" min="0.7" max="1.3" step="0.05" value="${cfg.pitch}" style="width:100%;" />
                 </div>
                 <label class="row" style="cursor: pointer;">
                   <input type="checkbox" id="ps-autoplay" ${cfg.autoPlay ? 'checked' : ''} style="width:18px;height:18px;" />
-                  <span class="small">Tự động phát âm khi chuyển câu mới</span>
+                  <span class="small">Tự động phát âm</span>
                 </label>
-                <button type="button" class="btn btn-outline" id="ps-test-voice">${ICONS.volume} Nghe thử giọng đọc</button>
+                <button type="button" class="btn btn-outline" id="ps-test-voice">${ICONS.volume} Nghe thử</button>
               </div>
             `;
           }
@@ -4158,45 +4199,118 @@ function doPost(e) {
       }
 
       // ===== TAB 4: PROGRESS CALENDAR =====
+      let flameSvgUid = 0;
+
       function getFlameStage(streak) {
-        if (streak <= 0) return { level: 0, title: 'Chưa nhóm lửa', subtitle: 'Làm 1 bài tập hoặc thêm từ hôm nay để thắp lửa!', next: 1, prev: 0, scale: 0.58, glow: 0, sparks: false };
-        if (streak <= 2) return { level: 1, title: 'Cấp 1 • Đốm lửa nhỏ', subtitle: 'Khởi đầu tuyệt vời! Duy trì tiếp để ngọn lửa lớn hơn.', next: 3, prev: 0, scale: 0.70, glow: 0.22, sparks: false };
-        if (streak <= 6) return { level: 2, title: 'Cấp 2 • Ngọn lửa đều', subtitle: 'Thói quen đang hình thành rõ rệt mỗi ngày!', next: 7, prev: 3, scale: 0.82, glow: 0.30, sparks: false };
-        if (streak <= 13) return { level: 3, title: 'Cấp 3 • Ngọn lửa bùng cháy', subtitle: 'Chuỗi rèn luyện ấn tượng, tiếp tục giữ nhiệt!', next: 14, prev: 7, scale: 0.94, glow: 0.38, sparks: true };
-        if (streak <= 29) return { level: 4, title: 'Cấp 4 • Rực cháy bền bỉ', subtitle: 'Kỷ luật đáng nể — ngọn lửa đang cháy rực!', next: 30, prev: 14, scale: 1.04, glow: 0.46, sparks: true };
-        return { level: 5, title: 'Cấp 5 • Ngọn lửa bất diệt', subtitle: 'Đỉnh cao bền bỉ hơn 30 ngày liên tiếp!', next: null, prev: 30, scale: 1.12, glow: 0.54, sparks: true };
+        if (streak <= 0) return { level: 0, title: 'Chưa nhóm lửa', next: 1, prev: 0, scale: 0.62, glow: 0, embers: 0 };
+        if (streak <= 2) return { level: 1, title: 'Cấp 1 • Đốm lửa nhỏ', next: 3, prev: 0, scale: 0.76, glow: 0.28, embers: 2 };
+        if (streak <= 6) return { level: 2, title: 'Cấp 2 • Ngọn lửa đều', next: 7, prev: 3, scale: 0.88, glow: 0.36, embers: 3 };
+        if (streak <= 13) return { level: 3, title: 'Cấp 3 • Lửa bùng cháy', next: 14, prev: 7, scale: 0.98, glow: 0.44, embers: 4 };
+        if (streak <= 29) return { level: 4, title: 'Cấp 4 • Rực cháy bền bỉ', next: 30, prev: 14, scale: 1.06, glow: 0.52, embers: 5 };
+        return { level: 5, title: 'Cấp 5 • Ngọn lửa bất diệt', next: null, prev: 30, scale: 1.14, glow: 0.62, embers: 6 };
       }
 
       function renderHeroFlameSvg(stage, isLit) {
-        const s = stage.scale;
-        const size = Math.round(68 * s);
-        const outerGrad = isLit
-          ? `<linearGradient id="vbFlameOuter" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FACC15"/><stop offset="45%" stop-color="#F97316"/><stop offset="100%" stop-color="#EA580C"/></linearGradient>
-             <linearGradient id="vbFlameInner" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FEF08A"/><stop offset="100%" stop-color="#FACC15"/></linearGradient>`
-          : '';
-        const glowCircle = isLit && stage.glow > 0
-          ? `<circle cx="32" cy="36" r="28" fill="rgba(249,115,22,${stage.glow})" />`
-          : `<circle cx="32" cy="36" r="22" fill="rgba(148,163,184,0.16)" />`;
-        const sparks = isLit && stage.sparks
-          ? `<circle cx="14" cy="18" r="2.4" fill="#FACC15"/><circle cx="50" cy="22" r="2.0" fill="#FB923C"/>${stage.level >= 4 ? '<circle cx="39" cy="9" r="2.1" fill="#FEF08A"/>' : ''}`
-          : '';
+        const uid = ++flameSvgUid;
+        const size = Math.round(78 * stage.scale);
+        if (!isLit) {
+          return `
+            <svg viewBox="0 0 80 86" width="${size}" height="${Math.round(size * 1.07)}" aria-hidden="true">
+              <defs>
+                <linearGradient id="vbOffO_${uid}" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#94A3B8" stop-opacity="0.55"/>
+                  <stop offset="100%" stop-color="#64748B" stop-opacity="0.45"/>
+                </linearGradient>
+                <linearGradient id="vbOffI_${uid}" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#CBD5E1" stop-opacity="0.65"/>
+                  <stop offset="100%" stop-color="#94A3B8" stop-opacity="0.4"/>
+                </linearGradient>
+              </defs>
+              <ellipse cx="40" cy="74" rx="18" ry="4" fill="rgba(148,163,184,0.2)"/>
+              <path d="M40 12 C46 25, 58 34, 59 50 C60 64, 51 74, 40 74 C29 74, 20 64, 21 50 C22 36, 33 27, 40 12 Z" fill="url(#vbOffO_${uid})"/>
+              <path d="M40 34 C44 43, 50 49, 49 59 C48 67, 44 71, 40 71 C36 71, 32 67, 31 59 C30 49, 36 43, 40 34 Z" fill="url(#vbOffI_${uid})"/>
+            </svg>
+          `;
+        }
+        const emberSpecs = [
+          { cx: 24, cy: 30, r: 2.1, fill: '#FDE047', ex: '-5px', dur: '1.8s', delay: '0s' },
+          { cx: 56, cy: 32, r: 1.9, fill: '#FB923C', ex: '6px',  dur: '2.1s', delay: '0.5s' },
+          { cx: 43, cy: 17, r: 2.0, fill: '#FEF08A', ex: '3px',  dur: '1.65s', delay: '0.9s' },
+          { cx: 31, cy: 20, r: 1.6, fill: '#FACC15', ex: '-4px', dur: '2.25s', delay: '1.2s' },
+          { cx: 51, cy: 22, r: 1.8, fill: '#FEF9C3', ex: '5px',  dur: '1.95s', delay: '0.3s' },
+          { cx: 38, cy: 12, r: 1.5, fill: '#FFFBEB', ex: '-2px', dur: '1.7s', delay: '0.7s' }
+        ].slice(0, stage.embers);
+
+        const embersSvg = emberSpecs.map(e =>
+          `<circle class="fl-ember" cx="${e.cx}" cy="${e.cy}" r="${e.r}" fill="${e.fill}" style="--ex:${e.ex};--dur:${e.dur};--delay:${e.delay};"/>`
+        ).join('');
+
         return `
-          <svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">
-            <defs>${outerGrad}</defs>
-            ${glowCircle}
-            <path d="M32 6 C41 18, 52 27, 48 42 C45 52, 39 58, 32 58 C25 58, 19 52, 16 42 C12 27, 23 18, 32 6 Z" fill="${isLit ? 'url(#vbFlameOuter)' : '#94A3B8'}" opacity="${isLit ? '1' : '0.55'}"/>
-            <path d="M32 24 C37 32, 42 38, 40 46 C38 52, 35 55, 32 55 C29 55, 26 52, 24 46 C22 38, 27 32, 32 24 Z" fill="${isLit ? 'url(#vbFlameInner)' : '#CBD5E1'}" opacity="${isLit ? '1' : '0.65'}"/>
-            ${sparks}
+          <svg viewBox="0 0 80 86" width="${size}" height="${Math.round(size * 1.07)}" aria-hidden="true">
+            <defs>
+              <radialGradient id="vbAura_${uid}" cx="50%" cy="56%" r="50%">
+                <stop offset="0%" stop-color="#FACC15" stop-opacity="${Math.min(0.65, stage.glow + 0.14)}"/>
+                <stop offset="48%" stop-color="#F97316" stop-opacity="${stage.glow}"/>
+                <stop offset="100%" stop-color="#DC2626" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="vbBase_${uid}" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FB923C" stop-opacity="0.52"/>
+                <stop offset="100%" stop-color="#EA580C" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="vbOuter_${uid}" x1="0.45" y1="0" x2="0.55" y2="1">
+                <stop offset="0%" stop-color="#FDE047"/>
+                <stop offset="28%" stop-color="#FB923C"/>
+                <stop offset="68%" stop-color="#EA580C"/>
+                <stop offset="100%" stop-color="#B91C1C"/>
+              </linearGradient>
+              <linearGradient id="vbMid_${uid}" x1="0.5" y1="0" x2="0.5" y2="1">
+                <stop offset="0%" stop-color="#FEF08A"/>
+                <stop offset="42%" stop-color="#FBBF24"/>
+                <stop offset="85%" stop-color="#F97316"/>
+                <stop offset="100%" stop-color="#EA580C"/>
+              </linearGradient>
+              <linearGradient id="vbCore_${uid}" x1="0.5" y1="0" x2="0.5" y2="1">
+                <stop offset="0%" stop-color="#FFFBEB"/>
+                <stop offset="55%" stop-color="#FEF08A"/>
+                <stop offset="100%" stop-color="#FBBF24"/>
+              </linearGradient>
+            </defs>
+            <circle class="fl-aura" cx="40" cy="48" r="36" fill="url(#vbAura_${uid})"/>
+            <ellipse cx="40" cy="76" rx="22" ry="5.5" fill="url(#vbBase_${uid})"/>
+            <!-- Outer licking crimson-to-gold flame -->
+            <path class="fl-outer" d="M41 5 C45 17, 54 22, 57 34 C59 29, 62 32, 62 41 C65 56, 56 75, 40 76 C24 75, 15 58, 18 42 C19 35, 22 32, 24 37 C25 25, 35 19, 41 5 Z" fill="url(#vbOuter_${uid})"/>
+            <!-- Mid swirling golden-amber tongue -->
+            <path class="fl-mid" d="M39 20 C45 31, 53 40, 53 54 C53 66, 47 73, 40 73 C32 73, 26 65, 27 53 C27 42, 34 33, 39 20 Z" fill="url(#vbMid_${uid})"/>
+            <!-- Incandescent white-cream inner heart -->
+            <path class="fl-core" d="M40 38 C44 46, 47 52, 46 61 C45 68, 43 71, 40 71 C37 71, 35 68, 34 61 C33 52, 36 46, 40 38 Z" fill="url(#vbCore_${uid})"/>
+            ${embersSvg}
           </svg>
         `;
       }
 
       function renderSmallFlameSvg(runLen) {
-        const px = runLen >= 7 ? 19 : (runLen >= 4 ? 16 : (runLen >= 2 ? 13.5 : 11));
-        const fill = runLen >= 7 ? '#EA580C' : (runLen >= 4 ? '#F97316' : '#FB923C');
-        const core = runLen >= 4 ? '#FEF08A' : '#FDE047';
-        const halo = runLen >= 4 ? `<span class="cal-flame-glow" style="width:${px + 5}px;height:${px + 5}px;"></span>` : '';
-        return `${halo}<svg viewBox="0 0 24 24" width="${px}" height="${px}" style="position:relative;z-index:1;" aria-label="Chuỗi ${runLen} ngày"><path d="M12 2C15.5 7 20 10.2 18.5 16C17.4 19.8 14.9 22 12 22C9.1 22 6.6 19.8 5.5 16C4 10.2 8.5 7 12 2Z" fill="${fill}"/><path d="M12 10C14 13 15.8 15 15 18C14.4 20 13.3 21 12 21C10.7 21 9.6 20 9 18C8.2 15 10 13 12 10Z" fill="${core}"/></svg>`;
+        const uid = ++flameSvgUid;
+        const px = runLen >= 7 ? 21 : (runLen >= 4 ? 18 : (runLen >= 2 ? 15.5 : 13));
+        const halo = runLen >= 3 ? `<span class="cal-flame-glow" style="width:${px + 8}px;height:${px + 8}px;"></span>` : '';
+        const spark = runLen >= 7 ? `<circle cx="19" cy="6" r="1.4" fill="#FEF08A"/>` : '';
+        const baseStop = runLen >= 7 ? '#B91C1C' : (runLen >= 4 ? '#DC2626' : '#EA580C');
+        return `${halo}<svg viewBox="0 0 24 26" width="${px}" height="${Math.round(px * 1.08)}" style="position:relative;z-index:1;overflow:visible;" aria-label="Chuỗi ${runLen} ngày">
+          <defs>
+            <linearGradient id="vbSmO_${uid}" x1="0.5" y1="0" x2="0.5" y2="1">
+              <stop offset="0%" stop-color="#FACC15"/>
+              <stop offset="45%" stop-color="#F97316"/>
+              <stop offset="100%" stop-color="${baseStop}"/>
+            </linearGradient>
+            <linearGradient id="vbSmM_${uid}" x1="0.5" y1="0" x2="0.5" y2="1">
+              <stop offset="0%" stop-color="#FEF08A"/>
+              <stop offset="100%" stop-color="#F59E0B"/>
+            </linearGradient>
+          </defs>
+          <path d="M12.4 1.5 C14.5 6.5, 19.2 9.4, 19.3 15.4 C19.4 20.6, 16.2 24.2, 12 24.2 C7.8 24.2, 4.6 20.6, 4.7 15.4 C4.8 11.4, 7.2 9.2, 8.2 10.6 C8.4 6.8, 10.8 4.8, 12.4 1.5 Z" fill="url(#vbSmO_${uid})"/>
+          <path d="M11.8 8.2 C14.2 12, 16.4 14.5, 16.1 18.4 C15.8 21.6, 14 23.2, 12 23.2 C10 23.2, 8.2 21.6, 7.9 18.4 C7.6 14.8, 9.8 12, 11.8 8.2 Z" fill="url(#vbSmM_${uid})"/>
+          <path d="M12 14.5 C13.2 16.8, 14.1 18.4, 13.8 20.4 C13.6 21.9, 12.9 22.6, 12 22.6 C11.1 22.6, 10.4 21.9, 10.2 20.4 C9.9 18.4, 10.8 16.8, 12 14.5 Z" fill="#FFFBEB"/>
+          ${spark}
+        </svg>`;
       }
 
       function renderCalendarTab(root) {
@@ -4264,7 +4378,7 @@ function doPost(e) {
           const hasFlame = runLen > 0;
           const heatCls = runLen >= 7 ? 'has-flame flame-big' : (runLen >= 3 ? 'has-flame flame-mid' : (hasFlame ? 'has-flame' : ''));
           cells += `
-            <div class="cal-day ${ed === todayEd ? 'today' : ''} ${heatCls}" title="${hasFlame ? `Chuỗi rèn luyện ${runLen} ngày` : `Ngày ${d}/${m + 1}`}">
+            <div class="cal-day ${ed === todayEd ? 'today' : ''} ${heatCls}" title="${hasFlame ? `Chuỗi ${runLen} ngày` : `${d}/${m + 1}`}">
               <span>${d}</span>
               <span class="cal-flame-slot">${hasFlame ? renderSmallFlameSvg(runLen) : ''}</span>
             </div>
@@ -4283,14 +4397,12 @@ function doPost(e) {
                   <span class="flame-streak-num ${isLit ? 'lit' : ''}">${streak}</span>
                   <span class="small muted" style="font-weight: 700;">ngày liên tiếp</span>
                 </div>
-                <div class="xs muted" style="margin-top: 4px; line-height: 1.38;">
-                  ${isLit && !trainedToday ? `Hôm nay chưa rèn luyện — làm ngay để giữ chuỗi ${streak} ngày!` : stage.subtitle}
-                </div>
+                ${isLit && !trainedToday ? `<div class="xs" style="margin-top: 4px; color: #EA580C; font-weight: 600;">Hôm nay chưa rèn luyện</div>` : ''}
               </div>
             </div>
             <div style="margin-top: 12px;">
               <div class="row-between xs muted" style="margin-bottom: 5px;">
-                <span>${stage.next !== null ? `Mốc lửa tiếp theo: ${stage.next} ngày` : 'Đã đạt ngọn lửa cấp tối đa!'}</span>
+                <span>${stage.next !== null ? `Mốc tiếp: ${stage.next} ngày` : 'Cấp tối đa'}</span>
                 <span style="font-weight: 700; ${isLit ? 'color: #F97316;' : ''}">Kỷ lục: ${longestStreak} ngày</span>
               </div>
               <div class="flame-progress-track">
@@ -4305,7 +4417,7 @@ function doPost(e) {
               <div class="kpi-val" style="color: var(--success);">${state.words.filter(w => w.isKnown).length}/${state.words.length}</div>
             </div>
             <div class="kpi-card">
-              <div class="xs muted">Độ chính xác TB</div>
+              <div class="xs muted">Chính xác</div>
               <div class="kpi-val">${avgAcc}%</div>
             </div>
           </div>
@@ -4327,19 +4439,10 @@ function doPost(e) {
               ${['T2','T3','T4','T5','T6','T7','CN'].map(w => `<div class="cal-weekday">${w}</div>`).join('')}
               ${cells}
             </div>
-
-            <div class="row" style="justify-content: center; gap: 6px; padding-top: 4px;">
-              <span class="xs muted">Đốm lửa lớn dần theo chuỗi ngày liên tiếp:</span>
-              <span class="row" style="gap: 2px; align-items: center;">
-                <span class="cal-flame-slot" style="width: 18px;">${renderSmallFlameSvg(1)}</span>
-                <span class="cal-flame-slot" style="width: 22px;">${renderSmallFlameSvg(4)}</span>
-                <span class="cal-flame-slot" style="width: 24px;">${renderSmallFlameSvg(7)}</span>
-              </span>
-            </div>
           </div>
 
           <div class="card col" style="margin-top: 14px;">
-            <div class="section-title">Thống kê 7 ngày gần nhất</div>
+            <div class="section-title">7 ngày gần nhất</div>
             <div class="bar-chart">
               ${last7.map(item => `
                 <div class="bar-col">
@@ -4369,8 +4472,8 @@ function doPost(e) {
         const themeLabel = (THEME_OPTIONS.find(t => t.key === p.themeMode) || THEME_OPTIONS[0]).label;
         const scalePct = Math.round(getEffectiveUiScale() * 100);
         const sheetSummary = p.appsScriptUrl
-          ? 'Đã gắn link đồng bộ 2 chiều'
-          : (p.publicSheetUrl ? 'Đã gắn link Google Sheet công khai' : 'Chưa thiết lập');
+          ? 'Apps Script 2 chiều'
+          : (p.publicSheetUrl ? 'Sheet công khai' : 'Chưa liên kết');
         const accentLabel = p.ttsAccent === 'uk' ? 'Anh - Anh' : (p.ttsAccent === 'au' ? 'Anh - Úc' : 'Anh - Mỹ');
 
         root.innerHTML = `
@@ -4405,8 +4508,8 @@ function doPost(e) {
             <button type="button" class="settings-row" id="set-row-backup">
               <span class="settings-row-icon">${ICONS.catBackup}</span>
               <span class="grow">
-                <div class="section-title" style="font-size: 1rem;">Sao lưu &amp; Khôi phục</div>
-                <div class="small muted">${state.words.length} từ • JSON / CSV</div>
+                <div class="section-title" style="font-size: 1rem;">Sao lưu &amp; Nhập tệp</div>
+                <div class="small muted">${state.words.length} từ • Excel / JSON / CSV</div>
               </span>
               <span class="muted" style="width: 20px; height: 20px; display: grid; place-items: center;">${ICONS.chevRight}</span>
             </button>
@@ -4724,39 +4827,47 @@ function doPost(e) {
       }
 
       function openBackupModal() {
-        openModal('Sao lưu & Khôi phục', `
-          <div class="col">
-            <div class="small muted">Xuất toàn bộ kho từ vựng (${state.words.length} từ) ra tệp JSON hoặc CSV, hoặc nhập tệp có sẵn.</div>
-            <div class="grid-2">
-              <button type="button" class="btn btn-primary" id="bm-exp-json">Xuất JSON</button>
-              <button type="button" class="btn btn-tonal" id="bm-exp-csv">Xuất CSV</button>
-            </div>
-            <label class="btn btn-outline" style="cursor: pointer; width: 100%;">
-              Nhập JSON / CSV
-              <input type="file" id="bm-imp-file" accept=".json,.csv,application/json,text/csv" style="display:none;" />
+        openModal('Sao lưu & Nhập tệp', `
+          <div class="col" style="gap: 10px;">
+            <label class="btn btn-primary" style="cursor: pointer; width: 100%;">
+              Nhập tài liệu Excel (.xlsx)
+              <input type="file" id="bm-imp-excel" accept=".xlsx,.xls,.csv,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/tab-separated-values" style="display:none;" />
             </label>
+            <label class="btn btn-tonal" style="cursor: pointer; width: 100%;">
+              Nhập JSON / CSV
+              <input type="file" id="bm-imp-file" accept=".json,.csv,.tsv,.xlsx,.xls,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none;" />
+            </label>
+            <div class="grid-2">
+              <button type="button" class="btn btn-outline" id="bm-exp-json">Xuất JSON</button>
+              <button type="button" class="btn btn-outline" id="bm-exp-csv">Xuất CSV</button>
+            </div>
           </div>
         `, () => {
           document.getElementById('bm-exp-json').onclick = () => {
             downloadBlob(buildLocalJsonExport(), 'vocabook-backup.json', 'application/json');
-            showToast('Đã tải tệp sao lưu JSON');
+            showToast('Đã tải JSON');
           };
           document.getElementById('bm-exp-csv').onclick = () => {
             downloadBlob(buildLocalCsvExport(), 'vocabook-words.csv', 'text/csv;charset=utf-8');
-            showToast('Đã tải tệp CSV');
+            showToast('Đã tải CSV');
           };
-          document.getElementById('bm-imp-file').onchange = async (e) => {
-            const file = e.target.files?.[0];
+          const handleFileImport = async (file) => {
             if (!file) return;
-            const text = await file.text();
-            const isJson = text.trimStart().startsWith('{') || text.trimStart().startsWith('[');
             try {
-              const count = importLocalBackup(text, isJson);
+              const count = await importAnyDocumentFile(file);
               showToast(`Đã nhập ${count} từ vựng`);
               closeModal();
             } catch (err) {
-              showToast('Lỗi nhập tệp: ' + err.message);
+              showToast(err?.message || 'Lỗi nhập tệp');
             }
+          };
+          document.getElementById('bm-imp-excel').onchange = async (e) => {
+            await handleFileImport(e.target.files?.[0]);
+            e.target.value = '';
+          };
+          document.getElementById('bm-imp-file').onchange = async (e) => {
+            await handleFileImport(e.target.files?.[0]);
+            e.target.value = '';
           };
         });
       }
@@ -4768,8 +4879,7 @@ function doPost(e) {
               <div class="section-title">VocaBook</div>
               <span class="badge primary">${esc(state.version)}</span>
             </div>
-            <div class="small muted">Kho dữ liệu hiện tại: ${state.words.length} từ • ${state.books.length} sách • ${state.shelves.length} tủ.</div>
-            <div class="small muted">Đồng bộ hai chiều giữa Android và iPhone qua Google Sheet trong mục Đồng bộ Google Sheet.</div>
+            <div class="small muted">${state.words.length} từ • ${state.books.length} sách • ${state.shelves.length} tủ</div>
           </div>
         `);
       }
@@ -4832,26 +4942,365 @@ function doPost(e) {
         return [trimmed];
       }
 
-      function importLocalBackup(text, isJson) {
-        let rows = [];
-        if (isJson) {
-          const parsed = JSON.parse(text);
-          rows = Array.isArray(parsed) ? parsed : (parsed.words || parsed.data || []);
-        } else {
-          const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
-          for (let i = 1; i < lines.length; i++) {
-            const cols = lines[i].match(/(".*?"|[^,]+)(?=\s*,|\s*$)/g)?.map(c => c.replace(/^"|"$/g, '').replace(/""/g, '"')) || [];
-            if (cols.length >= 9) {
-              rows.push({ shelf: cols[0], book: cols[1], english: cols[2], vietnamese: cols[3], ipa: cols[4] || '', partOfSpeech: cols[5] || '', example: cols[6] || '', exampleTranslation: cols[7] || '', isKnown: String(cols[8]).toLowerCase() === 'true' });
-            } else if (cols.length >= 4) {
-              rows.push({ shelf: cols[0], book: cols[1], english: cols[2], vietnamese: cols[3], ipa: cols[4] || '', partOfSpeech: cols[5] || '', example: cols[6] || '', exampleTranslation: '', isKnown: String(cols[7]).toLowerCase() === 'true' });
-            } else if (cols.length >= 2) {
-              rows.push({ shelf: 'Tủ nhập mới', book: 'Google Sheet', english: cols[0], vietnamese: cols[1] });
+      function normalizeColKey(raw) {
+        return String(raw || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/gi, 'd')
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '');
+      }
+
+      function parseDelimitedGrid(text) {
+        const clean = String(text || '').replace(/^\uFEFF/, '');
+        const lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (!lines.length) return [];
+        const first = lines[0];
+        const tabCount = (first.match(/\t/g) || []).length;
+        const semiCount = (first.match(/;/g) || []).length;
+        const commaCount = (first.match(/,/g) || []).length;
+        const delim = tabCount > 0 && tabCount >= commaCount ? '\t' : (semiCount > commaCount ? ';' : ',');
+
+        const parseLine = (line) => {
+          const out = [];
+          let cur = '';
+          let inQ = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') {
+              if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+              else inQ = !inQ;
+            } else if (ch === delim && !inQ) {
+              out.push(cur.trim());
+              cur = '';
+            } else {
+              cur += ch;
+            }
+          }
+          out.push(cur.trim());
+          return out;
+        };
+        return lines.map(parseLine);
+      }
+
+      function parseTabularGridToWordRows(grid, defaultShelf = 'Tài liệu Excel', defaultBook = 'Danh sách nhập') {
+        const cleanGrid = (grid || []).filter(r => Array.isArray(r) && r.some(c => String(c || '').trim().length > 0));
+        if (!cleanGrid.length) return [];
+
+        const headerRow = cleanGrid[0];
+        const colMap = {};
+        const matchHeader = (key) => {
+          if (['shelf', 'tu', 'tusach', 'category', 'nhom', 'chude', 'folder'].includes(key)) return 'shelf';
+          if (['book', 'sach', 'deck', 'topic', 'bai', 'unit', 'lesson', 'list'].includes(key)) return 'book';
+          if (['english', 'word', 'term', 'vocab', 'vocabulary', 'tu', 'tuvung', 'tienganh', 'en', 'eng', 'front'].includes(key)) return 'english';
+          if (['vietnamese', 'meaning', 'definition', 'nghia', 'tiengviet', 'vi', 'vn', 'translation', 'dich', 'back'].includes(key)) return 'vietnamese';
+          if (['ipa', 'phienam', 'phonetic', 'pronunciation'].includes(key)) return 'ipa';
+          if (['partofspeech', 'pos', 'tuloai', 'type', 'wordtype'].includes(key)) return 'partOfSpeech';
+          if (['example', 'vidu', 'cauvidu', 'sentence', 'sample'].includes(key)) return 'example';
+          if (['exampletranslation', 'dichvidu', 'nghiavidu', 'examplevi', 'examplemeaning', 'nghiacauvidu'].includes(key)) return 'exampleTranslation';
+          if (['isknown', 'known', 'dathuoc', 'mastered', 'status', 'trangthai'].includes(key)) return 'isKnown';
+          return null;
+        };
+
+        headerRow.forEach((cell, idx) => {
+          const k = normalizeColKey(cell);
+          if (!k) return;
+          // Disambiguate 'tu' (Tủ vs Từ): Tủ is shelf when raw contains ủ/ũ/ụ/ù/ú or appears before Sách
+          const rawLow = String(cell || '').trim().toLowerCase();
+          if (k === 'tu') {
+            if (/[ủũụùú]/.test(rawLow) || rawLow.includes('tủ')) {
+              if (colMap.shelf === undefined) colMap.shelf = idx;
+              return;
+            }
+            if (colMap.english === undefined) colMap.english = idx;
+            return;
+          }
+          const field = matchHeader(k);
+          if (field && colMap[field] === undefined) colMap[field] = idx;
+        });
+
+        const hasRecognizedHeader = colMap.english !== undefined || colMap.vietnamese !== undefined;
+        const startRow = hasRecognizedHeader ? 1 : 0;
+        const out = [];
+
+        for (let i = startRow; i < cleanGrid.length; i++) {
+          const r = cleanGrid[i];
+          const cell = (idx) => (idx !== undefined && idx >= 0 && idx < r.length ? String(r[idx] ?? '').trim() : '');
+          if (hasRecognizedHeader) {
+            const engIdx = colMap.english !== undefined ? colMap.english : 0;
+            const viIdx = colMap.vietnamese !== undefined ? colMap.vietnamese : (engIdx === 0 ? 1 : 0);
+            const eng = cell(engIdx);
+            if (!eng) continue;
+            const knownRaw = cell(colMap.isKnown).toLowerCase();
+            out.push({
+              shelf: cell(colMap.shelf) || defaultShelf,
+              book: cell(colMap.book) || defaultBook,
+              english: eng,
+              vietnamese: cell(viIdx),
+              ipa: cell(colMap.ipa),
+              partOfSpeech: cell(colMap.partOfSpeech),
+              example: cell(colMap.example),
+              exampleTranslation: cell(colMap.exampleTranslation),
+              isKnown: ['true', '1', 'yes', 'x', 'đã thuộc', 'da thuoc', 'known'].includes(knownRaw)
+            });
+          } else {
+            // Headerless smart layout: >=4 cols with 3rd+4th non-empty => Shelf, Book, English, Vietnamese... OR simple English, Vietnamese, IPA, POS, Example, ExampleVi
+            const nonEmpty = r.map(x => String(x ?? '').trim());
+            if (nonEmpty.length >= 2 && nonEmpty[0]) {
+              const isVocaExportShape = nonEmpty.length >= 9;
+              if (isVocaExportShape) {
+                out.push({
+                  shelf: nonEmpty[0] || defaultShelf,
+                  book: nonEmpty[1] || defaultBook,
+                  english: nonEmpty[2],
+                  vietnamese: nonEmpty[3],
+                  ipa: nonEmpty[4] || '',
+                  partOfSpeech: nonEmpty[5] || '',
+                  example: nonEmpty[6] || '',
+                  exampleTranslation: nonEmpty[7] || '',
+                  isKnown: nonEmpty[8].toLowerCase() === 'true'
+                });
+              } else {
+                out.push({
+                  shelf: defaultShelf,
+                  book: defaultBook,
+                  english: nonEmpty[0],
+                  vietnamese: nonEmpty[1] || '',
+                  ipa: nonEmpty[2] || '',
+                  partOfSpeech: nonEmpty[3] || '',
+                  example: nonEmpty[4] || '',
+                  exampleTranslation: nonEmpty[5] || '',
+                  isKnown: false
+                });
+              }
             }
           }
         }
+        return out;
+      }
+
+      function xlsxColLettersToIndex(ref) {
+        const letters = String(ref || '').match(/^[A-Za-z]+/)?.[0]?.toUpperCase() || '';
+        let idx = 0;
+        for (let i = 0; i < letters.length; i++) {
+          idx = idx * 26 + (letters.charCodeAt(i) - 64);
+        }
+        return idx > 0 ? idx - 1 : -1;
+      }
+
+      async function unzipXlsxEntries(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+        // Locate End of Central Directory (0x06054b50) scanning backwards
+        let eocdOffset = -1;
+        const minOffset = Math.max(0, bytes.length - 65557);
+        for (let i = bytes.length - 22; i >= minOffset; i--) {
+          if (view.getUint32(i, true) === 0x06054b50) {
+            eocdOffset = i;
+            break;
+          }
+        }
+        if (eocdOffset < 0) throw new Error('Tệp Excel không hợp lệ (không đọc được cấu trúc ZIP).');
+
+        const cdSize = view.getUint32(eocdOffset + 12, true);
+        const cdOffset = view.getUint32(eocdOffset + 16, true);
+        const decoder = new TextDecoder('utf-8');
+        const entries = new Map();
+
+        let pos = cdOffset;
+        const cdEnd = Math.min(bytes.length, cdOffset + cdSize);
+        while (pos + 46 <= cdEnd) {
+          if (view.getUint32(pos, true) !== 0x02014b50) break;
+          const compression = view.getUint16(pos + 10, true);
+          const compSize = view.getUint32(pos + 20, true);
+          const nameLen = view.getUint16(pos + 28, true);
+          const extraLen = view.getUint16(pos + 30, true);
+          const commentLen = view.getUint16(pos + 32, true);
+          const localOffset = view.getUint32(pos + 42, true);
+          const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen)).replace(/\\/g, '/');
+          pos += 46 + nameLen + extraLen + commentLen;
+
+          if (!name || name.endsWith('/')) continue;
+          if (localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034b50) continue;
+          const lNameLen = view.getUint16(localOffset + 26, true);
+          const lExtraLen = view.getUint16(localOffset + 28, true);
+          const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+          const compSlice = bytes.subarray(dataStart, dataStart + compSize);
+
+          if (compression === 0) {
+            entries.set(name.toLowerCase(), compSlice);
+          } else if (compression === 8) {
+            if (typeof DecompressionStream === 'undefined') {
+              throw new Error('Trình duyệt này chưa hỗ trợ giải nén .xlsx. Hãy xuất sang .csv rồi nhập.');
+            }
+            const ds = new DecompressionStream('deflate-raw');
+            const inflated = await new Response(new Blob([compSlice]).stream().pipeThrough(ds)).arrayBuffer();
+            entries.set(name.toLowerCase(), new Uint8Array(inflated));
+          }
+        }
+        return entries;
+      }
+
+      async function parseXlsxBuffer(arrayBuffer, fileName = '') {
+        const bytes = new Uint8Array(arrayBuffer);
+        const baseName = String(fileName || '').replace(/\.[^.]+$/, '').trim() || 'Danh sách Excel';
+
+        // Legacy binary OLE2 BIFF8 .xls signature
+        if (bytes.length >= 4 && bytes[0] === 0xD0 && bytes[1] === 0xCF && bytes[2] === 0x11 && bytes[3] === 0xE0) {
+          throw new Error('Tệp .xls định dạng cũ chưa hỗ trợ. Vui lòng lưu lại dạng .xlsx hoặc .csv trong Excel.');
+        }
+
+        // OOXML .xlsx (ZIP PK\x03\x04)
+        if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 0x03 && bytes[3] === 0x04) {
+          const entries = await unzipXlsxEntries(arrayBuffer);
+          const decoder = new TextDecoder('utf-8');
+          const parser = new DOMParser();
+
+          // 1. Shared strings
+          const sharedStrings = [];
+          const ssBytes = entries.get('xl/sharedstrings.xml');
+          if (ssBytes) {
+            const ssDoc = parser.parseFromString(decoder.decode(ssBytes), 'application/xml');
+            const siNodes = ssDoc.getElementsByTagNameNS('*', 'si');
+            for (let i = 0; i < siNodes.length; i++) {
+              const tNodes = siNodes[i].getElementsByTagNameNS('*', 't');
+              let txt = '';
+              for (let j = 0; j < tNodes.length; j++) txt += tNodes[j].textContent || '';
+              sharedStrings.push(txt);
+            }
+          }
+
+          // 2. Map sheet names & paths via workbook.xml + workbook.xml.rels
+          const relTargetById = new Map();
+          const relsBytes = entries.get('xl/_rels/workbook.xml.rels');
+          if (relsBytes) {
+            const relDoc = parser.parseFromString(decoder.decode(relsBytes), 'application/xml');
+            const rels = relDoc.getElementsByTagNameNS('*', 'Relationship');
+            for (let i = 0; i < rels.length; i++) {
+              const id = rels[i].getAttribute('Id');
+              const target = rels[i].getAttribute('Target');
+              if (id && target) {
+                const cleanPath = target.replace(/^\/+/, '');
+                relTargetById.set(id, (cleanPath.startsWith('xl/') ? cleanPath : `xl/${cleanPath}`).toLowerCase());
+              }
+            }
+          }
+
+          const sheets = [];
+          const wbBytes = entries.get('xl/workbook.xml');
+          if (wbBytes) {
+            const wbDoc = parser.parseFromString(decoder.decode(wbBytes), 'application/xml');
+            const sheetNodes = wbDoc.getElementsByTagNameNS('*', 'sheet');
+            for (let i = 0; i < sheetNodes.length; i++) {
+              const sName = sheetNodes[i].getAttribute('name') || `Sheet ${i + 1}`;
+              const rId = sheetNodes[i].getAttribute('r:id') || sheetNodes[i].getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+              const path = (rId && relTargetById.get(rId)) || `xl/worksheets/sheet${i + 1}.xml`;
+              if (entries.has(path)) sheets.push({ name: sName, path });
+            }
+          }
+          if (!sheets.length) {
+            [...entries.keys()]
+              .filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k))
+              .sort()
+              .forEach((path, idx) => sheets.push({ name: idx === 0 ? baseName : `Sheet ${idx + 1}`, path }));
+          }
+
+          const allRows = [];
+          for (const sh of sheets) {
+            const shBytes = entries.get(sh.path);
+            if (!shBytes) continue;
+            const shDoc = parser.parseFromString(decoder.decode(shBytes), 'application/xml');
+            const rowNodes = shDoc.getElementsByTagNameNS('*', 'row');
+            const grid = [];
+            for (let r = 0; r < rowNodes.length; r++) {
+              const cNodes = rowNodes[r].getElementsByTagNameNS('*', 'c');
+              const rowArr = [];
+              for (let c = 0; c < cNodes.length; c++) {
+                const cNode = cNodes[c];
+                const ref = cNode.getAttribute('r') || '';
+                const colIdx = ref ? xlsxColLettersToIndex(ref) : rowArr.length;
+                const type = cNode.getAttribute('t') || '';
+                let val = '';
+                if (type === 's') {
+                  const vNode = cNode.getElementsByTagNameNS('*', 'v')[0];
+                  const sIdx = Number(vNode?.textContent ?? -1);
+                  val = sIdx >= 0 && sIdx < sharedStrings.length ? sharedStrings[sIdx] : '';
+                } else if (type === 'inlineStr') {
+                  const tNodes = cNode.getElementsByTagNameNS('*', 't');
+                  for (let k = 0; k < tNodes.length; k++) val += tNodes[k].textContent || '';
+                } else if (type === 'b') {
+                  const vNode = cNode.getElementsByTagNameNS('*', 'v')[0];
+                  val = vNode?.textContent === '1' ? 'true' : 'false';
+                } else {
+                  const vNode = cNode.getElementsByTagNameNS('*', 'v')[0];
+                  val = vNode?.textContent || '';
+                }
+                while (rowArr.length < colIdx) rowArr.push('');
+                rowArr[colIdx] = val.trim();
+              }
+              if (rowArr.some(x => x.length > 0)) grid.push(rowArr);
+            }
+            const bookFallback = sheets.length > 1 ? sh.name : baseName;
+            allRows.push(...parseTabularGridToWordRows(grid, 'Tài liệu Excel', bookFallback));
+          }
+          if (!allRows.length) throw new Error('Không tìm thấy dữ liệu từ vựng trong tệp Excel.');
+          return allRows;
+        }
+
+        // Decode text for SpreadsheetML 2003 XML, JSON, or CSV/TSV
+        const text = new TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/, '');
+        const trimmed = text.trimStart();
+
+        if (trimmed.startsWith('<') && /<(Workbook|ss:Workbook|Worksheet)/i.test(trimmed)) {
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(text, 'application/xml');
+          const wsNodes = doc.getElementsByTagNameNS('*', 'Worksheet');
+          const allRows = [];
+          for (let w = 0; w < wsNodes.length; w++) {
+            const wsName = wsNodes[w].getAttribute('ss:Name') || wsNodes[w].getAttribute('Name') || baseName;
+            const rowNodes = wsNodes[w].getElementsByTagNameNS('*', 'Row');
+            const grid = [];
+            for (let r = 0; r < rowNodes.length; r++) {
+              const cellNodes = rowNodes[r].getElementsByTagNameNS('*', 'Cell');
+              const rowArr = [];
+              let colCursor = 0;
+              for (let c = 0; c < cellNodes.length; c++) {
+                const idxAttr = cellNodes[c].getAttribute('ss:Index') || cellNodes[c].getAttribute('Index');
+                if (idxAttr) colCursor = Math.max(0, Number(idxAttr) - 1);
+                const dNode = cellNodes[c].getElementsByTagNameNS('*', 'Data')[0];
+                while (rowArr.length < colCursor) rowArr.push('');
+                rowArr[colCursor] = (dNode?.textContent || '').trim();
+                colCursor++;
+              }
+              if (rowArr.some(x => x.length > 0)) grid.push(rowArr);
+            }
+            allRows.push(...parseTabularGridToWordRows(grid, 'Tài liệu Excel', wsNodes.length > 1 ? wsName : baseName));
+          }
+          if (!allRows.length) throw new Error('Không tìm thấy dữ liệu từ vựng trong tệp XML Excel.');
+          return allRows;
+        }
+
+        if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+          const parsed = JSON.parse(text);
+          return Array.isArray(parsed) ? parsed : (parsed.words || parsed.data || []);
+        }
+
+        const grid = parseDelimitedGrid(text);
+        const rows = parseTabularGridToWordRows(grid, 'Tài liệu nhập', baseName);
+        if (!rows.length) throw new Error('Không tìm thấy dòng từ vựng hợp lệ.');
+        return rows;
+      }
+
+      async function importAnyDocumentFile(file) {
+        const buf = await file.arrayBuffer();
+        const rows = await parseXlsxBuffer(buf, file.name);
+        return importParsedWordRows(rows, file.name);
+      }
+
+      function importParsedWordRows(rows, sourceLabel = '') {
         let count = 0;
-        rows.forEach(r => {
+        (rows || []).forEach(r => {
           const eng = String(r.english || r.word || '').trim();
           if (!eng) return;
           const sName = String(r.shelf || 'Tủ mặc định').trim() || 'Tủ mặc định';
@@ -4887,9 +5336,33 @@ function doPost(e) {
           }
           count++;
         });
+        if (count > 0) {
+          state.activityLogs.unshift({
+            id: nextLocalId(state.activityLogs),
+            dateEpochDay: todayEpochDay(),
+            category: 'VOCABULARY',
+            title: sourceLabel ? `Nhập ${count} từ (${sourceLabel})` : `Nhập ${count} từ`,
+            subtitle: '',
+            wordsCount: count,
+            accuracyPercent: null,
+            timestamp: Date.now()
+          });
+        }
         saveLocalFallback();
         render();
         return count;
+      }
+
+      function importLocalBackup(text, isJson) {
+        let rows = [];
+        if (isJson) {
+          const parsed = JSON.parse(text);
+          rows = Array.isArray(parsed) ? parsed : (parsed.words || parsed.data || []);
+        } else {
+          const grid = parseDelimitedGrid(text);
+          rows = parseTabularGridToWordRows(grid, 'Tủ nhập mới', 'Google Sheet');
+        }
+        return importParsedWordRows(rows);
       }
 
       function downloadBlob(content, filename, mime) {

@@ -304,22 +304,8 @@ fun BookDetailScreen(
                                     .clip(MaterialTheme.shapes.medium)
                             )
                             Text(
-                                text = if (words.isEmpty()) {
-                                    "Sách này chưa có từ vựng nào"
-                                } else {
-                                    "Không tìm thấy từ phù hợp bộ lọc"
-                                },
+                                text = if (words.isEmpty()) "Chưa có từ nào" else "Không tìm thấy",
                                 style = MaterialTheme.typography.titleMedium,
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = if (words.isEmpty()) {
-                                    "Bấm \"Thêm từ\" để bắt đầu xây dựng kho từ vựng cho sách này."
-                                } else {
-                                    "Thử đổi từ khóa tìm kiếm hoặc chọn bộ lọc \"Tất cả từ\"."
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -448,7 +434,7 @@ fun BookDetailScreen(
                     OutlinedTextField(
                         value = ipa,
                         onValueChange = { ipa = it },
-                        label = { Text("Phiên âm (IPA)") },
+                        label = { Text("IPA") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -494,7 +480,7 @@ fun BookDetailScreen(
                     OutlinedTextField(
                         value = exVi,
                         onValueChange = { exVi = it },
-                        label = { Text("Nghĩa dịch câu ví dụ") },
+                        label = { Text("Dịch ví dụ") },
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedButton(
