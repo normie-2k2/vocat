@@ -1379,28 +1379,53 @@
       background: linear-gradient(90deg, #EF4444, #F97316, #FACC15);
       transition: width 120ms linear;
     }
-    .cf-rain-pill {
+    .cf-timer-pill {
       display: inline-flex;
       align-items: center;
       gap: 4px;
       padding: 6px 10px;
       border-radius: 999px;
       font-size: 0.76rem;
+      font-weight: 800;
+      color: #10B981;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.44);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .cf-timer-pill.warn {
+      color: #F59E0B;
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.46);
+    }
+    .cf-timer-pill.danger {
+      color: #EF4444;
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.50);
+    }
+    .cf-rain-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
       font-weight: 700;
       color: #38BDF8;
       background: rgba(56, 189, 248, 0.15);
       border: 1px solid rgba(56, 189, 248, 0.42);
+      white-space: nowrap;
     }
     .cf-stage-wrap {
       position: relative;
       width: 100%;
-      height: 204px;
+      height: 214px;
       border-radius: 18px;
       overflow: hidden;
-      border: 1px solid #6D48B8;
-      background: #2B2070;
-      box-shadow: 0 8px 22px rgba(43, 32, 112, 0.34);
-      margin-bottom: 8px;
+      border: 1px solid #283B6E;
+      background: #050814;
+      box-shadow: 0 8px 22px rgba(4, 8, 22, 0.48);
+      margin-bottom: 10px;
     }
     .cf-stage-bg {
       position: absolute;
@@ -1413,9 +1438,22 @@
       will-change: transform;
       z-index: 0;
     }
+    .cf-cannon-img {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      width: 86px;
+      height: 76px;
+      object-fit: contain;
+      pointer-events: none;
+      transform-origin: 58% 78%;
+      filter: drop-shadow(0 5px 5px rgba(2, 4, 10, 0.85));
+      will-change: transform;
+      z-index: 1;
+    }
     .cf-canvas {
       position: relative;
-      z-index: 1;
+      z-index: 2;
       width: 100%;
       height: 100%;
       display: block;
@@ -1427,70 +1465,60 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      max-width: min(50%, 184px);
-      min-width: 112px;
-      z-index: 2;
+      max-width: min(52%, 188px);
+      min-width: 104px;
+      z-index: 3;
     }
     .cf-prompt-card {
       width: 100%;
-      background: rgba(33, 24, 76, 0.84);
+      background: rgba(10, 17, 40, 0.84);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(253, 230, 138, 0.60);
+      border: 1px solid rgba(253, 230, 138, 0.52);
       border-radius: 12px;
-      padding: 6px 10px;
+      overflow: hidden;
       text-align: center;
       color: #FFFFFF;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
-      transition: border-color 180ms ease;
+      transition: border-color 160ms ease;
+    }
+    .cf-prompt-card.is-clickable {
+      cursor: pointer;
     }
     .cf-prompt-card.is-error {
-      border-color: #C4B5FD;
-    }
-    .cf-prompt-dir {
-      font-size: 0.6rem;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      color: #FDE68A;
-      background: rgba(251, 191, 36, 0.18);
-      padding: 1px 6px;
-      border-radius: 999px;
+      border-color: #F87171;
     }
     .cf-prompt-word {
-      font-size: 0.94rem;
+      font-size: 1rem;
       font-weight: 800;
-      line-height: 1.22;
+      line-height: 1.24;
       color: #FFFFFF;
       word-break: break-word;
+      padding: 9px 14px;
     }
-    .cf-prompt-ipa {
-      font-size: 0.68rem;
-      color: #93C5FD;
+    .cf-prompt-timer-track {
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.20);
     }
-    .cf-prompt-hint {
-      font-size: 0.68rem;
-      font-weight: 700;
-      color: #FCD34D;
-    }
-    .cf-prompt-stem {
-      width: 1.5px;
-      height: 8px;
-      background: rgba(251, 191, 36, 0.5);
+    .cf-prompt-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: #34D399;
     }
     .cf-combo-pill {
       position: absolute;
       top: 8px;
       left: 8px;
-      z-index: 2;
+      z-index: 3;
       padding: 3px 8px;
       border-radius: 999px;
       font-size: 0.7rem;
       font-weight: 800;
       color: #FFFFFF;
-      background: rgba(249, 115, 22, 0.85);
+      background: rgba(249, 115, 22, 0.88);
     }
     .cf-feedback {
       padding: 7px 10px;
@@ -1531,7 +1559,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.26</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.27</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1559,7 +1587,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.26';
+      const APP_VERSION = 'p1.0.27';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -4249,6 +4277,7 @@ function doPost(e) {
           return { word: w, promptIsEnglish };
         });
 
+        const WORD_TIME_LIMIT_SEC = 12;
         const g = {
           phase: 'playing', // playing | won | lost
           queue,
@@ -4256,13 +4285,13 @@ function doPost(e) {
           wrong: 0,
           streak: 0,
           bestStreak: 0,
-          wrongOnCurrent: 0,
-          showHint: false,
+          wordTimeLeft: WORD_TIME_LIMIT_SEC,
+          errorFlashSec: 0,
           fireLevel: 58,
           hasStartedRain: false,
           rainIntensity: 0,
           timeSec: 0,
-          catapultKick: 0,
+          cannonRecoil: 0,
           fireSurge: 0,
           screenShake: 0,
           skyFlash: 0,
@@ -4271,10 +4300,10 @@ function doPost(e) {
           splashes: [],
           lightning: null,
           winLogged: false,
-          stars: Array.from({ length: 54 }, (_, i) => ({
-            nx: 0.02 + ((i * 67 + 19) % 96) / 100,
-            ny: 0.04 + ((i * 37 + 13) % 58) / 100,
-            r: i % 9 === 0 ? 1.85 : (0.45 + ((i * 23) % 10) / 10),
+          stars: Array.from({ length: 44 }, (_, i) => ({
+            nx: 0.06 + ((i * 67 + 19) % 88) / 100,
+            ny: 0.04 + ((i * 37 + 13) % 44) / 100,
+            r: i % 8 === 0 ? 1.85 : (0.45 + ((i * 23) % 10) / 10),
             phase: (i * 1.41) % 6.28,
             speed: 0.9 + ((i * 29) % 21) / 10,
             tint: i % 3
@@ -4291,6 +4320,9 @@ function doPost(e) {
             };
           })
         };
+
+        const logSpriteImg = new Image();
+        logSpriteImg.src = './img-cannon-log.png';
 
         root.innerHTML = `
           <div class="row-between" style="margin-bottom: 10px;">
@@ -4310,36 +4342,30 @@ function doPost(e) {
               <div class="cf-fire-track"><div class="cf-fire-fill" id="cf-fire-fill" style="width: 58%;"></div></div>
               <span class="xs" id="cf-fire-pct" style="font-weight: 800; color: #F97316; min-width: 34px; text-align: right;">58%</span>
             </div>
-            <span class="cf-rain-pill" id="cf-rain-badge" style="display: none;">Đang mưa</span>
+            <span class="cf-timer-pill" id="cf-timer-badge">&#9201; ${WORD_TIME_LIMIT_SEC}s</span>
+            <span class="cf-rain-pill" id="cf-rain-badge" style="display: none;">Mưa</span>
           </div>
 
           <div class="cf-stage-wrap">
             <img class="cf-stage-bg" id="cf-stage-bg" src="./img-campfire-lake-bg.jpg" alt="" />
+            <img class="cf-cannon-img" id="cf-cannon-img" src="./img-wood-cannon.png" alt="" />
             <canvas class="cf-canvas" id="cf-canvas"></canvas>
-            <span class="cf-combo-pill" id="cf-combo-pill" style="display: none;">Combo x2</span>
+            <span class="cf-combo-pill" id="cf-combo-pill" style="display: none;">x2</span>
             <div class="cf-prompt-dock" id="cf-prompt-dock">
               <div class="cf-prompt-card" id="cf-prompt-card">
-                <div class="row" style="gap: 6px; justify-content: center;">
-                  <span class="cf-prompt-dir" id="cf-prompt-dir"></span>
-                  <button type="button" class="icon-btn" id="cf-speak-btn" aria-label="Nghe phát âm" style="width: 32px; height: 32px; min-width: 32px; min-height: 32px; color: #BAE6FD; background: rgba(255,255,255,0.1); display: none;">${ICONS.volume}</button>
-                </div>
                 <div class="cf-prompt-word" id="cf-prompt-word"></div>
-                <div class="cf-prompt-ipa" id="cf-prompt-ipa" style="display: none;"></div>
-                <div class="cf-prompt-hint" id="cf-prompt-hint" style="display: none;"></div>
+                <div class="cf-prompt-timer-track"><div class="cf-prompt-timer-fill" id="cf-prompt-timer-fill"></div></div>
               </div>
-              <div class="cf-prompt-stem"></div>
             </div>
           </div>
 
           <div id="cf-play-controls">
-            <div class="cf-feedback" id="cf-feedback">Gõ ký tự đầu tiên — trời sẽ đổ mưa và lửa bắt đầu nhỏ dần</div>
             <div class="col" style="gap: 10px;">
               <div>
                 <label class="field-label" id="cf-input-label" for="cf-answer-input">Đáp án</label>
                 <input type="text" class="input" id="cf-answer-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" />
               </div>
               <div class="row" style="gap: 8px;">
-                <button type="button" class="btn btn-outline" id="cf-hint-btn" style="min-height: 48px;">Gợi ý</button>
                 <button type="button" class="btn btn-outline" id="cf-skip-btn" style="min-height: 48px;">Đổi từ</button>
                 <button type="button" class="btn cf-launch-btn" id="cf-launch-btn" style="min-height: 48px;" disabled>Bắn gỗ</button>
               </div>
@@ -4350,40 +4376,32 @@ function doPost(e) {
         `;
 
         const stageBgEl = document.getElementById('cf-stage-bg');
+        const cannonEl = document.getElementById('cf-cannon-img');
         const canvas = document.getElementById('cf-canvas');
         const ctx = canvas.getContext('2d');
         const fireFillEl = document.getElementById('cf-fire-fill');
         const firePctEl = document.getElementById('cf-fire-pct');
+        const timerBadgeEl = document.getElementById('cf-timer-badge');
         const rainBadgeEl = document.getElementById('cf-rain-badge');
         const progressEl = document.getElementById('cf-progress-pill');
         const comboEl = document.getElementById('cf-combo-pill');
         const promptDockEl = document.getElementById('cf-prompt-dock');
         const promptCardEl = document.getElementById('cf-prompt-card');
-        const promptDirEl = document.getElementById('cf-prompt-dir');
         const promptWordEl = document.getElementById('cf-prompt-word');
-        const promptIpaEl = document.getElementById('cf-prompt-ipa');
-        const promptHintEl = document.getElementById('cf-prompt-hint');
-        const speakBtn = document.getElementById('cf-speak-btn');
-        const feedbackEl = document.getElementById('cf-feedback');
+        const promptTimerFillEl = document.getElementById('cf-prompt-timer-fill');
         const inputLabelEl = document.getElementById('cf-input-label');
         const inputEl = document.getElementById('cf-answer-input');
-        const hintBtn = document.getElementById('cf-hint-btn');
         const skipBtn = document.getElementById('cf-skip-btn');
         const launchBtn = document.getElementById('cf-launch-btn');
         const playControlsEl = document.getElementById('cf-play-controls');
         const resultWrapEl = document.getElementById('cf-result-wrap');
 
-        function setFeedback(text, kind = '') {
-          feedbackEl.textContent = text;
-          feedbackEl.className = 'cf-feedback' + (kind ? ` ${kind}` : '');
-          promptCardEl.classList.toggle('is-error', kind === 'err');
-        }
-
         function syncPromptUi() {
           const item = g.queue[0];
           progressEl.textContent = `${g.solved} / ${targetTotal} từ`;
           comboEl.style.display = (g.streak >= 2 && g.phase === 'playing') ? 'inline-block' : 'none';
-          comboEl.textContent = `Combo x${g.streak}`;
+          comboEl.textContent = `x${g.streak}`;
+          timerBadgeEl.style.display = g.phase === 'playing' ? 'inline-flex' : 'none';
           rainBadgeEl.style.display = (g.hasStartedRain && g.phase === 'playing') ? 'inline-flex' : 'none';
           skipBtn.style.display = g.queue.length > 1 ? 'inline-flex' : 'none';
 
@@ -4422,22 +4440,8 @@ function doPost(e) {
           }
 
           promptDockEl.style.display = 'flex';
-          promptDirEl.textContent = item.promptIsEnglish ? 'EN → VI' : 'VI → EN';
           promptWordEl.textContent = item.promptIsEnglish ? item.word.english : item.word.vietnamese;
-          speakBtn.style.display = item.promptIsEnglish ? 'grid' : 'none';
-          if (item.promptIsEnglish && cfg.showIpa && item.word.ipa) {
-            promptIpaEl.textContent = item.word.ipa;
-            promptIpaEl.style.display = 'block';
-          } else {
-            promptIpaEl.style.display = 'none';
-          }
-          if (g.showHint) {
-            const expected = item.promptIsEnglish ? item.word.vietnamese : item.word.english;
-            promptHintEl.textContent = buildCampfireHint(expected);
-            promptHintEl.style.display = 'block';
-          } else {
-            promptHintEl.style.display = 'none';
-          }
+          promptCardEl.classList.toggle('is-clickable', !!item.promptIsEnglish);
           inputLabelEl.textContent = item.promptIsEnglish ? 'Nghĩa tiếng Việt' : 'Từ tiếng Anh';
           if (cfg.autoPlay && item.promptIsEnglish) {
             speakText(item.word.english, cfg);
@@ -4449,14 +4453,31 @@ function doPost(e) {
             const angle = Math.random() * Math.PI - Math.PI;
             const speed = isSmoke ? (0.045 + Math.random() * 0.065) : (0.09 + Math.random() * 0.21);
             g.sparks.push({
-              nx: 0.25 + (Math.random() - 0.5) * 0.045,
-              ny: 0.80 + (Math.random() - 0.5) * 0.03,
+              nx: 0.24 + (Math.random() - 0.5) * 0.045,
+              ny: 0.81 + (Math.random() - 0.5) * 0.03,
               vx: Math.cos(angle) * speed * (isSmoke ? 0.4 : 0.62),
               vy: -Math.abs(Math.sin(angle) * speed) - (isSmoke ? 0.08 : 0.15),
               life: 0,
               maxLife: isSmoke ? (0.7 + Math.random() * 0.7) : (0.45 + Math.random() * 0.5),
               r: isSmoke ? (5 + Math.random() * 6) : (1.0 + Math.random() * 1.9),
-              isSmoke
+              isSmoke,
+              isCannonSmoke: false
+            });
+          }
+        }
+
+        function spawnCannonSmoke() {
+          for (let i = 0; i < 8; i++) {
+            g.sparks.push({
+              nx: 0.725 + (Math.random() - 0.5) * 0.025,
+              ny: 0.685 + (Math.random() - 0.5) * 0.025,
+              vx: -(0.08 + Math.random() * 0.14),
+              vy: -(0.07 + Math.random() * 0.14),
+              life: 0,
+              maxLife: 0.32 + Math.random() * 0.35,
+              r: 5.5 + Math.random() * 5.5,
+              isSmoke: true,
+              isCannonSmoke: true
             });
           }
         }
@@ -4467,7 +4488,7 @@ function doPost(e) {
           for (let i = 0; i <= 9; i++) {
             const t = i / 9;
             const jitter = (i === 0 || i === 9) ? 0 : (Math.random() - 0.5) * 0.068;
-            pts.push({ x: startX + (0.25 - startX) * t + jitter, y: 0.03 + 0.78 * t });
+            pts.push({ x: startX + (0.24 - startX) * t + jitter, y: 0.02 + 0.80 * t });
           }
           const b1 = pts[3];
           const b2 = pts[5];
@@ -4479,9 +4500,35 @@ function doPost(e) {
             ],
             alpha: 1
           };
-          g.skyFlash = 0.82;
+          g.skyFlash = 0.85;
           g.screenShake = 1;
           spawnSparks(10, true);
+        }
+
+        function handleWordTimeout() {
+          if (g.phase !== 'playing') return;
+          const item = g.queue[0];
+          if (!item) return;
+          Store.recordPracticeResult(item.word.id, false, cfg.autoMarkKnown);
+          g.wrong++;
+          g.streak = 0;
+          inputEl.value = '';
+          launchBtn.disabled = true;
+          g.hasStartedRain = true;
+          g.errorFlashSec = 0.65;
+          triggerLightning();
+          g.fireLevel = Math.max(0, g.fireLevel - 20);
+          if (g.fireLevel <= 0) {
+            g.fireLevel = 0;
+            g.phase = 'lost';
+            spawnSparks(12, true);
+          } else {
+            if (g.queue.length > 1) {
+              g.queue.push(g.queue.shift());
+            }
+            g.wordTimeLeft = WORD_TIME_LIMIT_SEC;
+          }
+          syncPromptUi();
         }
 
         async function submitAnswer() {
@@ -4500,14 +4547,14 @@ function doPost(e) {
             g.solved++;
             g.streak++;
             if (g.streak > g.bestStreak) g.bestStreak = g.streak;
-            g.wrongOnCurrent = 0;
-            g.showHint = false;
+            g.errorFlashSec = 0;
             inputEl.value = '';
             launchBtn.disabled = true;
-            g.catapultKick = 1;
-            g.flyingLogs.push({ progress: 0, duration: 0.54 });
-            setFeedback('Chính xác! Đang bắn củi tiếp lửa (+22%)', 'ok');
+            g.cannonRecoil = 1;
+            spawnCannonSmoke();
+            g.flyingLogs.push({ progress: 0, duration: 0.78 });
             g.queue.shift();
+            g.wordTimeLeft = WORD_TIME_LIMIT_SEC;
             if (g.solved >= targetTotal || g.queue.length === 0) {
               g.fireLevel = Math.min(100, g.fireLevel + 24);
               g.fireSurge = 1;
@@ -4522,19 +4569,12 @@ function doPost(e) {
           } else {
             await Store.recordPracticeResult(item.word.id, false, cfg.autoMarkKnown);
             g.wrong++;
-            g.wrongOnCurrent++;
             g.streak = 0;
+            g.errorFlashSec = 0.65;
             inputEl.value = '';
             launchBtn.disabled = true;
             triggerLightning();
-            const expected = item.promptIsEnglish ? item.word.vietnamese : item.word.english;
             g.fireLevel = Math.max(0, g.fireLevel - 20);
-            setFeedback(
-              g.wrongOnCurrent >= 2
-                ? `Sét đánh! Đáp án: ${expected}`
-                : `Sét đánh (-20% lửa)! Gợi ý: ${buildCampfireHint(expected)}`,
-              'err'
-            );
             if (g.fireLevel <= 0) {
               g.fireLevel = 0;
               g.phase = 'lost';
@@ -4553,9 +4593,9 @@ function doPost(e) {
           state.practiceSession = null;
           render();
         };
-        speakBtn.onclick = () => {
+        promptCardEl.onclick = () => {
           const item = g.queue[0];
-          if (item) speakText(item.word.english, cfg);
+          if (item && item.promptIsEnglish) speakText(item.word.english, cfg);
         };
         inputEl.oninput = () => {
           const v = inputEl.value;
@@ -4563,10 +4603,6 @@ function doPost(e) {
           if (!g.hasStartedRain && v.length > 0) {
             g.hasStartedRain = true;
             rainBadgeEl.style.display = 'inline-flex';
-            setFeedback(
-              g.queue[0]?.promptIsEnglish ? 'Gõ nghĩa tiếng Việt rồi bấm Bắn gỗ' : 'Gõ từ tiếng Anh rồi bấm Bắn gỗ',
-              ''
-            );
           }
         };
         inputEl.onkeydown = (e) => {
@@ -4576,18 +4612,13 @@ function doPost(e) {
           }
         };
         launchBtn.onclick = () => submitAnswer();
-        hintBtn.onclick = () => {
-          g.showHint = true;
-          syncPromptUi();
-        };
         skipBtn.onclick = () => {
           if (g.phase !== 'playing' || g.queue.length <= 1) return;
           g.queue.push(g.queue.shift());
-          g.showHint = false;
-          g.wrongOnCurrent = 0;
+          g.errorFlashSec = 0;
+          g.wordTimeLeft = WORD_TIME_LIMIT_SEC;
           inputEl.value = '';
           launchBtn.disabled = true;
-          setFeedback('Đã chuyển từ này xuống cuối hàng', '');
           syncPromptUi();
           inputEl.focus();
         };
@@ -4658,27 +4689,31 @@ function doPost(e) {
           ctx.clearRect(0, 0, w, h);
           const shakeX = g.screenShake > 0 ? Math.sin(g.timeSec * 68) * 5.5 * g.screenShake : 0;
           const shakeY = g.screenShake > 0 ? Math.cos(g.timeSec * 60) * 3.2 * g.screenShake : 0;
+          const kickWave = Math.max(0, Math.sin(g.cannonRecoil * Math.PI));
           if (stageBgEl) {
             stageBgEl.style.transform = `scale(1.04) translate(${shakeX.toFixed(1)}px, ${shakeY.toFixed(1)}px)`;
+          }
+          if (cannonEl) {
+            cannonEl.style.transform = `translate(${(shakeX + kickWave * 10).toFixed(1)}px, ${(shakeY + kickWave * 2).toFixed(1)}px) rotate(${(kickWave * 8).toFixed(1)}deg)`;
           }
           ctx.save();
           ctx.translate(shakeX, shakeY);
 
-          const cx = w * 0.25;
-          const gy = h * 0.895;
+          const cx = w * 0.24;
+          const gy = h * 0.90;
           const norm = Math.max(0, Math.min(1, g.fireLevel / 100));
           const warmth = Math.min(1.15, norm + g.fireSurge * 0.22);
           const flGlow = 0.92 + 0.08 * Math.sin(g.timeSec * 12.4);
 
-          // 1. Live twinkling star glints layered over the painted twilight sky
+          // 1. Live twinkling star glints layered over the dark starry sky
           for (const st of g.stars) {
-            if (st.ny > 0.44) continue;
-            const tw = 0.35 + 0.65 * Math.sin(g.timeSec * st.speed + st.phase);
-            const alpha = Math.max(0.05, tw * (1 - g.rainIntensity * 0.75) * 0.78);
+            if (st.ny > 0.48) continue;
+            const tw = 0.30 + 0.70 * Math.sin(g.timeSec * st.speed + st.phase);
+            const alpha = Math.max(0.06, tw * (1 - g.rainIntensity * 0.75) * 0.85);
             const sx = w * st.nx;
             const sy = h * st.ny;
-            const rgb = st.tint === 1 ? '255, 251, 235' : (st.tint === 2 ? '245, 208, 254' : '255, 255, 255');
-            if (st.r > 1.45) {
+            const rgb = st.tint === 1 ? '255, 251, 235' : (st.tint === 2 ? '186, 230, 253' : '255, 255, 255');
+            if (st.r > 1.4) {
               const gl = st.r * 3.0 * tw;
               ctx.strokeStyle = `rgba(${rgb}, ${alpha * 0.62})`;
               ctx.lineWidth = 0.75;
@@ -4695,24 +4730,24 @@ function doPost(e) {
 
           // 2. Dynamic storm darkening & drifting clouds when raining
           if (g.rainIntensity > 0.02) {
-            ctx.fillStyle = `rgba(18, 14, 46, ${0.44 * g.rainIntensity})`;
+            ctx.fillStyle = `rgba(3, 6, 18, ${0.46 * g.rainIntensity})`;
             ctx.fillRect(-10, -10, w + 20, h + 20);
             const drift = Math.sin(g.timeSec * 0.48) * 9;
             [[0.14, 0.06, 44], [0.34, 0.04, 52], [0.54, 0.06, 48], [0.74, 0.04, 50], [0.90, 0.06, 44]].forEach(([nx, ny, r]) => {
               const ccx = w * nx + drift;
               const ccy = h * ny;
               const cg = ctx.createRadialGradient(ccx, ccy, 3, ccx, ccy, r * 1.45);
-              cg.addColorStop(0, `rgba(26, 20, 66, ${0.78 * g.rainIntensity})`);
-              cg.addColorStop(0.55, `rgba(46, 34, 102, ${0.42 * g.rainIntensity})`);
-              cg.addColorStop(1, 'rgba(46, 34, 102, 0)');
+              cg.addColorStop(0, `rgba(10, 18, 40, ${0.80 * g.rainIntensity})`);
+              cg.addColorStop(0.55, `rgba(22, 34, 68, ${0.44 * g.rainIntensity})`);
+              cg.addColorStop(1, 'rgba(22, 34, 68, 0)');
               ctx.fillStyle = cg;
               ctx.beginPath();
               ctx.arc(ccx, ccy, r * 1.45, 0, Math.PI * 2);
               ctx.fill();
               if (g.skyFlash > 0.04) {
                 const fg = ctx.createRadialGradient(ccx, ccy + r * 0.35, 2, ccx, ccy + r * 0.35, r);
-                fg.addColorStop(0, `rgba(233, 213, 255, ${0.42 * g.skyFlash})`);
-                fg.addColorStop(1, 'rgba(233, 213, 255, 0)');
+                fg.addColorStop(0, `rgba(219, 234, 254, ${0.42 * g.skyFlash})`);
+                fg.addColorStop(1, 'rgba(219, 234, 254, 0)');
                 ctx.fillStyle = fg;
                 ctx.beginPath();
                 ctx.arc(ccx, ccy + r * 0.35, r, 0, Math.PI * 2);
@@ -4722,7 +4757,7 @@ function doPost(e) {
           }
 
           if (g.skyFlash > 0.01) {
-            ctx.fillStyle = `rgba(243, 232, 255, ${0.30 * g.skyFlash})`;
+            ctx.fillStyle = `rgba(224, 242, 254, ${0.28 * g.skyFlash})`;
             ctx.fillRect(-10, -10, w + 20, h + 20);
           }
 
@@ -4869,158 +4904,79 @@ function doPost(e) {
           drawLogPiece(cx + 3, gy, 42, 7.8, -17, norm);
           [[-19, 4], [-7, 5.5], [7, 5.5], [19, 4]].forEach(([dx, dy]) => drawStone(cx + dx, gy + dy, 8.2, 4.6, norm));
 
-          // 4. Painterly Wooden Catapult (Right) matching twilight lighting
-          const bx = w * 0.79;
-          const by = h * 0.905;
-          const fireGlow = Math.min(1, norm + g.fireSurge * 0.25);
-          ctx.fillStyle = 'rgba(25, 16, 44, 0.62)';
-          ctx.beginPath();
-          ctx.ellipse(bx, by + 1, 30, 4.2, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          const armDeg = 35 - 84 * Math.max(0, Math.sin(g.catapultKick * Math.PI));
-          const px = bx - 4;
-          const py = by - 9;
-          ctx.save();
-          ctx.translate(px, py);
-          ctx.rotate((armDeg * Math.PI) / 180);
-          const armG = ctx.createLinearGradient(-3, 0, 3, 0);
-          armG.addColorStop(0, '#5F2B20');
-          armG.addColorStop(0.5, '#C86F48');
-          armG.addColorStop(1, '#8C452C');
-          ctx.fillStyle = armG;
-          ctx.beginPath();
-          ctx.roundRect(-2.6, -38, 5.2, 41, 2);
-          ctx.fill();
-          if (fireGlow > 0.05) {
-            ctx.strokeStyle = `rgba(255, 225, 77, ${0.38 * fireGlow})`;
-            ctx.lineWidth = 1;
+          // 4. Cannon muzzle flash when firing (wooden cannon sprite sits on right)
+          if (g.cannonRecoil > 0.58) {
+            const fa = Math.min(1, (g.cannonRecoil - 0.58) / 0.42);
+            const mx = w * 0.725, my = h * 0.68;
+            const mr = 24 * (0.7 + 0.5 * fa);
+            const mg = ctx.createRadialGradient(mx, my, 1, mx, my, mr);
+            mg.addColorStop(0, `rgba(255, 252, 230, ${0.92 * fa})`);
+            mg.addColorStop(0.45, `rgba(255, 225, 77, ${0.65 * fa})`);
+            mg.addColorStop(0.75, `rgba(255, 140, 26, ${0.28 * fa})`);
+            mg.addColorStop(1, 'rgba(255, 140, 26, 0)');
+            ctx.fillStyle = mg;
             ctx.beginPath();
-            ctx.moveTo(-2.4, -36);
-            ctx.lineTo(-2.4, -6);
-            ctx.stroke();
+            ctx.arc(mx, my, mr, 0, Math.PI * 2);
+            ctx.fill();
           }
-          ctx.strokeStyle = '#D9A773';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(-3.2, -34); ctx.lineTo(3.2, -34);
-          ctx.moveTo(-3.2, -31.5); ctx.lineTo(3.2, -31.5);
-          ctx.stroke();
-          ctx.fillStyle = '#5F2B20';
-          ctx.beginPath();
-          ctx.moveTo(-9.5, -42);
-          ctx.quadraticCurveTo(0, -36, 9.5, -42);
-          ctx.lineTo(7.5, -37.5);
-          ctx.quadraticCurveTo(0, -33, -7.5, -37.5);
-          ctx.closePath();
-          ctx.fill();
-          if (g.phase === 'playing' && g.catapultKick < 0.25) {
-            drawLogPiece(0, -43.5, 19, 5.6, -8, 0.25 + fireGlow * 0.2);
-          }
-          ctx.restore();
 
-          ctx.strokeStyle = '#8C452C';
-          ctx.lineWidth = 4.6;
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          ctx.beginPath();
-          ctx.moveTo(bx - 17, by - 4);
-          ctx.lineTo(bx - 6, by - 24);
-          ctx.lineTo(bx + 12, by - 4);
-          ctx.stroke();
-          if (fireGlow > 0.05) {
-            ctx.strokeStyle = `rgba(255, 225, 77, ${0.42 * fireGlow})`;
-            ctx.lineWidth = 1.1;
-            ctx.beginPath();
-            ctx.moveTo(bx - 17.5, by - 5);
-            ctx.lineTo(bx - 6.5, by - 24);
-            ctx.stroke();
-          }
-          ctx.strokeStyle = '#D9A773';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(bx - 10, by - 22);
-          ctx.lineTo(bx - 2, by - 22);
-          ctx.stroke();
-
-          const chG = ctx.createLinearGradient(0, by - 8, 0, by - 1);
-          chG.addColorStop(0, '#C86F48');
-          chG.addColorStop(1, '#5F2B20');
-          ctx.fillStyle = chG;
-          ctx.beginPath();
-          ctx.roundRect(bx - 25, by - 8, 50, 6.8, 2.5);
-          ctx.fill();
-          ctx.fillStyle = '#2D315E';
-          ctx.fillRect(bx - 25, by - 8, 4, 6.8);
-          ctx.fillRect(bx + 21, by - 8, 4, 6.8);
-
-          ctx.fillStyle = '#D9A773';
-          ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#2D315E';
-          ctx.beginPath(); ctx.arc(px, py, 2.1, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#A5B4FC';
-          ctx.beginPath(); ctx.arc(px - 0.5, py - 0.5, 0.9, 0, Math.PI * 2); ctx.fill();
-
-          [bx - 16.5, bx + 15.5].forEach(wx => {
-            const wy = by - 1.5;
-            const wr = 6.6;
-            ctx.fillStyle = '#2D315E';
-            ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#8C452C';
-            ctx.beginPath(); ctx.arc(wx, wy, wr - 1.1, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#2C2045';
-            ctx.beginPath(); ctx.arc(wx, wy, wr - 2.6, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = '#F2BE8C';
-            ctx.lineWidth = 1;
-            for (let a = 0; a < 6; a++) {
-              const rad = (a * 60 * Math.PI) / 180;
-              ctx.beginPath();
-              ctx.moveTo(wx, wy);
-              ctx.lineTo(wx + Math.cos(rad) * (wr - 2.2), wy + Math.sin(rad) * (wr - 2.2));
-              ctx.stroke();
-            }
-            ctx.fillStyle = '#A5B4FC';
-            ctx.beginPath(); ctx.arc(wx, wy, 1.8, 0, Math.PI * 2); ctx.fill();
-          });
-
-          // 5. Flying split-wood logs along parabolic arc
+          // 5. High-arc flying wooden log blasting UP HIGH then dropping into the campfire
           for (const fl of g.flyingLogs) {
             const p = Math.min(1, Math.max(0, fl.progress));
             const inv = 1 - p;
-            const sx = w * 0.77, sy = h * 0.77;
-            const ctrlX = w * 0.51, ctrlY = h * 0.16;
-            const ex = w * 0.25, ey = h * 0.83;
+            const sx = w * 0.725, sy = h * 0.68;
+            const ctrlX = w * 0.42, ctrlY = -h * 0.46;
+            const ex = w * 0.24, ey = h * 0.84;
             const lx = inv * inv * sx + 2 * inv * p * ctrlX + p * p * ex;
             const ly = inv * inv * sy + 2 * inv * p * ctrlY + p * p * ey;
-            const pp = Math.max(0, p - 0.07);
+            const pp = Math.max(0, p - 0.08);
             const pi = 1 - pp;
             const plx = pi * pi * sx + 2 * pi * pp * ctrlX + pp * pp * ex;
             const ply = pi * pi * sy + 2 * pi * pp * ctrlY + pp * pp * ey;
             const tg = ctx.createLinearGradient(plx, ply, lx, ly);
             tg.addColorStop(0, 'rgba(255, 225, 77, 0)');
-            tg.addColorStop(1, 'rgba(255, 225, 77, 0.50)');
+            tg.addColorStop(1, 'rgba(255, 225, 77, 0.55)');
             ctx.strokeStyle = tg;
-            ctx.lineWidth = 2.6;
+            ctx.lineWidth = 3.0;
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(plx, ply);
             ctx.lineTo(lx, ly);
             ctx.stroke();
-            drawLogPiece(lx, ly, 20, 6.0, -p * 440, 0.70);
+
+            const arcScale = 1 + 0.18 * Math.sin(p * Math.PI);
+            const spinDeg = 18 - p * 470;
+            if (logSpriteImg.complete && logSpriteImg.naturalWidth > 0) {
+              const lw = 34 * arcScale;
+              const lh = lw * (logSpriteImg.naturalHeight / logSpriteImg.naturalWidth);
+              ctx.save();
+              ctx.translate(lx, ly);
+              ctx.rotate((spinDeg * Math.PI) / 180);
+              ctx.drawImage(logSpriteImg, -lw / 2, -lh / 2, lw, lh);
+              ctx.restore();
+            } else {
+              drawLogPiece(lx, ly, 24 * arcScale, 8 * arcScale, spinDeg, 0.72);
+            }
           }
 
-          // Rising glowing embers & soft lavender-tinted smoke plumes
+          // Rising glowing embers, campfire smoke & cannon smoke puffs
           for (const sp of g.sparks) {
             const frac = Math.min(1, sp.life / sp.maxLife);
             const alpha = Math.max(0, 1 - frac);
             const px2 = w * sp.nx;
             const py2 = h * sp.ny;
             if (sp.isSmoke) {
-              const rad = sp.r * (1 + frac * 1.45);
+              const rad = sp.r * (1 + frac * (sp.isCannonSmoke ? 1.75 : 1.45));
               const sg = ctx.createRadialGradient(px2, py2, 1, px2, py2, rad);
-              sg.addColorStop(0, `rgba(233, 213, 255, ${alpha * 0.34})`);
-              sg.addColorStop(0.55, `rgba(167, 139, 250, ${alpha * 0.14})`);
-              sg.addColorStop(1, 'rgba(167, 139, 250, 0)');
+              if (sp.isCannonSmoke) {
+                sg.addColorStop(0, `rgba(255, 248, 231, ${alpha * 0.62})`);
+                sg.addColorStop(0.55, `rgba(214, 207, 194, ${alpha * 0.20})`);
+                sg.addColorStop(1, 'rgba(214, 207, 194, 0)');
+              } else {
+                sg.addColorStop(0, `rgba(203, 213, 225, ${alpha * 0.30})`);
+                sg.addColorStop(0.55, `rgba(100, 116, 139, ${alpha * 0.14})`);
+                sg.addColorStop(1, 'rgba(100, 116, 139, 0)');
+              }
               ctx.fillStyle = sg;
               ctx.beginPath();
               ctx.arc(px2, py2, rad, 0, Math.PI * 2);
@@ -5038,14 +4994,14 @@ function doPost(e) {
             }
           }
 
-          // 2-depth diagonal twilight rain + lake & shore ripples
+          // 2-depth diagonal night rain + lake & shore ripples
           if (g.rainIntensity > 0.02) {
             ctx.lineCap = 'round';
             for (const d of g.rainDrops) {
               const x1 = w * d.nx;
               const y1 = h * d.ny;
               ctx.lineWidth = d.near ? 1.25 : 0.8;
-              ctx.strokeStyle = `rgba(224, 231, 255, ${d.alpha * g.rainIntensity})`;
+              ctx.strokeStyle = `rgba(219, 234, 254, ${d.alpha * g.rainIntensity})`;
               ctx.beginPath();
               ctx.moveTo(x1, y1);
               ctx.lineTo(x1 - d.len * 0.23, y1 + d.len);
@@ -5054,15 +5010,15 @@ function doPost(e) {
             ctx.lineWidth = 0.9;
             for (const s of g.splashes) {
               const f = Math.min(1, s.life / s.maxLife);
-              const al = (1 - f) * 0.50 * g.rainIntensity;
-              ctx.strokeStyle = `rgba(245, 208, 254, ${al})`;
+              const al = (1 - f) * 0.48 * g.rainIntensity;
+              ctx.strokeStyle = `rgba(191, 219, 254, ${al})`;
               ctx.beginPath();
               ctx.ellipse(w * s.nx, h * s.ny, 2 + f * 5, 1 + f * 1.4, 0, 0, Math.PI * 2);
               ctx.stroke();
             }
           }
 
-          // Multi-branched forked lightning harmonized to twilight sky
+          // Multi-branched forked lightning
           if (g.lightning && g.lightning.alpha > 0.01) {
             const al = g.lightning.alpha;
             const drawPath = (pts, color, width) => {
@@ -5077,18 +5033,18 @@ function doPost(e) {
               });
               ctx.stroke();
             };
-            drawPath(g.lightning.pts, `rgba(196, 181, 253, ${al * 0.30})`, 16);
-            drawPath(g.lightning.pts, `rgba(196, 181, 253, ${al * 0.68})`, 7);
+            drawPath(g.lightning.pts, `rgba(147, 197, 253, ${al * 0.28})`, 16);
+            drawPath(g.lightning.pts, `rgba(147, 197, 253, ${al * 0.66})`, 7);
             drawPath(g.lightning.pts, `rgba(255, 255, 255, ${al})`, 2.4);
             for (const br of g.lightning.branches) {
-              drawPath(br, `rgba(196, 181, 253, ${al * 0.45})`, 4.2);
+              drawPath(br, `rgba(147, 197, 253, ${al * 0.42})`, 4.2);
               drawPath(br, `rgba(255, 255, 255, ${al * 0.88})`, 1.3);
             }
             const imp = g.lightning.pts[g.lightning.pts.length - 1];
             const ig = ctx.createRadialGradient(w * imp.x, h * imp.y, 1, w * imp.x, h * imp.y, 28);
             ig.addColorStop(0, `rgba(255, 255, 255, ${al * 0.92})`);
-            ig.addColorStop(0.5, `rgba(196, 181, 253, ${al * 0.42})`);
-            ig.addColorStop(1, 'rgba(196, 181, 253, 0)');
+            ig.addColorStop(0.5, `rgba(147, 197, 253, ${al * 0.40})`);
+            ig.addColorStop(1, 'rgba(147, 197, 253, 0)');
             ctx.fillStyle = ig;
             ctx.beginPath();
             ctx.arc(w * imp.x, h * imp.y, 28, 0, Math.PI * 2);
@@ -5108,6 +5064,16 @@ function doPost(e) {
           lastTs = ts;
           g.timeSec += dt;
 
+          if (g.errorFlashSec > 0) g.errorFlashSec = Math.max(0, g.errorFlashSec - dt);
+          promptCardEl.classList.toggle('is-error', g.errorFlashSec > 0);
+
+          if (g.phase === 'playing' && g.queue.length > 0) {
+            g.wordTimeLeft = Math.max(0, g.wordTimeLeft - dt);
+            if (g.wordTimeLeft <= 0) {
+              handleWordTimeout();
+            }
+          }
+
           const targetRain = (g.hasStartedRain && g.phase === 'playing') ? 1 : 0;
           g.rainIntensity += (targetRain - g.rainIntensity) * Math.min(1, dt * 3.5);
 
@@ -5115,9 +5081,9 @@ function doPost(e) {
             for (const d of g.rainDrops) {
               d.ny += d.speed * dt;
               d.nx -= d.speed * 0.22 * dt;
-              if (d.ny > 0.87) {
+              if (d.ny > 0.88) {
                 if (d.near && g.splashes.length < 16 && Math.random() < 0.35) {
-                  g.splashes.push({ nx: Math.max(0.04, Math.min(0.96, d.nx)), ny: 0.86 + Math.random() * 0.04, life: 0, maxLife: 0.24 });
+                  g.splashes.push({ nx: Math.max(0.04, Math.min(0.96, d.nx)), ny: 0.87 + Math.random() * 0.04, life: 0, maxLife: 0.24 });
                 }
                 d.ny = -0.05;
                 d.nx = Math.random() * 1.18;
@@ -5126,14 +5092,15 @@ function doPost(e) {
             }
             if (g.fireLevel > 15 && Math.random() < dt * 2.2 * g.rainIntensity) {
               g.sparks.push({
-                nx: 0.25 + (Math.random() - 0.5) * 0.045,
-                ny: 0.75,
+                nx: 0.24 + (Math.random() - 0.5) * 0.045,
+                ny: 0.76,
                 vx: (Math.random() - 0.5) * 0.025,
                 vy: -(0.06 + Math.random() * 0.07),
                 life: 0,
                 maxLife: 0.85,
                 r: 4.5 + Math.random() * 5.5,
-                isSmoke: true
+                isSmoke: true,
+                isCannonSmoke: false
               });
             }
           }
@@ -5155,7 +5122,7 @@ function doPost(e) {
             g.fireLevel += (100 - g.fireLevel) * Math.min(1, dt * 2.5);
           }
 
-          if (g.catapultKick > 0) g.catapultKick = Math.max(0, g.catapultKick - dt * 2.8);
+          if (g.cannonRecoil > 0) g.cannonRecoil = Math.max(0, g.cannonRecoil - dt * 2.8);
           if (g.fireSurge > 0) g.fireSurge = Math.max(0, g.fireSurge - dt * 2.2);
           if (g.screenShake > 0) g.screenShake = Math.max(0, g.screenShake - dt * 3.6);
           if (g.skyFlash > 0) g.skyFlash = Math.max(0, g.skyFlash - dt * 2.9);
@@ -5171,32 +5138,34 @@ function doPost(e) {
               if (g.phase !== 'lost') {
                 g.fireLevel = Math.min(100, g.fireLevel + 22);
                 g.fireSurge = 1;
-                spawnSparks(14, false);
+                spawnSparks(16, false);
               }
             }
           }
 
-          if (g.fireLevel > 10 && Math.random() < dt * (2.6 + g.fireLevel * 0.065)) {
+          if (g.fireLevel > 10 && Math.random() < dt * (2.8 + g.fireLevel * 0.065)) {
             g.sparks.push({
-              nx: 0.25 + (Math.random() - 0.5) * 0.04,
-              ny: 0.79,
+              nx: 0.24 + (Math.random() - 0.5) * 0.04,
+              ny: 0.80,
               vx: (Math.random() - 0.5) * 0.036,
               vy: -(0.09 + Math.random() * 0.13),
               life: 0,
               maxLife: 0.55 + Math.random() * 0.65,
               r: 0.9 + Math.random() * 1.5,
-              isSmoke: false
+              isSmoke: false,
+              isCannonSmoke: false
             });
           } else if (g.fireLevel <= 20 && Math.random() < dt * 4.2) {
             g.sparks.push({
-              nx: 0.25 + (Math.random() - 0.5) * 0.035,
-              ny: 0.80,
+              nx: 0.24 + (Math.random() - 0.5) * 0.035,
+              ny: 0.81,
               vx: (Math.random() - 0.5) * 0.024,
               vy: -(0.06 + Math.random() * 0.07),
               life: 0,
               maxLife: 0.75 + Math.random() * 0.85,
               r: 4.5 + Math.random() * 5.5,
-              isSmoke: true
+              isSmoke: true,
+              isCannonSmoke: false
             });
           }
 
@@ -5206,9 +5175,14 @@ function doPost(e) {
             if (sp.life >= sp.maxLife) {
               g.sparks.splice(i, 1);
             } else {
-              sp.nx += sp.vx * dt + (sp.isSmoke ? Math.sin(g.timeSec * 2.8 + sp.life * 4) * 0.012 * dt : 0);
+              sp.nx += sp.vx * dt + (sp.isSmoke && !sp.isCannonSmoke ? Math.sin(g.timeSec * 2.8 + sp.life * 4) * 0.012 * dt : 0);
               sp.ny += sp.vy * dt;
-              if (!sp.isSmoke) sp.vy += 0.045 * dt;
+              if (sp.isCannonSmoke) {
+                sp.vx *= Math.max(0.5, 1 - dt * 2.4);
+                sp.vy *= Math.max(0.5, 1 - dt * 2.0);
+              } else if (!sp.isSmoke) {
+                sp.vy += 0.045 * dt;
+              }
             }
           }
 
@@ -5216,6 +5190,15 @@ function doPost(e) {
           fireFillEl.style.width = `${pct}%`;
           firePctEl.textContent = `${pct}%`;
           firePctEl.style.color = pct >= 55 ? '#F97316' : (pct >= 25 ? '#EAB308' : '#EF4444');
+
+          if (g.phase === 'playing') {
+            const secs = Math.max(0, Math.ceil(g.wordTimeLeft));
+            const frac = Math.max(0, Math.min(1, g.wordTimeLeft / WORD_TIME_LIMIT_SEC));
+            timerBadgeEl.textContent = `\u23F1 ${secs}s`;
+            timerBadgeEl.className = 'cf-timer-pill' + (g.wordTimeLeft <= 3.5 ? ' danger' : g.wordTimeLeft <= 6 ? ' warn' : '');
+            promptTimerFillEl.style.width = `${(frac * 100).toFixed(1)}%`;
+            promptTimerFillEl.style.background = g.wordTimeLeft <= 3.5 ? '#EF4444' : (g.wordTimeLeft <= 6 ? '#F59E0B' : '#34D399');
+          }
 
           const rect = canvas.getBoundingClientRect();
           const dpr = Math.min(window.devicePixelRatio || 1, 2);

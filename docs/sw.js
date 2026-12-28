@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vocabook-pwa-p1.0.26';
+const CACHE_NAME = 'vocabook-pwa-p1.0.27';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,9 @@ const CORE_ASSETS = [
   './apple-touch-icon.png',
   './icon-192.png',
   './icon-512.png',
-  './img-campfire-lake-bg.jpg'
+  './img-campfire-lake-bg.jpg',
+  './img-wood-cannon.png',
+  './img-cannon-log.png'
 ];
 
 self.addEventListener('install', (event) => {
