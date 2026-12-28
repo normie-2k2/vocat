@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.LibraryBooks
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Restore
@@ -325,6 +326,7 @@ private fun practiceIconFor(type: PracticeType): ImageVector = when (type) {
     PracticeType.MULTIPLE_CHOICE -> Icons.Rounded.Quiz
     PracticeType.DICTATION -> Icons.Rounded.Hearing
     PracticeType.READING_CLOZE -> Icons.AutoMirrored.Rounded.Article
+    PracticeType.CAMPFIRE_GAME -> Icons.Rounded.LocalFireDepartment
 }
 
 @Composable
@@ -428,11 +430,24 @@ fun PracticeConfigBottomSheet(
 
     var customWordSelectionEnabled by remember { mutableStateOf(false) }
     var selectedWordIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
-    var testTarget by remember { mutableStateOf(TestTarget.WORD_TO_MEANING) }
+    var testTarget by remember {
+        mutableStateOf(
+            if (practiceType == PracticeType.CAMPFIRE_GAME) TestTarget.MIXED
+            else TestTarget.WORD_TO_MEANING
+        )
+    }
     var filterMode by remember { mutableStateOf(WordFilterMode.ALL) }
     var sortOrder by remember { mutableStateOf(WordSortOrder.RANDOM) }
     var autoMarkKnown by remember { mutableStateOf(true) }
-    var questionCount by remember { mutableIntStateOf(if (practiceType == PracticeType.READING_CLOZE) 6 else 15) }
+    var questionCount by remember {
+        mutableIntStateOf(
+            when (practiceType) {
+                PracticeType.READING_CLOZE -> 6
+                PracticeType.CAMPFIRE_GAME -> 12
+                else -> 15
+            }
+        )
+    }
     var questionCountText by remember { mutableStateOf(questionCount.toString()) }
 
     // View tab
@@ -785,17 +800,32 @@ fun PracticeConfigBottomSheet(
                             )
                         }
 
-                        // Mục tiêu kiểm tra (Uniform 2-column grid)
-                        if (practiceType == PracticeType.FLASHCARD || practiceType == PracticeType.MULTIPLE_CHOICE) {
+                        // Mục tiêu kiểm tra / Chiều hỏi - đáp
+                        if (practiceType == PracticeType.FLASHCARD ||
+                            practiceType == PracticeType.MULTIPLE_CHOICE ||
+                            practiceType == PracticeType.CAMPFIRE_GAME
+                        ) {
+                            val directionOptions = if (practiceType == PracticeType.CAMPFIRE_GAME) {
+                                listOf(
+                                    TestTarget.MEANING_TO_WORD,
+                                    TestTarget.WORD_TO_MEANING,
+                                    TestTarget.MIXED
+                                )
+                            } else {
+                                listOf(
+                                    TestTarget.WORD_TO_MEANING,
+                                    TestTarget.MEANING_TO_WORD
+                                )
+                            }
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
-                                    text = "Mục tiêu kiểm tra",
+                                    text = if (practiceType == PracticeType.CAMPFIRE_GAME) "Chiều hỏi – đáp" else "Mục tiêu kiểm tra",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 UniformOptionGrid(
-                                    items = TestTarget.entries,
-                                    columns = 2,
+                                    items = directionOptions,
+                                    columns = if (practiceType == PracticeType.CAMPFIRE_GAME) 3 else 2,
                                     selectedItem = testTarget,
                                     labelOf = { it.label },
                                     onSelect = { testTarget = it }

@@ -165,6 +165,12 @@ enum class PracticeType(
         title = "Đọc & hoàn thành đoạn văn",
         subtitle = "Đọc đoạn văn ngữ cảnh và điền đúng từ vựng vào chỗ trống",
         badge = "Đọc hiểu"
+    ),
+    CAMPFIRE_GAME(
+        key = "campfire_game",
+        title = "Giữ lửa đêm sao",
+        subtitle = "Gõ đúng bắn củi nuôi lửa dưới cơn mưa đêm sao, tránh sét đánh",
+        badge = "Trò chơi"
     );
 
     companion object {
@@ -174,8 +180,9 @@ enum class PracticeType(
 }
 
 enum class TestTarget(val label: String) {
-    WORD_TO_MEANING("Kiểm tra nghĩa (EN → VI)"),
-    MEANING_TO_WORD("Kiểm tra từ vựng (VI → EN)");
+    WORD_TO_MEANING("Anh → Việt"),
+    MEANING_TO_WORD("Việt → Anh"),
+    MIXED("Trộn cả hai");
 
     companion object {
         fun fromName(name: String?): TestTarget =

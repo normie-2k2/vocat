@@ -125,17 +125,19 @@ fun PracticeSessionScreen(
     var trackedCorrect by remember { mutableIntStateOf(initialCorrectCount.coerceAtLeast(0)) }
     var trackedClozeAnswers by remember { mutableStateOf(initialClozeAnswers) }
 
+    val supportsDraft = config.practiceType != PracticeType.CAMPFIRE_GAME
+
     fun persistProgress(index: Int, correct: Int, clozeMap: Map<Int, String> = trackedClozeAnswers) {
         trackedIndex = index
         trackedCorrect = correct
         trackedClozeAnswers = clozeMap
-        if (!isFinished && sessionWords.isNotEmpty()) {
+        if (supportsDraft && !isFinished && sessionWords.isNotEmpty()) {
             onSaveProgress(index, correct, clozeMap)
         }
     }
 
     fun exitWithSave() {
-        if (!isFinished && sessionWords.isNotEmpty()) {
+        if (supportsDraft && !isFinished && sessionWords.isNotEmpty()) {
             onSaveProgress(trackedIndex, trackedCorrect, trackedClozeAnswers)
         }
         onExit()
@@ -145,7 +147,7 @@ fun PracticeSessionScreen(
 
     // Ensure a resumable draft exists even if the app is closed mid-session
     LaunchedEffect(sessionNonce) {
-        if (!isFinished && sessionWords.isNotEmpty()) {
+        if (supportsDraft && !isFinished && sessionWords.isNotEmpty()) {
             onSaveProgress(trackedIndex, trackedCorrect, trackedClozeAnswers)
         }
     }
@@ -272,6 +274,20 @@ fun PracticeSessionScreen(
                         onRecordResult = { id, ok -> onRecordWordResult(id, ok, config.autoMarkKnown) },
                         onAnswersChange = { map -> persistProgress(0, 0, map) },
                         onFinished = { correct, total -> finish(correct, total) }
+                    )
+
+                    PracticeType.CAMPFIRE_GAME -> CampfireGameBody(
+                        keyNonce = sessionNonce,
+                        config = config,
+                        words = sessionWords,
+                        successColor = successColor,
+                        onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
+                        onRecordResult = { id, ok -> onRecordWordResult(id, ok, config.autoMarkKnown) },
+                        onWinCompleted = { correct, total ->
+                            onCompleteSession(config.practiceType.title, correct, total)
+                        },
+                        onRestart = { sessionNonce++ },
+                        onDone = onExit
                     )
                 }
             }
