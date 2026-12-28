@@ -1419,13 +1419,18 @@
     .cf-stage-wrap {
       position: relative;
       width: 100%;
-      height: 214px;
+      height: 196px;
       border-radius: 18px;
       overflow: hidden;
       border: 1px solid #283B6E;
       background: #050814;
       box-shadow: 0 8px 22px rgba(4, 8, 22, 0.48);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
+      transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+    .cf-stage-wrap.is-blazing {
+      border-color: #FB923C;
+      box-shadow: 0 0 22px rgba(249, 115, 22, 0.58), 0 8px 24px rgba(220, 38, 38, 0.36);
     }
     .cf-stage-bg {
       position: absolute;
@@ -1438,16 +1443,16 @@
       will-change: transform;
       z-index: 0;
     }
-    .cf-cannon-img {
+    .cf-hearth-img {
       position: absolute;
-      right: 10px;
+      left: 50%;
       bottom: 8px;
-      width: 86px;
-      height: 76px;
+      width: 66px;
+      height: 23px;
       object-fit: contain;
       pointer-events: none;
-      transform-origin: 58% 78%;
-      filter: drop-shadow(0 5px 5px rgba(2, 4, 10, 0.85));
+      transform: translateX(-50%);
+      filter: drop-shadow(0 3px 4px rgba(2, 4, 10, 0.85));
       will-change: transform;
       z-index: 1;
     }
@@ -1458,86 +1463,66 @@
       height: 100%;
       display: block;
     }
-    .cf-prompt-dock {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      max-width: min(52%, 188px);
-      min-width: 104px;
-      z-index: 3;
-    }
-    .cf-prompt-card {
+    .cf-ext-word-card {
       width: 100%;
-      background: rgba(10, 17, 40, 0.84);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(253, 230, 138, 0.52);
-      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
       overflow: hidden;
       text-align: center;
-      color: #FFFFFF;
       display: flex;
       flex-direction: column;
       align-items: center;
-      transition: border-color 160ms ease;
+      margin-bottom: 8px;
+      transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
     }
-    .cf-prompt-card.is-clickable {
+    .cf-ext-word-card.is-clickable {
       cursor: pointer;
     }
-    .cf-prompt-card.is-error {
-      border-color: #F87171;
+    .cf-ext-word-card.is-blazing {
+      border-color: #F97316;
+      box-shadow: 0 0 14px rgba(249, 115, 22, 0.24);
+    }
+    .cf-ext-word-card.is-error {
+      border-color: #EF4444;
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.25);
     }
     .cf-prompt-word {
-      font-size: 1rem;
+      font-size: 1.2rem;
       font-weight: 800;
-      line-height: 1.24;
-      color: #FFFFFF;
+      line-height: 1.25;
+      color: var(--text);
       word-break: break-word;
-      padding: 9px 14px;
+      padding: 11px 16px;
+      width: 100%;
     }
     .cf-prompt-timer-track {
       width: 100%;
       height: 3px;
-      background: rgba(255, 255, 255, 0.20);
+      background: var(--surface-2);
     }
     .cf-prompt-timer-fill {
       height: 100%;
       width: 100%;
-      background: #34D399;
+      background: #10B981;
     }
     .cf-combo-pill {
       position: absolute;
       top: 8px;
       left: 8px;
       z-index: 3;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 800;
       color: #FFFFFF;
       background: rgba(249, 115, 22, 0.88);
+      transition: background 180ms ease, box-shadow 180ms ease;
     }
-    .cf-feedback {
-      padding: 7px 10px;
-      border-radius: 10px;
-      font-size: 0.8rem;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      margin-bottom: 8px;
-    }
-    .cf-feedback.ok {
-      background: rgba(22, 163, 74, 0.13);
-      border-color: rgba(22, 163, 74, 0.4);
-      font-weight: 600;
-    }
-    .cf-feedback.err {
-      background: rgba(56, 189, 248, 0.14);
-      border-color: rgba(56, 189, 248, 0.45);
-      font-weight: 600;
+    .cf-combo-pill.is-blazing {
+      background: rgba(220, 38, 38, 0.94);
+      border: 1px solid #FDE047;
+      box-shadow: 0 0 12px rgba(251, 146, 60, 0.72);
     }
     .cf-launch-btn {
       background: #EA580C;
@@ -1545,6 +1530,10 @@
       border: none;
       flex: 1;
       font-weight: 800;
+      transition: background 180ms ease;
+    }
+    .cf-launch-btn.is-blazing {
+      background: #DC2626;
     }
     .cf-launch-btn:disabled {
       opacity: 0.45;
@@ -1559,7 +1548,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.27</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.29</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1587,7 +1576,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.27';
+      const APP_VERSION = 'p1.0.29';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -4278,6 +4267,7 @@ function doPost(e) {
         });
 
         const WORD_TIME_LIMIT_SEC = 12;
+        const CENTER_NX = 0.50;
         const g = {
           phase: 'playing', // playing | won | lost
           queue,
@@ -4285,13 +4275,14 @@ function doPost(e) {
           wrong: 0,
           streak: 0,
           bestStreak: 0,
+          throwFromLeft: true,
           wordTimeLeft: WORD_TIME_LIMIT_SEC,
           errorFlashSec: 0,
-          fireLevel: 58,
+          fireLevel: 52,
+          blazingIntensity: 0,
           hasStartedRain: false,
           rainIntensity: 0,
           timeSec: 0,
-          cannonRecoil: 0,
           fireSurge: 0,
           screenShake: 0,
           skyFlash: 0,
@@ -4339,24 +4330,23 @@ function doPost(e) {
           <div class="cf-hud">
             <div class="cf-fire-pill">
               <span style="font-size: 0.95rem; line-height: 1;" aria-hidden="true">&#128293;</span>
-              <div class="cf-fire-track"><div class="cf-fire-fill" id="cf-fire-fill" style="width: 58%;"></div></div>
-              <span class="xs" id="cf-fire-pct" style="font-weight: 800; color: #F97316; min-width: 34px; text-align: right;">58%</span>
+              <div class="cf-fire-track"><div class="cf-fire-fill" id="cf-fire-fill" style="width: 52%;"></div></div>
+              <span class="xs" id="cf-fire-pct" style="font-weight: 800; color: #F97316; min-width: 34px; text-align: right;">52%</span>
             </div>
             <span class="cf-timer-pill" id="cf-timer-badge">&#9201; ${WORD_TIME_LIMIT_SEC}s</span>
             <span class="cf-rain-pill" id="cf-rain-badge" style="display: none;">Mưa</span>
           </div>
 
-          <div class="cf-stage-wrap">
+          <div class="cf-stage-wrap" id="cf-stage-wrap">
             <img class="cf-stage-bg" id="cf-stage-bg" src="./img-campfire-lake-bg.jpg" alt="" />
-            <img class="cf-cannon-img" id="cf-cannon-img" src="./img-wood-cannon.png" alt="" />
+            <img class="cf-hearth-img" id="cf-hearth-img" src="./img-campfire-hearth.png" alt="" />
             <canvas class="cf-canvas" id="cf-canvas"></canvas>
             <span class="cf-combo-pill" id="cf-combo-pill" style="display: none;">x2</span>
-            <div class="cf-prompt-dock" id="cf-prompt-dock">
-              <div class="cf-prompt-card" id="cf-prompt-card">
-                <div class="cf-prompt-word" id="cf-prompt-word"></div>
-                <div class="cf-prompt-timer-track"><div class="cf-prompt-timer-fill" id="cf-prompt-timer-fill"></div></div>
-              </div>
-            </div>
+          </div>
+
+          <div class="cf-ext-word-card" id="cf-prompt-card">
+            <div class="cf-prompt-word" id="cf-prompt-word"></div>
+            <div class="cf-prompt-timer-track"><div class="cf-prompt-timer-fill" id="cf-prompt-timer-fill"></div></div>
           </div>
 
           <div id="cf-play-controls">
@@ -4367,7 +4357,7 @@ function doPost(e) {
               </div>
               <div class="row" style="gap: 8px;">
                 <button type="button" class="btn btn-outline" id="cf-skip-btn" style="min-height: 48px;">Đổi từ</button>
-                <button type="button" class="btn cf-launch-btn" id="cf-launch-btn" style="min-height: 48px;" disabled>Bắn gỗ</button>
+                <button type="button" class="btn cf-launch-btn" id="cf-launch-btn" style="min-height: 48px;" disabled>Ném gỗ</button>
               </div>
             </div>
           </div>
@@ -4375,8 +4365,9 @@ function doPost(e) {
           <div id="cf-result-wrap" style="display: none;"></div>
         `;
 
+        const stageWrapEl = document.getElementById('cf-stage-wrap');
         const stageBgEl = document.getElementById('cf-stage-bg');
-        const cannonEl = document.getElementById('cf-cannon-img');
+        const hearthEl = document.getElementById('cf-hearth-img');
         const canvas = document.getElementById('cf-canvas');
         const ctx = canvas.getContext('2d');
         const fireFillEl = document.getElementById('cf-fire-fill');
@@ -4385,7 +4376,6 @@ function doPost(e) {
         const rainBadgeEl = document.getElementById('cf-rain-badge');
         const progressEl = document.getElementById('cf-progress-pill');
         const comboEl = document.getElementById('cf-combo-pill');
-        const promptDockEl = document.getElementById('cf-prompt-dock');
         const promptCardEl = document.getElementById('cf-prompt-card');
         const promptWordEl = document.getElementById('cf-prompt-word');
         const promptTimerFillEl = document.getElementById('cf-prompt-timer-fill');
@@ -4399,14 +4389,17 @@ function doPost(e) {
         function syncPromptUi() {
           const item = g.queue[0];
           progressEl.textContent = `${g.solved} / ${targetTotal} từ`;
-          comboEl.style.display = (g.streak >= 2 && g.phase === 'playing') ? 'inline-block' : 'none';
-          comboEl.textContent = `x${g.streak}`;
+          const showCombo = g.streak >= 2 && g.phase === 'playing';
+          const isHotCombo = g.streak >= 3 || g.blazingIntensity > 0.45;
+          comboEl.style.display = showCombo ? 'inline-block' : 'none';
+          comboEl.textContent = isHotCombo ? `\uD83D\uDD25 x${g.streak}` : `x${g.streak}`;
+          comboEl.classList.toggle('is-blazing', isHotCombo);
           timerBadgeEl.style.display = g.phase === 'playing' ? 'inline-flex' : 'none';
           rainBadgeEl.style.display = (g.hasStartedRain && g.phase === 'playing') ? 'inline-flex' : 'none';
           skipBtn.style.display = g.queue.length > 1 ? 'inline-flex' : 'none';
 
           if (g.phase !== 'playing' || !item) {
-            promptDockEl.style.display = 'none';
+            promptCardEl.style.display = 'none';
             playControlsEl.style.display = 'none';
             resultWrapEl.style.display = 'block';
             const isWon = g.phase === 'won';
@@ -4439,7 +4432,7 @@ function doPost(e) {
             return;
           }
 
-          promptDockEl.style.display = 'flex';
+          promptCardEl.style.display = 'flex';
           promptWordEl.textContent = item.promptIsEnglish ? item.word.english : item.word.vietnamese;
           promptCardEl.classList.toggle('is-clickable', !!item.promptIsEnglish);
           inputLabelEl.textContent = item.promptIsEnglish ? 'Nghĩa tiếng Việt' : 'Từ tiếng Anh';
@@ -4448,61 +4441,48 @@ function doPost(e) {
           }
         }
 
-        function spawnSparks(count, isSmoke) {
+        function spawnSparks(count, isSmoke, spreadWide = false) {
           for (let i = 0; i < count; i++) {
             const angle = Math.random() * Math.PI - Math.PI;
-            const speed = isSmoke ? (0.045 + Math.random() * 0.065) : (0.09 + Math.random() * 0.21);
+            const speed = isSmoke
+              ? (0.045 + Math.random() * 0.065)
+              : spreadWide
+                ? (0.14 + Math.random() * 0.32)
+                : (0.10 + Math.random() * 0.22);
             g.sparks.push({
-              nx: 0.24 + (Math.random() - 0.5) * 0.045,
-              ny: 0.81 + (Math.random() - 0.5) * 0.03,
-              vx: Math.cos(angle) * speed * (isSmoke ? 0.4 : 0.62),
-              vy: -Math.abs(Math.sin(angle) * speed) - (isSmoke ? 0.08 : 0.15),
+              nx: CENTER_NX + (Math.random() - 0.5) * (spreadWide ? 0.12 : 0.05),
+              ny: 0.81 + (Math.random() - 0.5) * 0.04,
+              vx: Math.cos(angle) * speed * (isSmoke ? 0.42 : spreadWide ? 0.85 : 0.64),
+              vy: -Math.abs(Math.sin(angle) * speed) - (isSmoke ? 0.08 : spreadWide ? 0.24 : 0.16),
               life: 0,
-              maxLife: isSmoke ? (0.7 + Math.random() * 0.7) : (0.45 + Math.random() * 0.5),
-              r: isSmoke ? (5 + Math.random() * 6) : (1.0 + Math.random() * 1.9),
-              isSmoke,
-              isCannonSmoke: false
-            });
-          }
-        }
-
-        function spawnCannonSmoke() {
-          for (let i = 0; i < 8; i++) {
-            g.sparks.push({
-              nx: 0.725 + (Math.random() - 0.5) * 0.025,
-              ny: 0.685 + (Math.random() - 0.5) * 0.025,
-              vx: -(0.08 + Math.random() * 0.14),
-              vy: -(0.07 + Math.random() * 0.14),
-              life: 0,
-              maxLife: 0.32 + Math.random() * 0.35,
-              r: 5.5 + Math.random() * 5.5,
-              isSmoke: true,
-              isCannonSmoke: true
+              maxLife: isSmoke ? (0.7 + Math.random() * 0.7) : (0.50 + Math.random() * 0.65),
+              r: isSmoke ? (5 + Math.random() * 6) : (1.0 + Math.random() * 2.1),
+              isSmoke
             });
           }
         }
 
         function triggerLightning() {
           const pts = [];
-          const startX = 0.28 + (Math.random() - 0.5) * 0.08;
+          const startX = CENTER_NX + (Math.random() - 0.5) * 0.14;
           for (let i = 0; i <= 9; i++) {
             const t = i / 9;
-            const jitter = (i === 0 || i === 9) ? 0 : (Math.random() - 0.5) * 0.068;
-            pts.push({ x: startX + (0.24 - startX) * t + jitter, y: 0.02 + 0.80 * t });
+            const jitter = (i === 0 || i === 9) ? 0 : (Math.random() - 0.5) * 0.072;
+            pts.push({ x: startX + (CENTER_NX - startX) * t + jitter, y: 0.02 + 0.84 * t });
           }
           const b1 = pts[3];
           const b2 = pts[5];
           g.lightning = {
             pts,
             branches: [
-              [b1, { x: b1.x + 0.042, y: b1.y + 0.08 }, { x: b1.x + 0.072, y: b1.y + 0.16 }],
-              [b2, { x: b2.x - 0.036, y: b2.y + 0.07 }, { x: b2.x - 0.058, y: b2.y + 0.13 }]
+              [b1, { x: b1.x + 0.044, y: b1.y + 0.08 }, { x: b1.x + 0.078, y: b1.y + 0.16 }],
+              [b2, { x: b2.x - 0.038, y: b2.y + 0.07 }, { x: b2.x - 0.064, y: b2.y + 0.13 }]
             ],
             alpha: 1
           };
           g.skyFlash = 0.85;
           g.screenShake = 1;
-          spawnSparks(10, true);
+          spawnSparks(11, true);
         }
 
         function handleWordTimeout() {
@@ -4550,9 +4530,9 @@ function doPost(e) {
             g.errorFlashSec = 0;
             inputEl.value = '';
             launchBtn.disabled = true;
-            g.cannonRecoil = 1;
-            spawnCannonSmoke();
-            g.flyingLogs.push({ progress: 0, duration: 0.78 });
+            const sideLeft = g.throwFromLeft;
+            g.throwFromLeft = !g.throwFromLeft;
+            g.flyingLogs.push({ progress: 0, fromLeft: sideLeft, duration: 0.72 });
             g.queue.shift();
             g.wordTimeLeft = WORD_TIME_LIMIT_SEC;
             if (g.solved >= targetTotal || g.queue.length === 0) {
@@ -4623,23 +4603,6 @@ function doPost(e) {
           inputEl.focus();
         };
 
-        function drawStone(cx, cy, sw, sh, fireLit) {
-          const sg = ctx.createLinearGradient(cx, cy - sh / 2, cx, cy + sh / 2);
-          sg.addColorStop(0, '#584E82');
-          sg.addColorStop(1, '#352F59');
-          ctx.fillStyle = sg;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, sw / 2, sh / 2, 0, 0, Math.PI * 2);
-          ctx.fill();
-          if (fireLit > 0.05) {
-            ctx.strokeStyle = `rgba(255, 225, 77, ${0.42 * fireLit})`;
-            ctx.lineWidth = 1.05;
-            ctx.beginPath();
-            ctx.ellipse(cx, cy - 0.4, sw / 2 - 0.7, sh / 2 - 0.5, 0, Math.PI * 1.12, Math.PI * 1.88);
-            ctx.stroke();
-          }
-        }
-
         function drawLogPiece(cx, cy, len, thick, angleDeg, lit) {
           ctx.save();
           ctx.translate(cx, cy);
@@ -4656,14 +4619,6 @@ function doPost(e) {
           ctx.beginPath();
           ctx.roundRect(x, y, len, thick, r);
           ctx.fill();
-          ctx.strokeStyle = 'rgba(58, 26, 20, 0.55)';
-          ctx.lineWidth = 0.85;
-          ctx.beginPath();
-          ctx.moveTo(x + 4, y + thick * 0.42);
-          ctx.lineTo(x + len * 0.65, y + thick * 0.46);
-          ctx.moveTo(x + len * 0.25, y + thick * 0.72);
-          ctx.lineTo(x + len - 5, y + thick * 0.68);
-          ctx.stroke();
           if (lit > 0.05) {
             ctx.strokeStyle = `rgba(255, 225, 77, ${0.56 * lit})`;
             ctx.lineWidth = 1.15;
@@ -4677,32 +4632,106 @@ function doPost(e) {
           ctx.beginPath();
           ctx.ellipse(endX, 0, thick * 0.32, thick * 0.42, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = 'rgba(140, 69, 44, 0.55)';
-          ctx.lineWidth = 0.65;
-          ctx.beginPath();
-          ctx.ellipse(endX, 0, thick * 0.16, thick * 0.24, 0, 0, Math.PI * 2);
-          ctx.stroke();
           ctx.restore();
+        }
+
+        function drawScreenOnFire(w, h, intensity) {
+          const pulse = 0.86 + 0.14 * Math.sin(g.timeSec * 10.5);
+          const k = Math.min(1.15, Math.max(0, intensity)) * pulse;
+          const sideW = w * (0.14 + k * 0.08);
+
+          // Left molten edge glow
+          const lg = ctx.createLinearGradient(0, 0, sideW, 0);
+          lg.addColorStop(0, `rgba(220, 38, 38, ${Math.min(0.68, 0.58 * k)})`);
+          lg.addColorStop(0.5, `rgba(255, 140, 26, ${Math.min(0.36, 0.28 * k)})`);
+          lg.addColorStop(1, 'rgba(255, 140, 26, 0)');
+          ctx.fillStyle = lg;
+          ctx.fillRect(0, 0, sideW, h);
+
+          // Right molten edge glow
+          const rg = ctx.createLinearGradient(w - sideW, 0, w, 0);
+          rg.addColorStop(0, 'rgba(255, 140, 26, 0)');
+          rg.addColorStop(0.5, `rgba(255, 140, 26, ${Math.min(0.36, 0.28 * k)})`);
+          rg.addColorStop(1, `rgba(220, 38, 38, ${Math.min(0.68, 0.58 * k)})`);
+          ctx.fillStyle = rg;
+          ctx.fillRect(w - sideW, 0, sideW, h);
+
+          // Bottom fiery edge glow
+          const botH = h * (0.26 + k * 0.14);
+          const bg = ctx.createLinearGradient(0, h - botH, 0, h);
+          bg.addColorStop(0, 'rgba(255, 140, 26, 0)');
+          bg.addColorStop(0.55, `rgba(255, 140, 26, ${Math.min(0.32, 0.24 * k)})`);
+          bg.addColorStop(1, `rgba(220, 38, 38, ${Math.min(0.62, 0.52 * k)})`);
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, h - botH, w, botH);
+
+          // Subtle top rim heat haze
+          const topH = h * 0.14;
+          const tg = ctx.createLinearGradient(0, 0, 0, topH);
+          tg.addColorStop(0, `rgba(220, 38, 38, ${Math.min(0.38, 0.30 * k)})`);
+          tg.addColorStop(1, 'rgba(220, 38, 38, 0)');
+          ctx.fillStyle = tg;
+          ctx.fillRect(0, 0, w, topH);
+
+          // Animated licking edge flame tongues ("màn hình cháy")
+          const tongues = [
+            [0.03, 0.85, 0.0],
+            [0.10, 0.62, 1.3],
+            [0.18, 0.42, 2.5],
+            [0.82, 0.42, 3.1],
+            [0.90, 0.62, 4.2],
+            [0.97, 0.85, 5.4]
+          ];
+          for (const [nx, hf, ph] of tongues) {
+            const tx = w * nx;
+            const wave = Math.sin(g.timeSec * 12.5 + ph) * 5;
+            const flick = 0.82 + 0.18 * Math.sin(g.timeSec * 16.5 + ph * 1.7);
+            const th = h * (0.28 + 0.34 * k) * hf * flick;
+            const tw = (13 + 10 * k) * (0.75 + 0.25 * hf);
+
+            const fg = ctx.createLinearGradient(0, h - th, 0, h + 2);
+            fg.addColorStop(0, `rgba(255, 225, 77, ${Math.min(0.84, 0.76 * k)})`);
+            fg.addColorStop(0.5, `rgba(255, 140, 26, ${Math.min(0.80, 0.72 * k)})`);
+            fg.addColorStop(1, `rgba(220, 38, 38, ${Math.min(0.76, 0.68 * k)})`);
+            ctx.fillStyle = fg;
+            ctx.beginPath();
+            ctx.moveTo(tx - tw, h + 2);
+            ctx.bezierCurveTo(tx - tw * 0.9, h - th * 0.35, tx - tw * 0.4 + wave * 0.5, h - th * 0.72, tx + wave, h - th);
+            ctx.bezierCurveTo(tx + tw * 0.45 + wave * 0.4, h - th * 0.68, tx + tw * 0.95, h - th * 0.32, tx + tw, h + 2);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = `rgba(255, 252, 230, ${Math.min(0.75, 0.65 * k)})`;
+            ctx.beginPath();
+            ctx.moveTo(tx - tw * 0.45, h + 2);
+            ctx.quadraticCurveTo(tx + wave * 0.5, h - th * 0.58, tx + tw * 0.45, h + 2);
+            ctx.closePath();
+            ctx.fill();
+          }
         }
 
         function drawScene(w, h) {
           ctx.clearRect(0, 0, w, h);
           const shakeX = g.screenShake > 0 ? Math.sin(g.timeSec * 68) * 5.5 * g.screenShake : 0;
           const shakeY = g.screenShake > 0 ? Math.cos(g.timeSec * 60) * 3.2 * g.screenShake : 0;
-          const kickWave = Math.max(0, Math.sin(g.cannonRecoil * Math.PI));
+          const blaze = Math.min(1.15, Math.max(0, g.blazingIntensity));
+          const heatScale = 1.04 + Math.min(1, blaze) * 0.025 * (0.5 + 0.5 * Math.sin(g.timeSec * 7));
+
           if (stageBgEl) {
-            stageBgEl.style.transform = `scale(1.04) translate(${shakeX.toFixed(1)}px, ${shakeY.toFixed(1)}px)`;
+            stageBgEl.style.transform = `scale(${heatScale.toFixed(3)}) translate(${shakeX.toFixed(1)}px, ${shakeY.toFixed(1)}px)`;
           }
-          if (cannonEl) {
-            cannonEl.style.transform = `translate(${(shakeX + kickWave * 10).toFixed(1)}px, ${(shakeY + kickWave * 2).toFixed(1)}px) rotate(${(kickWave * 8).toFixed(1)}deg)`;
+          if (hearthEl) {
+            hearthEl.style.transform = `translate(calc(-50% + ${shakeX.toFixed(1)}px), ${shakeY.toFixed(1)}px)`;
           }
           ctx.save();
           ctx.translate(shakeX, shakeY);
 
-          const cx = w * 0.24;
-          const gy = h * 0.90;
+          const cx = w * CENTER_NX;
+          const gy = h * 0.91;
+          const flameBaseY = h * 0.875;
           const norm = Math.max(0, Math.min(1, g.fireLevel / 100));
-          const warmth = Math.min(1.15, norm + g.fireSurge * 0.22);
+          const warmth = Math.min(1.45, norm + g.fireSurge * 0.22 + blaze * 0.38);
+          const clampedWarmth = Math.min(1, warmth);
           const flGlow = 0.92 + 0.08 * Math.sin(g.timeSec * 12.4);
 
           // 1. Live twinkling star glints layered over the dark starry sky
@@ -4761,172 +4790,171 @@ function doPost(e) {
             ctx.fillRect(-10, -10, w + 20, h + 20);
           }
 
-          // 3. Shimmering golden fire reflection on lake water & warm firelight pool on sandy shore
+          // 3. Centered lake fire reflection, warm atmospheric glow & illuminated sandy shore
           if (warmth > 0.03) {
-            const lakeTop = h * 0.805;
-            const lakeH = h * 0.052;
-            const wRef = ctx.createRadialGradient(cx, h * 0.830, 2, cx, h * 0.830, w * (0.14 + warmth * 0.08));
-            wRef.addColorStop(0, `rgba(255, 225, 77, ${0.44 * Math.min(1, warmth) * flGlow})`);
-            wRef.addColorStop(0.55, `rgba(255, 140, 26, ${0.20 * Math.min(1, warmth)})`);
-            wRef.addColorStop(1, 'rgba(255, 140, 26, 0)');
-            ctx.fillStyle = wRef;
-            ctx.fillRect(cx - w * 0.17, lakeTop, w * 0.34, lakeH);
-
-            ctx.strokeStyle = `rgba(255, 252, 230, ${0.48 * Math.min(1, warmth)})`;
-            ctx.lineWidth = 1.3;
+            ctx.strokeStyle = `rgba(255, 225, 77, ${0.48 * clampedWarmth * flGlow})`;
+            ctx.lineWidth = 1.4;
             ctx.lineCap = 'round';
-            [[0.812, 18], [0.828, 28], [0.844, 38], [0.856, 44]].forEach(([ny, rw]) => {
+            [[0.785, 20], [0.804, 30], [0.822, 40], [0.840, 50]].forEach(([ny, rw]) => {
               const jit = Math.sin(g.timeSec * 5.2 + ny * 40) * 3;
+              const wide = rw * (1 + blaze * 0.45);
               ctx.beginPath();
-              ctx.moveTo(cx - rw * 0.5 + jit, h * ny);
-              ctx.lineTo(cx + rw * 0.5 + jit, h * ny);
+              ctx.moveTo(cx - wide * 0.5 + jit, h * ny);
+              ctx.lineTo(cx + wide * 0.5 + jit, h * ny);
               ctx.stroke();
             });
 
-            const gr = h * (0.32 + warmth * 0.42) * flGlow;
-            const gg = ctx.createRadialGradient(cx, gy - 12, 3, cx, gy - 12, gr);
-            gg.addColorStop(0, `rgba(255, 225, 77, ${0.34 * Math.min(1, warmth)})`);
-            gg.addColorStop(0.5, `rgba(255, 140, 26, ${0.15 * Math.min(1, warmth)})`);
-            gg.addColorStop(1, 'rgba(255, 140, 26, 0)');
+            const gr = h * (0.34 + warmth * 0.52) * flGlow;
+            const gcy = h * (0.81 - blaze * 0.12);
+            const gg = ctx.createRadialGradient(cx, gcy, 3, cx, gcy, gr);
+            gg.addColorStop(0, `rgba(255, 225, 77, ${(0.34 + blaze * 0.20) * clampedWarmth})`);
+            gg.addColorStop(0.45, `rgba(255, 140, 26, ${(0.16 + blaze * 0.20) * clampedWarmth})`);
+            gg.addColorStop(0.75, `rgba(220, 38, 38, ${0.14 * Math.min(1, blaze)})`);
+            gg.addColorStop(1, 'rgba(220, 38, 38, 0)');
             ctx.fillStyle = gg;
             ctx.beginPath();
-            ctx.arc(cx, gy - 12, gr, 0, Math.PI * 2);
+            ctx.arc(cx, gcy, gr, 0, Math.PI * 2);
             ctx.fill();
 
-            const poolG = ctx.createRadialGradient(cx, gy + 2, 2, cx, gy + 2, w * (0.28 + warmth * 0.16));
-            poolG.addColorStop(0, `rgba(255, 244, 184, ${0.58 * Math.min(1, warmth) * flGlow})`);
-            poolG.addColorStop(0.45, `rgba(255, 225, 77, ${0.32 * Math.min(1, warmth)})`);
-            poolG.addColorStop(0.78, `rgba(255, 140, 26, ${0.12 * Math.min(1, warmth)})`);
+            const poolR = w * (0.28 + warmth * 0.18);
+            const poolG = ctx.createRadialGradient(cx, gy + 2, 2, cx, gy + 2, poolR);
+            poolG.addColorStop(0, `rgba(255, 244, 184, ${0.56 * clampedWarmth * flGlow})`);
+            poolG.addColorStop(0.45, `rgba(255, 225, 77, ${0.28 * clampedWarmth})`);
+            poolG.addColorStop(0.78, `rgba(255, 140, 26, ${0.12 * clampedWarmth})`);
             poolG.addColorStop(1, 'rgba(255, 140, 26, 0)');
             ctx.fillStyle = poolG;
             ctx.beginPath();
-            ctx.ellipse(cx, gy + 2, w * 0.34, h * 0.088, 0, 0, Math.PI * 2);
+            ctx.ellipse(cx, gy + 2, poolR, h * 0.095, 0, 0, Math.PI * 2);
             ctx.fill();
           }
 
-          // Ash pit + back hearth stones + glowing coal bed (Left Campfire)
-          ctx.fillStyle = 'rgba(25, 16, 44, 0.65)';
-          ctx.beginPath();
-          ctx.ellipse(cx, gy + 1.5, 30, 5.5, 0, 0, Math.PI * 2);
-          ctx.fill();
-          [[-22, -3], [-10, -5], [10, -5], [22, -3]].forEach(([dx, dy]) => drawStone(cx + dx, gy + dy, 7.5, 4.5, norm));
+          // 4. Compact-to-Towering Live Campfire Flames centered above the stone-ring hearth
+          if (norm > 0.01) {
+            const compactScale = 0.30 + norm * 0.54 + g.fireSurge * 0.14;
+            const heightBoost = 1 + blaze * 2.25 + g.fireSurge * 0.24;
+            const widthBoost = 1 + blaze * 0.85 + g.fireSurge * 0.14;
+            const flick = 0.92 + 0.08 * Math.sin(g.timeSec * (14.5 + blaze * 6));
+            const sway = Math.sin(g.timeSec * (7.6 + blaze * 3.2)) * (1.8 + blaze * 4.2) + Math.sin(g.timeSec * 14.3) * 1.0;
+            const fh = Math.min(h * 0.78, 26 * compactScale * heightBoost * flick);
+            const fw = 10.5 * compactScale * widthBoost;
 
-          if (norm > 0.02) {
-            const coalG = ctx.createRadialGradient(cx, gy - 1, 2, cx, gy - 1, 22);
-            coalG.addColorStop(0, `rgba(255, 225, 77, ${0.80 * norm})`);
-            coalG.addColorStop(0.45, `rgba(255, 140, 26, ${0.65 * norm})`);
-            coalG.addColorStop(0.8, `rgba(232, 74, 12, ${0.30 * norm})`);
-            coalG.addColorStop(1, 'rgba(232, 74, 12, 0)');
-            ctx.fillStyle = coalG;
+            // Warm ember bed core nestled inside crossed logs
+            const coreGlow = ctx.createRadialGradient(cx, flameBaseY + 2, 1, cx, flameBaseY + 2, fw * 1.45);
+            coreGlow.addColorStop(0, `rgba(255, 252, 230, ${Math.min(0.95, 0.72 + blaze * 0.22) * norm})`);
+            coreGlow.addColorStop(0.5, `rgba(255, 225, 77, ${0.65 * norm})`);
+            coreGlow.addColorStop(0.8, `rgba(255, 140, 26, ${0.32 * norm})`);
+            coreGlow.addColorStop(1, 'rgba(255, 140, 26, 0)');
+            ctx.fillStyle = coreGlow;
             ctx.beginPath();
-            ctx.ellipse(cx, gy - 1, 22, 5.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(cx, flameBaseY + 2, fw * 1.45, fw * 0.62, 0, 0, Math.PI * 2);
             ctx.fill();
-            const cp = 0.7 + 0.3 * Math.sin(g.timeSec * 6.2);
-            ctx.fillStyle = `rgba(255, 225, 77, ${0.88 * norm * cp})`;
-            [[-8, -1], [-2, 1], [5, -1], [10, 1]].forEach(([dx, dy]) => {
+
+            // Extra roaring fiery red-orange plumes when blazing high
+            if (blaze > 0.12) {
+              const ra = Math.min(0.92, blaze * 0.88);
+              const lrx = Math.sin(g.timeSec * 12.2 + 0.8) * 5.5;
+              const rrx = Math.sin(g.timeSec * 11.4 + 2.4) * 5.5;
+              const rGrad = ctx.createLinearGradient(0, flameBaseY - fh * 0.96, 0, flameBaseY + 2);
+              rGrad.addColorStop(0, `rgba(255, 225, 77, ${ra * 0.82})`);
+              rGrad.addColorStop(0.5, `rgba(255, 140, 26, ${ra})`);
+              rGrad.addColorStop(1, `rgba(220, 38, 38, ${ra * 0.95})`);
+              ctx.fillStyle = rGrad;
               ctx.beginPath();
-              ctx.arc(cx + dx, gy + dy, 1.9, 0, Math.PI * 2);
+              ctx.moveTo(cx - fw * 0.55, flameBaseY + 2);
+              ctx.bezierCurveTo(cx - fw * 1.65, flameBaseY - fh * 0.22, cx - fw * 1.25 + lrx, flameBaseY - fh * 0.68, cx - fw * 0.35 + sway * 1.15, flameBaseY - fh * 0.94);
+              ctx.quadraticCurveTo(cx - fw * 0.10, flameBaseY - fh * 0.42, cx, flameBaseY + 2);
               ctx.fill();
-            });
-          }
 
-          drawLogPiece(cx, gy - 4, 36, 7.2, 10, norm);
+              ctx.beginPath();
+              ctx.moveTo(cx + fw * 0.55, flameBaseY + 2);
+              ctx.bezierCurveTo(cx + fw * 1.65, flameBaseY - fh * 0.20, cx + fw * 1.25 + rrx, flameBaseY - fh * 0.64, cx + fw * 0.35 + sway * 1.05, flameBaseY - fh * 0.90);
+              ctx.quadraticCurveTo(cx + fw * 0.10, flameBaseY - fh * 0.40, cx, flameBaseY + 2);
+              ctx.fill();
+            }
 
-          // Radiant illustrated lemon-gold campfire flame
-          const fScale = norm <= 0.01 ? 0 : (0.28 + norm * 0.70 + g.fireSurge * 0.14);
-          if (fScale > 0.01) {
-            const baseY = gy - 4;
-            const sway = Math.sin(g.timeSec * 7.8) * 2.6 + Math.sin(g.timeSec * 13.7) * 1.1;
-            const flick = 0.93 + 0.07 * Math.sin(g.timeSec * 15.2);
-            const fh = 56 * fScale * flick;
-            const fw = 21 * fScale;
-
-            if (norm >= 0.32) {
-              const ss = Math.min(1, Math.max(0.25, (norm - 0.28) / 0.72));
-              const lw = Math.sin(g.timeSec * 10.2 + 1.2) * 2.2;
-              const rw = Math.sin(g.timeSec * 9.6 + 2.7) * 2.2;
-              const sGrad = ctx.createLinearGradient(0, baseY - fh * 0.72, 0, baseY);
-              sGrad.addColorStop(0, 'rgba(255, 225, 77, 0.85)');
+            // Side dancing wisps
+            if (norm >= 0.25) {
+              const ss = Math.min(1, Math.max(0.28, (norm - 0.22) / 0.78));
+              const lw = Math.sin(g.timeSec * 10.6 + 1.2) * (2.2 + blaze * 2.5);
+              const rw = Math.sin(g.timeSec * 9.8 + 2.7) * (2.2 + blaze * 2.5);
+              const sGrad = ctx.createLinearGradient(0, flameBaseY - fh * 0.76, 0, flameBaseY + 1);
+              sGrad.addColorStop(0, 'rgba(255, 225, 77, 0.86)');
               sGrad.addColorStop(0.55, '#FF8C1A');
               sGrad.addColorStop(1, '#E84A0C');
               ctx.fillStyle = sGrad;
               ctx.beginPath();
-              ctx.moveTo(cx - fw * 0.35, baseY);
-              ctx.bezierCurveTo(cx - fw * 1.30, baseY - fh * 0.25, cx - fw * 1.05 + lw, baseY - fh * 0.62 * ss, cx - fw * 0.45 + sway * 0.7, baseY - fh * 0.72 * ss);
-              ctx.quadraticCurveTo(cx - fw * 0.14, baseY - fh * 0.32, cx - fw * 0.05, baseY);
+              ctx.moveTo(cx - fw * 0.32, flameBaseY + 1);
+              ctx.bezierCurveTo(cx - fw * 1.32, flameBaseY - fh * 0.25, cx - fw * 1.05 + lw, flameBaseY - fh * 0.62 * ss, cx - fw * 0.44 + sway * 0.7, flameBaseY - fh * 0.74 * ss);
+              ctx.quadraticCurveTo(cx - fw * 0.14, flameBaseY - fh * 0.32, cx - fw * 0.04, flameBaseY + 1);
               ctx.fill();
               ctx.beginPath();
-              ctx.moveTo(cx + fw * 0.35, baseY);
-              ctx.bezierCurveTo(cx + fw * 1.28, baseY - fh * 0.24, cx + fw * 1.02 + rw, baseY - fh * 0.58 * ss, cx + fw * 0.42 + sway * 0.65, baseY - fh * 0.68 * ss);
-              ctx.quadraticCurveTo(cx + fw * 0.14, baseY - fh * 0.30, cx + fw * 0.05, baseY);
+              ctx.moveTo(cx + fw * 0.32, flameBaseY + 1);
+              ctx.bezierCurveTo(cx + fw * 1.30, flameBaseY - fh * 0.24, cx + fw * 1.02 + rw, flameBaseY - fh * 0.58 * ss, cx + fw * 0.42 + sway * 0.65, flameBaseY - fh * 0.70 * ss);
+              ctx.quadraticCurveTo(cx + fw * 0.14, flameBaseY - fh * 0.30, cx + fw * 0.04, flameBaseY + 1);
               ctx.fill();
             }
 
-            const oGrad = ctx.createLinearGradient(0, baseY - fh, 0, baseY);
-            oGrad.addColorStop(0, 'rgba(255, 225, 77, 0.94)');
+            // Outer main flame
+            const oGrad = ctx.createLinearGradient(0, flameBaseY - fh, 0, flameBaseY + 3);
+            oGrad.addColorStop(0, 'rgba(255, 225, 77, 0.96)');
             oGrad.addColorStop(0.55, '#FF8C1A');
-            oGrad.addColorStop(1, '#E84A0C');
+            oGrad.addColorStop(1, blaze > 0.3 ? '#DC2626' : '#E84A0C');
             ctx.fillStyle = oGrad;
             ctx.beginPath();
-            ctx.moveTo(cx, baseY + 1.5);
-            ctx.bezierCurveTo(cx - fw * 1.15, baseY - fh * 0.15, cx - fw * 0.80 - sway * 0.25, baseY - fh * 0.62, cx + sway, baseY - fh);
-            ctx.bezierCurveTo(cx + fw * 0.82 + sway * 0.2, baseY - fh * 0.58, cx + fw * 1.12, baseY - fh * 0.14, cx, baseY + 1.5);
+            ctx.moveTo(cx, flameBaseY + 3);
+            ctx.bezierCurveTo(cx - fw * 1.15, flameBaseY - fh * 0.16, cx - fw * 0.78 - sway * 0.25, flameBaseY - fh * 0.62, cx + sway, flameBaseY - fh);
+            ctx.bezierCurveTo(cx + fw * 0.80 + sway * 0.2, flameBaseY - fh * 0.58, cx + fw * 1.12, flameBaseY - fh * 0.15, cx, flameBaseY + 3);
             ctx.fill();
 
-            const iGrad = ctx.createLinearGradient(0, baseY - fh * 0.72, 0, baseY);
+            // Mid golden flame
+            const iGrad = ctx.createLinearGradient(0, flameBaseY - fh * 0.74, 0, flameBaseY + 1);
             iGrad.addColorStop(0, '#FFFCE6');
             iGrad.addColorStop(0.55, '#FFE14D');
             iGrad.addColorStop(1, '#FF8C1A');
             ctx.fillStyle = iGrad;
             ctx.beginPath();
-            ctx.moveTo(cx, baseY);
-            ctx.bezierCurveTo(cx - fw * 0.64, baseY - fh * 0.12, cx - fw * 0.45, baseY - fh * 0.46, cx + sway * 0.58, baseY - fh * 0.72);
-            ctx.bezierCurveTo(cx + fw * 0.45, baseY - fh * 0.46, cx + fw * 0.64, baseY - fh * 0.12, cx, baseY);
+            ctx.moveTo(cx, flameBaseY + 1);
+            ctx.bezierCurveTo(cx - fw * 0.64, flameBaseY - fh * 0.12, cx - fw * 0.45, flameBaseY - fh * 0.46, cx + sway * 0.58, flameBaseY - fh * 0.74);
+            ctx.bezierCurveTo(cx + fw * 0.45, flameBaseY - fh * 0.46, cx + fw * 0.64, flameBaseY - fh * 0.12, cx, flameBaseY + 1);
             ctx.fill();
 
+            // White-hot core
             ctx.fillStyle = 'rgba(255, 252, 230, 0.96)';
             ctx.beginPath();
-            ctx.moveTo(cx, baseY - 1);
-            ctx.bezierCurveTo(cx - fw * 0.30, baseY - fh * 0.10, cx - fw * 0.19, baseY - fh * 0.28, cx + sway * 0.26, baseY - fh * 0.40);
-            ctx.bezierCurveTo(cx + fw * 0.19, baseY - fh * 0.28, cx + fw * 0.30, baseY - fh * 0.10, cx, baseY - 1);
+            ctx.moveTo(cx, flameBaseY);
+            ctx.bezierCurveTo(cx - fw * 0.30, flameBaseY - fh * 0.10, cx - fw * 0.19, flameBaseY - fh * 0.30, cx + sway * 0.26, flameBaseY - fh * 0.44);
+            ctx.bezierCurveTo(cx + fw * 0.19, flameBaseY - fh * 0.30, cx + fw * 0.30, flameBaseY - fh * 0.10, cx, flameBaseY);
             ctx.fill();
 
-            if (norm > 0.55) {
-              const wy = baseY - fh - 4 - Math.sin(g.timeSec * 12) * 2.5;
-              ctx.fillStyle = `rgba(255, 225, 77, ${0.70 * Math.min(1, (norm - 0.5) * 2)})`;
+            if (norm > 0.45 || blaze > 0.15) {
+              const ta = Math.min(0.92, Math.max(0, (norm - 0.42) * 1.8 + blaze * 0.5));
+              const wy = flameBaseY - fh - 4 - Math.sin(g.timeSec * 13) * 3;
+              ctx.fillStyle = `rgba(255, 225, 77, ${ta})`;
               ctx.beginPath();
-              ctx.ellipse(cx + sway * 1.15, wy + 3, 2.2, 3.2, 0, 0, Math.PI * 2);
+              ctx.ellipse(cx + sway * 1.15, wy + 3, 2.6 + blaze * 1.1, 3.8 + blaze * 2.2, 0, 0, Math.PI * 2);
               ctx.fill();
             }
-          }
-
-          drawLogPiece(cx - 3, gy, 42, 7.8, 16, norm);
-          drawLogPiece(cx + 3, gy, 42, 7.8, -17, norm);
-          [[-19, 4], [-7, 5.5], [7, 5.5], [19, 4]].forEach(([dx, dy]) => drawStone(cx + dx, gy + dy, 8.2, 4.6, norm));
-
-          // 4. Cannon muzzle flash when firing (wooden cannon sprite sits on right)
-          if (g.cannonRecoil > 0.58) {
-            const fa = Math.min(1, (g.cannonRecoil - 0.58) / 0.42);
-            const mx = w * 0.725, my = h * 0.68;
-            const mr = 24 * (0.7 + 0.5 * fa);
-            const mg = ctx.createRadialGradient(mx, my, 1, mx, my, mr);
-            mg.addColorStop(0, `rgba(255, 252, 230, ${0.92 * fa})`);
-            mg.addColorStop(0.45, `rgba(255, 225, 77, ${0.65 * fa})`);
-            mg.addColorStop(0.75, `rgba(255, 140, 26, ${0.28 * fa})`);
-            mg.addColorStop(1, 'rgba(255, 140, 26, 0)');
-            ctx.fillStyle = mg;
+          } else {
+            ctx.fillStyle = 'rgba(232, 74, 12, 0.34)';
             ctx.beginPath();
-            ctx.arc(mx, my, mr, 0, Math.PI * 2);
+            ctx.arc(cx - 5, flameBaseY + 2, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255, 140, 26, 0.22)';
+            ctx.beginPath();
+            ctx.arc(cx + 5, flameBaseY + 3, 2.0, 0, Math.PI * 2);
             ctx.fill();
           }
 
-          // 5. High-arc flying wooden log blasting UP HIGH then dropping into the campfire
+          // 5. Two-sided high-arc flying wooden logs thrown from LEFT & RIGHT edges into center campfire
           for (const fl of g.flyingLogs) {
             const p = Math.min(1, Math.max(0, fl.progress));
             const inv = 1 - p;
-            const sx = w * 0.725, sy = h * 0.68;
-            const ctrlX = w * 0.42, ctrlY = -h * 0.46;
-            const ex = w * 0.24, ey = h * 0.84;
+            const sx = fl.fromLeft ? (-w * 0.04) : (w * 1.04);
+            const sy = h * 0.60;
+            const ctrlX = fl.fromLeft ? (w * 0.24) : (w * 0.76);
+            const ctrlY = -h * 0.30;
+            const ex = cx;
+            const ey = h * 0.85;
             const lx = inv * inv * sx + 2 * inv * p * ctrlX + p * p * ex;
             const ly = inv * inv * sy + 2 * inv * p * ctrlY + p * p * ey;
             const pp = Math.max(0, p - 0.08);
@@ -4935,9 +4963,9 @@ function doPost(e) {
             const ply = pi * pi * sy + 2 * pi * pp * ctrlY + pp * pp * ey;
             const tg = ctx.createLinearGradient(plx, ply, lx, ly);
             tg.addColorStop(0, 'rgba(255, 225, 77, 0)');
-            tg.addColorStop(1, 'rgba(255, 225, 77, 0.55)');
+            tg.addColorStop(1, 'rgba(255, 225, 77, 0.58)');
             ctx.strokeStyle = tg;
-            ctx.lineWidth = 3.0;
+            ctx.lineWidth = 2.6;
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(plx, ply);
@@ -4945,9 +4973,9 @@ function doPost(e) {
             ctx.stroke();
 
             const arcScale = 1 + 0.18 * Math.sin(p * Math.PI);
-            const spinDeg = 18 - p * 470;
+            const spinDeg = fl.fromLeft ? (-18 + p * 460) : (18 - p * 460);
             if (logSpriteImg.complete && logSpriteImg.naturalWidth > 0) {
-              const lw = 34 * arcScale;
+              const lw = 24 * arcScale;
               const lh = lw * (logSpriteImg.naturalHeight / logSpriteImg.naturalWidth);
               ctx.save();
               ctx.translate(lx, ly);
@@ -4959,34 +4987,29 @@ function doPost(e) {
             }
           }
 
-          // Rising glowing embers, campfire smoke & cannon smoke puffs
+          // Rising glowing embers & campfire smoke
           for (const sp of g.sparks) {
             const frac = Math.min(1, sp.life / sp.maxLife);
             const alpha = Math.max(0, 1 - frac);
             const px2 = w * sp.nx;
             const py2 = h * sp.ny;
             if (sp.isSmoke) {
-              const rad = sp.r * (1 + frac * (sp.isCannonSmoke ? 1.75 : 1.45));
+              const rad = sp.r * (1 + frac * 1.45);
               const sg = ctx.createRadialGradient(px2, py2, 1, px2, py2, rad);
-              if (sp.isCannonSmoke) {
-                sg.addColorStop(0, `rgba(255, 248, 231, ${alpha * 0.62})`);
-                sg.addColorStop(0.55, `rgba(214, 207, 194, ${alpha * 0.20})`);
-                sg.addColorStop(1, 'rgba(214, 207, 194, 0)');
-              } else {
-                sg.addColorStop(0, `rgba(203, 213, 225, ${alpha * 0.30})`);
-                sg.addColorStop(0.55, `rgba(100, 116, 139, ${alpha * 0.14})`);
-                sg.addColorStop(1, 'rgba(100, 116, 139, 0)');
-              }
+              sg.addColorStop(0, `rgba(203, 213, 225, ${alpha * 0.30})`);
+              sg.addColorStop(0.55, `rgba(100, 116, 139, ${alpha * 0.14})`);
+              sg.addColorStop(1, 'rgba(100, 116, 139, 0)');
               ctx.fillStyle = sg;
               ctx.beginPath();
               ctx.arc(px2, py2, rad, 0, Math.PI * 2);
               ctx.fill();
             } else {
-              const er = sp.r * 2.2;
+              const er = sp.r * 2.3;
               const eg = ctx.createRadialGradient(px2, py2, 0.3, px2, py2, er);
               eg.addColorStop(0, `rgba(255, 252, 230, ${alpha})`);
-              eg.addColorStop(0.55, `rgba(255, 225, 77, ${alpha * 0.68})`);
-              eg.addColorStop(1, 'rgba(255, 225, 77, 0)');
+              eg.addColorStop(0.5, `rgba(255, 225, 77, ${alpha * 0.72})`);
+              eg.addColorStop(0.8, `rgba(255, 140, 26, ${alpha * 0.28})`);
+              eg.addColorStop(1, 'rgba(255, 140, 26, 0)');
               ctx.fillStyle = eg;
               ctx.beginPath();
               ctx.arc(px2, py2, er, 0, Math.PI * 2);
@@ -5018,7 +5041,12 @@ function doPost(e) {
             }
           }
 
-          // Multi-branched forked lightning
+          // Blazing "Màn Hình Cháy" Screen-on-Fire edge flames & molten aura
+          if (blaze > 0.02) {
+            drawScreenOnFire(w, h, blaze);
+          }
+
+          // Multi-branched forked lightning striking center campfire
           if (g.lightning && g.lightning.alpha > 0.01) {
             const al = g.lightning.alpha;
             const drawPath = (pts, color, width) => {
@@ -5092,15 +5120,14 @@ function doPost(e) {
             }
             if (g.fireLevel > 15 && Math.random() < dt * 2.2 * g.rainIntensity) {
               g.sparks.push({
-                nx: 0.24 + (Math.random() - 0.5) * 0.045,
-                ny: 0.76,
+                nx: CENTER_NX + (Math.random() - 0.5) * 0.05,
+                ny: 0.77,
                 vx: (Math.random() - 0.5) * 0.025,
                 vy: -(0.06 + Math.random() * 0.07),
                 life: 0,
                 maxLife: 0.85,
                 r: 4.5 + Math.random() * 5.5,
-                isSmoke: true,
-                isCannonSmoke: false
+                isSmoke: true
               });
             }
           }
@@ -5122,8 +5149,24 @@ function doPost(e) {
             g.fireLevel += (100 - g.fireLevel) * Math.min(1, dt * 2.5);
           }
 
-          if (g.cannonRecoil > 0) g.cannonRecoil = Math.max(0, g.cannonRecoil - dt * 2.8);
-          if (g.fireSurge > 0) g.fireSurge = Math.max(0, g.fireSurge - dt * 2.2);
+          // Blazing Screen-on-Fire Fever Mode: active when combo >= 3 OR fire > 80% (or Won)
+          let targetBlaze = 0;
+          if (g.phase === 'won') {
+            targetBlaze = 0.90;
+          } else if (g.phase === 'playing' && (g.streak >= 3 || g.fireLevel > 80)) {
+            const streakBonus = Math.min(0.35, Math.max(0, g.streak - 2) * 0.14);
+            const fireBonus = (Math.max(0, g.fireLevel - 80) / 20) * 0.25;
+            targetBlaze = Math.min(1.15, 0.75 + streakBonus + fireBonus);
+          }
+          const blazeSpeed = targetBlaze > g.blazingIntensity ? 3.6 : 2.2;
+          g.blazingIntensity += (targetBlaze - g.blazingIntensity) * Math.min(1, dt * blazeSpeed);
+
+          const isBlazingUi = g.blazingIntensity > 0.30;
+          stageWrapEl.classList.toggle('is-blazing', isBlazingUi);
+          promptCardEl.classList.toggle('is-blazing', isBlazingUi);
+          launchBtn.classList.toggle('is-blazing', isBlazingUi);
+
+          if (g.fireSurge > 0) g.fireSurge = Math.max(0, g.fireSurge - dt * 2.1);
           if (g.screenShake > 0) g.screenShake = Math.max(0, g.screenShake - dt * 3.6);
           if (g.skyFlash > 0) g.skyFlash = Math.max(0, g.skyFlash - dt * 2.9);
           if (g.lightning) {
@@ -5138,34 +5181,39 @@ function doPost(e) {
               if (g.phase !== 'lost') {
                 g.fireLevel = Math.min(100, g.fireLevel + 22);
                 g.fireSurge = 1;
-                spawnSparks(16, false);
+                const isHot = g.streak >= 3 || g.fireLevel > 80;
+                if (isHot) g.screenShake = Math.max(g.screenShake, 0.32);
+                spawnSparks(isHot ? 24 : 15, false, isHot);
               }
             }
           }
 
-          if (g.fireLevel > 10 && Math.random() < dt * (2.8 + g.fireLevel * 0.065)) {
+          const sparkRate = 2.5 + g.fireLevel * 0.06 + g.blazingIntensity * 14;
+          if (g.fireLevel > 10 && Math.random() < dt * sparkRate) {
+            const fromEdge = g.blazingIntensity > 0.35 && Math.random() < 0.38;
+            const startNx = fromEdge
+              ? (Math.random() < 0.5 ? Math.random() * 0.16 : 1 - Math.random() * 0.16)
+              : (CENTER_NX + (Math.random() - 0.5) * (0.045 + g.blazingIntensity * 0.08));
             g.sparks.push({
-              nx: 0.24 + (Math.random() - 0.5) * 0.04,
-              ny: 0.80,
-              vx: (Math.random() - 0.5) * 0.036,
-              vy: -(0.09 + Math.random() * 0.13),
+              nx: startNx,
+              ny: fromEdge ? 0.94 : 0.845,
+              vx: (Math.random() - 0.5) * (0.04 + g.blazingIntensity * 0.06),
+              vy: -(0.09 + Math.random() * (0.14 + g.blazingIntensity * 0.16)),
               life: 0,
               maxLife: 0.55 + Math.random() * 0.65,
-              r: 0.9 + Math.random() * 1.5,
-              isSmoke: false,
-              isCannonSmoke: false
+              r: 0.8 + Math.random() * (1.4 + g.blazingIntensity * 0.9),
+              isSmoke: false
             });
           } else if (g.fireLevel <= 20 && Math.random() < dt * 4.2) {
             g.sparks.push({
-              nx: 0.24 + (Math.random() - 0.5) * 0.035,
-              ny: 0.81,
+              nx: CENTER_NX + (Math.random() - 0.5) * 0.03,
+              ny: 0.86,
               vx: (Math.random() - 0.5) * 0.024,
               vy: -(0.06 + Math.random() * 0.07),
               life: 0,
               maxLife: 0.75 + Math.random() * 0.85,
               r: 4.5 + Math.random() * 5.5,
-              isSmoke: true,
-              isCannonSmoke: false
+              isSmoke: true
             });
           }
 
@@ -5175,13 +5223,10 @@ function doPost(e) {
             if (sp.life >= sp.maxLife) {
               g.sparks.splice(i, 1);
             } else {
-              sp.nx += sp.vx * dt + (sp.isSmoke && !sp.isCannonSmoke ? Math.sin(g.timeSec * 2.8 + sp.life * 4) * 0.012 * dt : 0);
+              sp.nx += sp.vx * dt + (sp.isSmoke ? Math.sin(g.timeSec * 2.8 + sp.life * 4) * 0.012 * dt : Math.sin(g.timeSec * 5 + sp.life * 7) * 0.01 * dt);
               sp.ny += sp.vy * dt;
-              if (sp.isCannonSmoke) {
-                sp.vx *= Math.max(0.5, 1 - dt * 2.4);
-                sp.vy *= Math.max(0.5, 1 - dt * 2.0);
-              } else if (!sp.isSmoke) {
-                sp.vy += 0.045 * dt;
+              if (!sp.isSmoke) {
+                sp.vy += 0.038 * dt;
               }
             }
           }
@@ -5189,7 +5234,7 @@ function doPost(e) {
           const pct = Math.round(g.fireLevel);
           fireFillEl.style.width = `${pct}%`;
           firePctEl.textContent = `${pct}%`;
-          firePctEl.style.color = pct >= 55 ? '#F97316' : (pct >= 25 ? '#EAB308' : '#EF4444');
+          firePctEl.style.color = isBlazingUi ? '#EF4444' : (pct >= 55 ? '#F97316' : (pct >= 25 ? '#EAB308' : '#EF4444'));
 
           if (g.phase === 'playing') {
             const secs = Math.max(0, Math.ceil(g.wordTimeLeft));
@@ -5197,7 +5242,7 @@ function doPost(e) {
             timerBadgeEl.textContent = `\u23F1 ${secs}s`;
             timerBadgeEl.className = 'cf-timer-pill' + (g.wordTimeLeft <= 3.5 ? ' danger' : g.wordTimeLeft <= 6 ? ' warn' : '');
             promptTimerFillEl.style.width = `${(frac * 100).toFixed(1)}%`;
-            promptTimerFillEl.style.background = g.wordTimeLeft <= 3.5 ? '#EF4444' : (g.wordTimeLeft <= 6 ? '#F59E0B' : '#34D399');
+            promptTimerFillEl.style.background = g.wordTimeLeft <= 3.5 ? '#EF4444' : (g.wordTimeLeft <= 6 ? '#F59E0B' : (isBlazingUi ? '#F97316' : '#10B981'));
           }
 
           const rect = canvas.getBoundingClientRect();
