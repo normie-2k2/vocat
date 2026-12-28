@@ -226,9 +226,9 @@ fun CampfireGameBody(
     config: PracticeConfig,
     words: List<WordEntity>,
     successColor: Color,
+    isRetryRun: Boolean = false,
     onSpeak: (String) -> Unit,
-    onRecordResult: (Long, Boolean) -> Unit,
-    onWinCompleted: (correct: Int, total: Int) -> Unit,
+    onGameFinished: (won: Boolean, correct: Int, total: Int, wordResults: Map<Long, Boolean>) -> Unit,
     onRestart: () -> Unit,
     onDone: () -> Unit
 ) {
@@ -257,6 +257,7 @@ fun CampfireGameBody(
     var typedInput by remember(keyNonce) { mutableStateOf("") }
     var wordTimeLeft by remember(keyNonce) { mutableFloatStateOf(WORD_TIME_LIMIT_SEC) }
     var errorFlashSec by remember(keyNonce) { mutableFloatStateOf(0f) }
+    var correctFlashSec by remember(keyNonce) { mutableFloatStateOf(0f) }
 
     // Real-time game physics & visual states
     var fireLevel by remember(keyNonce) { mutableFloatStateOf(52f) }
@@ -267,7 +268,8 @@ fun CampfireGameBody(
     var fireSurge by remember(keyNonce) { mutableFloatStateOf(0f) }
     var screenShake by remember(keyNonce) { mutableFloatStateOf(0f) }
     var skyFlash by remember(keyNonce) { mutableFloatStateOf(0f) }
-    var winNotified by remember(keyNonce) { mutableStateOf(false) }
+    var finishNotified by remember(keyNonce) { mutableStateOf(false) }
+    val wordResults = remember(keyNonce) { mutableMapOf<Long, Boolean>() }
 
     val flyingLogs = remember(keyNonce) { mutableStateListOf<FlyingWoodLog>() }
     val sparks = remember(keyNonce) { mutableStateListOf<FireSpark>() }
@@ -375,10 +377,18 @@ fun CampfireGameBody(
         spawnBurstSparks(count = 11, isSmoke = true)
     }
 
+    fun finalizeGame(won: Boolean, finalSolved: Int = solvedCount) {
+        if (!finishNotified) {
+            finishNotified = true
+            words.forEach { w -> wordResults.putIfAbsent(w.id, false) }
+            onGameFinished(won, finalSolved, targetTotal, wordResults.toMap())
+        }
+    }
+
     fun handleWordTimeout() {
         if (phase != CampfirePhase.PLAYING) return
         val item = queue.firstOrNull() ?: return
-        onRecordResult(item.word.id, false)
+        wordResults.putIfAbsent(item.word.id, false)
         wrongAttempts++
         streak = 0
         typedInput = ""
@@ -390,6 +400,7 @@ fun CampfireGameBody(
             fireLevel = 0f
             phase = CampfirePhase.LOST
             spawnBurstSparks(count = 12, isSmoke = true)
+            finalizeGame(won = false)
         } else {
             if (queue.size > 1) {
                 val moved = queue.removeAt(0)
@@ -410,13 +421,14 @@ fun CampfireGameBody(
 
         val ok = isCampfireAnswerCorrect(typedInput, item)
         if (ok) {
-            onRecordResult(item.word.id, true)
+            wordResults.putIfAbsent(item.word.id, true)
             val nextSolved = solvedCount + 1
             solvedCount = nextSolved
             streak++
             if (streak > bestStreak) bestStreak = streak
             typedInput = ""
             errorFlashSec = 0f
+            correctFlashSec = 0.65f
             val sideLeft = throwFromLeft
             throwFromLeft = !throwFromLeft
             flyingLogs.add(FlyingWoodLog(progress = 0f, fromLeft = sideLeft))
@@ -427,16 +439,14 @@ fun CampfireGameBody(
                 fireLevel = (fireLevel + 24f).coerceAtMost(100f)
                 fireSurge = 1f
                 phase = CampfirePhase.WON
-                if (!winNotified) {
-                    winNotified = true
-                    onWinCompleted(nextSolved, targetTotal)
-                }
+                finalizeGame(won = true, finalSolved = nextSolved)
             }
         } else {
-            onRecordResult(item.word.id, false)
+            wordResults.putIfAbsent(item.word.id, false)
             wrongAttempts++
             streak = 0
             typedInput = ""
+            correctFlashSec = 0f
             errorFlashSec = 0.65f
             triggerLightningStrike()
             fireLevel = (fireLevel - 20f).coerceAtLeast(0f)
@@ -444,6 +454,7 @@ fun CampfireGameBody(
                 fireLevel = 0f
                 phase = CampfirePhase.LOST
                 spawnBurstSparks(count = 12, isSmoke = true)
+                finalizeGame(won = false)
             }
         }
     }
@@ -472,6 +483,9 @@ fun CampfireGameBody(
 
                 if (errorFlashSec > 0f) {
                     errorFlashSec = (errorFlashSec - dt).coerceAtLeast(0f)
+                }
+                if (correctFlashSec > 0f) {
+                    correctFlashSec = (correctFlashSec - dt).coerceAtLeast(0f)
                 }
 
                 // Per-word typing countdown timer
@@ -533,6 +547,7 @@ fun CampfireGameBody(
                         fireLevel = 0f
                         phase = CampfirePhase.LOST
                         spawnBurstSparks(count = 12, isSmoke = true)
+                        finalizeGame(won = false)
                     }
                 } else if (phase == CampfirePhase.WON) {
                     fireLevel += (100f - fireLevel) * (dt * 2.5f).coerceAtMost(1f)
@@ -642,7 +657,6 @@ fun CampfireGameBody(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .imePadding()
             .verticalScrollIfNeeded(scrollState),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -1035,8 +1049,14 @@ fun CampfireGameBody(
             }
             val wordBorderColor = when {
                 errorFlashSec > 0f -> Color(0xFFEF4444)
+                correctFlashSec > 0f -> successColor
                 blazeNorm > 0.35f -> lerp(MaterialTheme.colorScheme.outlineVariant, Color(0xFFF97316), blazeNorm)
                 else -> MaterialTheme.colorScheme.outlineVariant
+            }
+            val wordBorderWidth = when {
+                errorFlashSec > 0f || correctFlashSec > 0f -> 2.5.dp
+                blazeNorm > 0.35f -> 1.5.dp
+                else -> 1.dp
             }
             Surface(
                 shape = RoundedCornerShape(14.dp),
@@ -1045,7 +1065,7 @@ fun CampfireGameBody(
                 } else {
                     MaterialTheme.colorScheme.surface
                 },
-                border = BorderStroke(if (errorFlashSec > 0f || blazeNorm > 0.35f) 1.5.dp else 1.dp, wordBorderColor),
+                border = BorderStroke(wordBorderWidth, wordBorderColor),
                 tonalElevation = 1.dp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1113,7 +1133,17 @@ fun CampfireGameBody(
                 keyboardActions = KeyboardActions(onSend = { handleSubmit() }),
                 shape = MaterialTheme.shapes.medium,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = if (blazeNorm > 0.35f) Color(0xFFEF4444) else Color(0xFFF97316)
+                    focusedBorderColor = when {
+                        errorFlashSec > 0f -> Color(0xFFEF4444)
+                        correctFlashSec > 0f -> successColor
+                        blazeNorm > 0.35f -> Color(0xFFEF4444)
+                        else -> Color(0xFFF97316)
+                    },
+                    unfocusedBorderColor = when {
+                        errorFlashSec > 0f -> Color(0xFFEF4444)
+                        correctFlashSec > 0f -> successColor
+                        else -> MaterialTheme.colorScheme.outline
+                    }
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1219,6 +1249,16 @@ fun CampfireGameBody(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
+                        Text(
+                            text = if (isRetryRun) {
+                                "Chế độ làm lại — không ghi nhận trạng thái thuộc/chưa thuộc."
+                            } else {
+                                "Đã tự động cập nhật trạng thái thuộc/chưa thuộc cho các từ."
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1233,7 +1273,7 @@ fun CampfireGameBody(
                             ) {
                                 Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Chơi lại")
+                                Text("Làm lại")
                             }
                             Button(
                                 onClick = onDone,

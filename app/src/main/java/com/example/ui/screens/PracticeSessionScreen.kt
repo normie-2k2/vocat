@@ -14,6 +14,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,16 +27,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -63,6 +63,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,12 +73,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -97,6 +101,16 @@ import com.example.ui.theme.SuccessGreenDark
 import com.example.ui.theme.SuccessGreenLight
 
 @Composable
+private fun rememberPassiveTapBlocker(): Modifier {
+    val interactionSource = remember { MutableInteractionSource() }
+    return Modifier.clickable(
+        interactionSource = interactionSource,
+        indication = null,
+        onClick = {}
+    )
+}
+
+@Composable
 fun PracticeSessionScreen(
     config: PracticeConfig,
     sessionWords: List<WordEntity>,
@@ -108,7 +122,7 @@ fun PracticeSessionScreen(
     onSaveProgress: (currentIndex: Int, correctCount: Int, clozeAnswers: Map<Int, String>) -> Unit,
     onGenerateCloze: (List<WordEntity>) -> Unit,
     onSpeak: (String, TtsAccent, Float, Float) -> Unit,
-    onRecordWordResult: (Long, Boolean, Boolean) -> Unit,
+    onRecordBatchResults: (Map<Long, Boolean>) -> Unit,
     onCompleteSession: (String, Int, Int) -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier
@@ -120,6 +134,8 @@ fun PracticeSessionScreen(
     var finalCorrect by remember { mutableIntStateOf(0) }
     var finalTotal by remember { mutableIntStateOf(sessionWords.size) }
     var sessionNonce by remember { mutableIntStateOf(0) }
+    var isRetryRun by remember { mutableStateOf(false) }
+    var lastRunWasRetry by remember { mutableStateOf(false) }
 
     var trackedIndex by remember { mutableIntStateOf(initialIndex.coerceIn(0, (sessionWords.size - 1).coerceAtLeast(0))) }
     var trackedCorrect by remember { mutableIntStateOf(initialCorrectCount.coerceAtLeast(0)) }
@@ -131,13 +147,13 @@ fun PracticeSessionScreen(
         trackedIndex = index
         trackedCorrect = correct
         trackedClozeAnswers = clozeMap
-        if (supportsDraft && !isFinished && sessionWords.isNotEmpty()) {
+        if (supportsDraft && !isFinished && !isRetryRun && sessionWords.isNotEmpty()) {
             onSaveProgress(index, correct, clozeMap)
         }
     }
 
     fun exitWithSave() {
-        if (supportsDraft && !isFinished && sessionWords.isNotEmpty()) {
+        if (supportsDraft && !isFinished && !isRetryRun && sessionWords.isNotEmpty()) {
             onSaveProgress(trackedIndex, trackedCorrect, trackedClozeAnswers)
         }
         onExit()
@@ -145,18 +161,21 @@ fun PracticeSessionScreen(
 
     BackHandler { exitWithSave() }
 
-    // Ensure a resumable draft exists even if the app is closed mid-session
     LaunchedEffect(sessionNonce) {
-        if (supportsDraft && !isFinished && sessionWords.isNotEmpty()) {
+        if (supportsDraft && !isFinished && !isRetryRun && sessionWords.isNotEmpty()) {
             onSaveProgress(trackedIndex, trackedCorrect, trackedClozeAnswers)
         }
     }
 
-    fun finish(correct: Int, total: Int) {
+    fun finish(correct: Int, total: Int, wordResults: Map<Long, Boolean>) {
         finalCorrect = correct
         finalTotal = total
+        lastRunWasRetry = isRetryRun
         isFinished = true
-        onCompleteSession(config.practiceType.title, correct, total)
+        if (!isRetryRun) {
+            onRecordBatchResults(wordResults)
+            onCompleteSession(config.practiceType.title, correct, total)
+        }
     }
 
     Box(
@@ -167,11 +186,13 @@ fun PracticeSessionScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 720.dp)
-                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .padding(vertical = 8.dp)
         ) {
             // Top Bar
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
@@ -194,101 +215,133 @@ fun PracticeSessionScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                if (isRetryRun && !isFinished) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Text(
+                            text = "Làm lại • Không lưu",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             if (isFinished) {
-                PracticeSummaryView(
-                    exerciseTitle = config.practiceType.title,
-                    correctCount = finalCorrect,
-                    totalCount = finalTotal,
-                    successColor = successColor,
-                    onRestart = {
-                        isFinished = false
-                        trackedIndex = 0
-                        trackedCorrect = 0
-                        trackedClozeAnswers = emptyMap()
-                        sessionNonce++
-                        if (config.practiceType == PracticeType.READING_CLOZE) {
-                            onGenerateCloze(sessionWords)
-                        }
-                    },
-                    onDone = onExit
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp)
+                ) {
+                    PracticeSummaryView(
+                        exerciseTitle = config.practiceType.title,
+                        correctCount = finalCorrect,
+                        totalCount = finalTotal,
+                        wasRetryRun = lastRunWasRetry,
+                        successColor = successColor,
+                        onRestart = {
+                            isRetryRun = true
+                            isFinished = false
+                            trackedIndex = 0
+                            trackedCorrect = 0
+                            trackedClozeAnswers = emptyMap()
+                            sessionNonce++
+                            if (config.practiceType == PracticeType.READING_CLOZE) {
+                                onGenerateCloze(sessionWords)
+                            }
+                        },
+                        onDone = onExit
+                    )
+                }
             } else {
                 val startIdx = if (sessionNonce == 0) initialIndex.coerceIn(0, (sessionWords.size - 1).coerceAtLeast(0)) else 0
-                val startCorrect = if (sessionNonce == 0) initialCorrectCount.coerceAtLeast(0) else 0
                 val startCloze = if (sessionNonce == 0) initialClozeAnswers else emptyMap()
 
                 when (config.practiceType) {
                     PracticeType.FLASHCARD -> FlashcardPracticeBody(
                         keyNonce = sessionNonce,
                         initialIndex = startIdx,
-                        initialKnownCount = startCorrect,
                         config = config,
                         words = sessionWords,
                         successColor = successColor,
                         onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
-                        onMarkWord = { id, known -> onRecordWordResult(id, known, true) },
                         onProgressChange = { idx, known -> persistProgress(idx, known) },
-                        onFinished = { correct, total -> finish(correct, total) }
+                        onFinished = { correct, total, results -> finish(correct, total, results) }
                     )
 
                     PracticeType.MULTIPLE_CHOICE -> MultipleChoicePracticeBody(
                         keyNonce = sessionNonce,
                         initialIndex = startIdx,
-                        initialCorrectCount = startCorrect,
                         config = config,
                         words = sessionWords,
                         pool = allWordsPool,
                         successColor = successColor,
                         onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
-                        onRecordResult = { id, ok -> onRecordWordResult(id, ok, config.autoMarkKnown) },
                         onProgressChange = { idx, corr -> persistProgress(idx, corr) },
-                        onFinished = { correct, total -> finish(correct, total) }
+                        onFinished = { correct, total, results -> finish(correct, total, results) }
                     )
 
                     PracticeType.DICTATION -> DictationPracticeBody(
                         keyNonce = sessionNonce,
                         initialIndex = startIdx,
-                        initialCorrectCount = startCorrect,
                         config = config,
                         words = sessionWords,
                         successColor = successColor,
                         onSpeak = { text, rate -> onSpeak(text, config.ttsAccent, rate, config.pitch) },
-                        onRecordResult = { id, ok -> onRecordWordResult(id, ok, config.autoMarkKnown) },
                         onProgressChange = { idx, corr -> persistProgress(idx, corr) },
-                        onFinished = { correct, total -> finish(correct, total) }
+                        onFinished = { correct, total, results -> finish(correct, total, results) }
                     )
 
-                    PracticeType.READING_CLOZE -> ReadingClozePracticeBody(
-                        keyNonce = sessionNonce,
-                        initialClozeAnswers = startCloze,
-                        config = config,
-                        words = sessionWords,
-                        clozeState = clozeState,
-                        successColor = successColor,
-                        onGenerateCloze = { onGenerateCloze(sessionWords) },
-                        onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
-                        onRecordResult = { id, ok -> onRecordWordResult(id, ok, config.autoMarkKnown) },
-                        onAnswersChange = { map -> persistProgress(0, 0, map) },
-                        onFinished = { correct, total -> finish(correct, total) }
-                    )
+                    PracticeType.READING_CLOZE -> Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        ReadingClozePracticeBody(
+                            keyNonce = sessionNonce,
+                            initialClozeAnswers = startCloze,
+                            config = config,
+                            clozeState = clozeState,
+                            successColor = successColor,
+                            onGenerateCloze = { onGenerateCloze(sessionWords) },
+                            onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
+                            onAnswersChange = { map -> persistProgress(0, 0, map) },
+                            onFinished = { correct, total, results -> finish(correct, total, results) }
+                        )
+                    }
 
-                    PracticeType.CAMPFIRE_GAME -> CampfireGameBody(
-                        keyNonce = sessionNonce,
-                        config = config,
-                        words = sessionWords,
-                        successColor = successColor,
-                        onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
-                        onRecordResult = { id, ok -> onRecordWordResult(id, ok, config.autoMarkKnown) },
-                        onWinCompleted = { correct, total ->
-                            onCompleteSession(config.practiceType.title, correct, total)
-                        },
-                        onRestart = { sessionNonce++ },
-                        onDone = onExit
-                    )
+                    PracticeType.CAMPFIRE_GAME -> Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        CampfireGameBody(
+                            keyNonce = sessionNonce,
+                            config = config,
+                            words = sessionWords,
+                            successColor = successColor,
+                            isRetryRun = isRetryRun,
+                            onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
+                            onGameFinished = { _, correct, total, results ->
+                                if (!isRetryRun) {
+                                    onRecordBatchResults(results)
+                                    onCompleteSession(config.practiceType.title, correct, total)
+                                }
+                            },
+                            onRestart = {
+                                isRetryRun = true
+                                sessionNonce++
+                            },
+                            onDone = onExit
+                        )
+                    }
                 }
             }
         }
@@ -299,20 +352,46 @@ fun PracticeSessionScreen(
 private fun FlashcardPracticeBody(
     keyNonce: Int,
     initialIndex: Int,
-    initialKnownCount: Int,
     config: PracticeConfig,
     words: List<WordEntity>,
-    successColor: androidx.compose.ui.graphics.Color,
+    successColor: Color,
     onSpeak: (String) -> Unit,
-    onMarkWord: (Long, Boolean) -> Unit,
     onProgressChange: (Int, Int) -> Unit,
-    onFinished: (Int, Int) -> Unit
+    onFinished: (Int, Int, Map<Long, Boolean>) -> Unit
 ) {
     var currentIndex by remember(keyNonce) { mutableIntStateOf(initialIndex) }
     var isFlipped by remember(keyNonce) { mutableStateOf(false) }
-    var knownCount by remember(keyNonce) { mutableIntStateOf(initialKnownCount) }
+    val marksByIndex = remember(keyNonce) { mutableStateMapOf<Int, Boolean>() }
 
     val currentWord = words.getOrNull(currentIndex) ?: return
+    val currentMark = marksByIndex[currentIndex]
+    val knownCount = marksByIndex.values.count { it }
+
+    fun completeAll() {
+        val wordResults = words.mapIndexed { idx, w ->
+            w.id to (marksByIndex[idx] == true)
+        }.toMap()
+        val totalKnown = wordResults.values.count { it }
+        onFinished(totalKnown, words.size, wordResults)
+    }
+
+    fun goPrev() {
+        if (currentIndex > 0) {
+            val prev = currentIndex - 1
+            currentIndex = prev
+            onProgressChange(prev, knownCount)
+        }
+    }
+
+    fun goNext() {
+        if (currentIndex + 1 < words.size) {
+            val next = currentIndex + 1
+            currentIndex = next
+            onProgressChange(next, knownCount)
+        } else if (marksByIndex.containsKey(currentIndex)) {
+            completeAll()
+        }
+    }
 
     LaunchedEffect(currentIndex, keyNonce) {
         isFlipped = false
@@ -332,253 +411,308 @@ private fun FlashcardPracticeBody(
         label = "flashcard_progress"
     )
 
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // Progress Bar
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Thẻ ${currentIndex + 1} / ${words.size}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "Đã biết: $knownCount",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = successColor
-                )
-            }
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                strokeCap = StrokeCap.Round,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(7.dp)
-            )
-        }
+    val cardBorderColor = when (currentMark) {
+        true -> successColor
+        false -> MaterialTheme.colorScheme.error
+        null -> MaterialTheme.colorScheme.outlineVariant
+    }
+    val cardBorderWidth = if (currentMark != null) 2.5.dp else 1.5.dp
 
-        // Flippable Flashcard with smooth spring physics & subtle depth
-        AnimatedContent(
-            targetState = currentIndex,
-            transitionSpec = {
-                (slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180))) togetherWith
-                    (slideOutHorizontally(tween(180)) { -it / 4 } + fadeOut(tween(130)))
-            },
-            label = "flashcard_slide",
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-        ) { _ ->
-            Card(
-                onClick = { isFlipped = !isFlipped },
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outlineVariant),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        rotationY = rotation
-                        cameraDistance = 16f * density
+    val latestGoPrev by rememberUpdatedState(::goPrev)
+    val latestGoNext by rememberUpdatedState(::goNext)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(keyNonce, words.size) {
+                detectTapGestures { offset ->
+                    if (offset.x < size.width / 2f) {
+                        latestGoPrev()
+                    } else {
+                        latestGoNext()
                     }
-                    .testTag("flashcard_surface")
-            ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                val showFront = rotation <= 90f
-                val frontIsEnglish = config.testTarget == TestTarget.WORD_TO_MEANING
-                val displayEnglishSide = if (showFront) frontIsEnglish else !frontIsEnglish
-
-                Column(
+                }
+            }
+            .padding(horizontal = 16.dp)
+            .testTag("flashcard_empty_tap_stage")
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Progress Bar
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Thẻ ${currentIndex + 1} / ${words.size}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Đã biết: $knownCount",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = successColor
+                    )
+                }
+                LinearProgressIndicator(
+                    progress = { animatedProgress },
+                    strokeCap = StrokeCap.Round,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .graphicsLayer { rotationY = if (showFront) 0f else 180f },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                        .height(7.dp)
+                )
+            }
+
+            // Flippable Flashcard centered with empty space around it for tap navigation
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                AnimatedContent(
+                    targetState = currentIndex,
+                    transitionSpec = {
+                        val forward = targetState >= initialState
+                        if (forward) {
+                            (slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180))) togetherWith
+                                (slideOutHorizontally(tween(180)) { -it / 4 } + fadeOut(tween(130)))
+                        } else {
+                            (slideInHorizontally(tween(220)) { -it / 4 } + fadeIn(tween(180))) togetherWith
+                                (slideOutHorizontally(tween(180)) { it / 4 } + fadeOut(tween(130)))
+                        }
+                    },
+                    label = "flashcard_slide",
+                    modifier = Modifier.fillMaxWidth()
+                ) { _ ->
+                    Card(
+                        onClick = { isFlipped = !isFlipped },
+                        shape = MaterialTheme.shapes.extraLarge,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(cardBorderWidth, cardBorderColor),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 280.dp, max = 380.dp)
+                            .graphicsLayer {
+                                rotationY = rotation
+                                cameraDistance = 16f * density
+                            }
+                            .testTag("flashcard_surface")
                     ) {
-                        Text(
-                            text = if (showFront) "Mặt trước • Chạm để lật" else "Đáp án",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    if (displayEnglishSide) {
-                        if (config.showEnglish || !showFront) {
-                            Text(
-                                text = currentWord.english,
-                                style = MaterialTheme.typography.displaySmall,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        if (config.showIpa && currentWord.ipa.isNotBlank()) {
-                            Text(
-                                text = currentWord.ipa,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        if (currentWord.partOfSpeech.isNotBlank()) {
-                            Text(
-                                text = "(${currentWord.partOfSpeech})",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        FilledTonalIconButton(onClick = { onSpeak(currentWord.english) }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                contentDescription = "Nghe phát âm"
-                            )
-                        }
-                    } else {
-                        if (config.showVietnamese || !showFront) {
-                            Text(
-                                text = currentWord.vietnamese,
-                                style = MaterialTheme.typography.headlineMedium,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        if (!showFront && config.showEnglish) {
-                            Text(
-                                text = currentWord.english,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        if (config.showIpa && currentWord.ipa.isNotBlank() && !showFront) {
-                            Text(
-                                text = currentWord.ipa,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    if (!showFront && config.showExample && currentWord.example.isNotBlank()) {
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 8.dp)
+                                .heightIn(min = 280.dp, max = 380.dp)
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
                         ) {
+                            val showFront = rotation <= 90f
+                            val frontIsEnglish = config.testTarget == TestTarget.WORD_TO_MEANING
+                            val displayEnglishSide = if (showFront) frontIsEnglish else !frontIsEnglish
+
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(14.dp),
+                                    .graphicsLayer { rotationY = if (showFront) 0f else 180f },
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Text(
-                                    text = "\"${currentWord.example}\"",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                                if (currentWord.exampleTranslation.isNotBlank()) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = when (currentMark) {
+                                        true -> successColor.copy(alpha = 0.16f)
+                                        false -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f)
+                                        null -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                                    }
+                                ) {
                                     Text(
-                                        text = "↳ ${currentWord.exampleTranslation}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        textAlign = TextAlign.Center
+                                        text = when {
+                                            currentMark == true -> "Đã đánh dấu: Thuộc"
+                                            currentMark == false -> "Đã đánh dấu: Chưa thuộc"
+                                            showFront -> "Mặt trước • Chạm để lật"
+                                            else -> "Đáp án"
+                                        },
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = when (currentMark) {
+                                            true -> successColor
+                                            false -> MaterialTheme.colorScheme.error
+                                            null -> MaterialTheme.colorScheme.primary
+                                        },
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(6.dp))
+
+                                if (displayEnglishSide) {
+                                    if (config.showEnglish || !showFront) {
+                                        Text(
+                                            text = currentWord.english,
+                                            style = MaterialTheme.typography.displaySmall,
+                                            textAlign = TextAlign.Center,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                    if (config.showIpa && currentWord.ipa.isNotBlank()) {
+                                        Text(
+                                            text = currentWord.ipa,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    if (currentWord.partOfSpeech.isNotBlank()) {
+                                        Text(
+                                            text = "(${currentWord.partOfSpeech})",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    FilledTonalIconButton(onClick = { onSpeak(currentWord.english) }) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                            contentDescription = "Nghe phát âm"
+                                        )
+                                    }
+                                } else {
+                                    if (config.showVietnamese || !showFront) {
+                                        Text(
+                                            text = currentWord.vietnamese,
+                                            style = MaterialTheme.typography.headlineMedium,
+                                            textAlign = TextAlign.Center,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                    if (!showFront && config.showEnglish) {
+                                        Text(
+                                            text = currentWord.english,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    if (config.showIpa && currentWord.ipa.isNotBlank() && !showFront) {
+                                        Text(
+                                            text = currentWord.ipa,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+
+                                if (!showFront && config.showExample && currentWord.example.isNotBlank()) {
+                                    Surface(
+                                        shape = MaterialTheme.shapes.small,
+                                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 6.dp)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(12.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = "\"${currentWord.example}\"",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                textAlign = TextAlign.Center
+                                            )
+                                            if (currentWord.exampleTranslation.isNotBlank()) {
+                                                Text(
+                                                    text = "↳ ${currentWord.exampleTranslation}",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    textAlign = TextAlign.Center
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Flip,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = "Chạm vào thẻ để lật",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Flip,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "Chạm vào thẻ để lật",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
             }
-        }
-        }
 
-        // Bottom Know / Don't Know Buttons
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedButton(
-                onClick = {
-                    onMarkWord(currentWord.id, false)
-                    if (currentIndex + 1 < words.size) {
-                        val nextIdx = currentIndex + 1
-                        currentIndex = nextIdx
-                        onProgressChange(nextIdx, knownCount)
-                    } else {
-                        onFinished(knownCount, words.size)
-                    }
-                },
-                shape = MaterialTheme.shapes.medium,
-                contentPadding = PaddingValues(vertical = 14.dp),
+            // Bottom Know / Don't Know Buttons
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .testTag("flashcard_unknown_button")
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Chưa biết", color = MaterialTheme.colorScheme.error)
-            }
-            Button(
-                onClick = {
-                    val nextKnown = knownCount + 1
-                    knownCount = nextKnown
-                    onMarkWord(currentWord.id, true)
-                    if (currentIndex + 1 < words.size) {
-                        val nextIdx = currentIndex + 1
-                        currentIndex = nextIdx
-                        onProgressChange(nextIdx, nextKnown)
-                    } else {
-                        onFinished(nextKnown, words.size)
-                    }
-                },
-                shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(containerColor = successColor),
-                contentPadding = PaddingValues(vertical = 14.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("flashcard_known_button")
-            ) {
-                Icon(Icons.Rounded.Check, contentDescription = null)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Đã biết")
+                OutlinedButton(
+                    onClick = {
+                        marksByIndex[currentIndex] = false
+                        val updatedKnown = marksByIndex.values.count { it }
+                        if (currentIndex + 1 < words.size) {
+                            val nextIdx = currentIndex + 1
+                            currentIndex = nextIdx
+                            onProgressChange(nextIdx, updatedKnown)
+                        } else {
+                            completeAll()
+                        }
+                    },
+                    shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(
+                        if (currentMark == false) 2.dp else 1.dp,
+                        MaterialTheme.colorScheme.error
+                    ),
+                    contentPadding = PaddingValues(vertical = 14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("flashcard_unknown_button")
+                ) {
+                    Icon(Icons.Rounded.Close, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Chưa biết", color = MaterialTheme.colorScheme.error)
+                }
+                Button(
+                    onClick = {
+                        marksByIndex[currentIndex] = true
+                        val updatedKnown = marksByIndex.values.count { it }
+                        if (currentIndex + 1 < words.size) {
+                            val nextIdx = currentIndex + 1
+                            currentIndex = nextIdx
+                            onProgressChange(nextIdx, updatedKnown)
+                        } else {
+                            completeAll()
+                        }
+                    },
+                    shape = MaterialTheme.shapes.medium,
+                    colors = ButtonDefaults.buttonColors(containerColor = successColor),
+                    contentPadding = PaddingValues(vertical = 14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("flashcard_known_button")
+                ) {
+                    Icon(Icons.Rounded.Check, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Đã biết")
+                }
             }
         }
     }
@@ -588,45 +722,83 @@ private fun FlashcardPracticeBody(
 private fun MultipleChoicePracticeBody(
     keyNonce: Int,
     initialIndex: Int,
-    initialCorrectCount: Int,
     config: PracticeConfig,
     words: List<WordEntity>,
     pool: List<WordEntity>,
-    successColor: androidx.compose.ui.graphics.Color,
+    successColor: Color,
     onSpeak: (String) -> Unit,
-    onRecordResult: (Long, Boolean) -> Unit,
     onProgressChange: (Int, Int) -> Unit,
-    onFinished: (Int, Int) -> Unit
+    onFinished: (Int, Int, Map<Long, Boolean>) -> Unit
 ) {
     var currentIndex by remember(keyNonce) { mutableIntStateOf(initialIndex) }
-    var correctCount by remember(keyNonce) { mutableIntStateOf(initialCorrectCount) }
-    var selectedOption by remember(keyNonce, currentIndex) { mutableStateOf<String?>(null) }
-
-    val currentWord = words.getOrNull(currentIndex) ?: return
+    val selectedByIndex = remember(keyNonce) { mutableStateMapOf<Int, String>() }
     val askMeaning = config.testTarget == TestTarget.WORD_TO_MEANING
-    val correctAnswer = if (askMeaning) currentWord.vietnamese else currentWord.english
 
-    val options = remember(currentWord.id, keyNonce, askMeaning) {
-        val distractors = pool
-            .filter { it.id != currentWord.id }
-            .map { if (askMeaning) it.vietnamese else it.english }
-            .distinct()
-            .filter { !it.equals(correctAnswer, ignoreCase = true) }
-            .shuffled()
-            .take(3)
-            .toMutableList()
+    // Pre-generate stable options per question index so going back preserves the exact choices
+    val optionsByIndex = remember(keyNonce, words, askMeaning) {
         val fallbackPool = if (askMeaning) {
             listOf("sự kiên nhẫn", "hành trình", "ngữ cảnh", "khả năng")
         } else {
             listOf("horizon", "resilient", "clarity", "journey")
         }
-        for (fb in fallbackPool) {
-            if (distractors.size >= 3) break
-            if (!fb.equals(correctAnswer, ignoreCase = true) && fb !in distractors) {
-                distractors.add(fb)
+        words.mapIndexed { idx, w ->
+            val correctAns = if (askMeaning) w.vietnamese else w.english
+            val distractors = pool
+                .filter { it.id != w.id }
+                .map { if (askMeaning) it.vietnamese else it.english }
+                .distinct()
+                .filter { !it.equals(correctAns, ignoreCase = true) }
+                .shuffled()
+                .take(3)
+                .toMutableList()
+            for (fb in fallbackPool) {
+                if (distractors.size >= 3) break
+                if (!fb.equals(correctAns, ignoreCase = true) && fb !in distractors) {
+                    distractors.add(fb)
+                }
             }
+            idx to (distractors + correctAns).shuffled()
+        }.toMap()
+    }
+
+    val currentWord = words.getOrNull(currentIndex) ?: return
+    val correctAnswer = if (askMeaning) currentWord.vietnamese else currentWord.english
+    val options = optionsByIndex[currentIndex].orEmpty()
+    val selectedOption = selectedByIndex[currentIndex]
+    val answered = selectedOption != null
+    val isCurrentCorrect = selectedOption == correctAnswer
+
+    val correctCount = selectedByIndex.entries.count { (idx, chosen) ->
+        val w = words.getOrNull(idx) ?: return@count false
+        val expected = if (askMeaning) w.vietnamese else w.english
+        chosen == expected
+    }
+
+    fun completeAll() {
+        val wordResults = words.mapIndexed { idx, w ->
+            val expected = if (askMeaning) w.vietnamese else w.english
+            w.id to (selectedByIndex[idx] == expected)
+        }.toMap()
+        val totalCorrect = wordResults.values.count { it }
+        onFinished(totalCorrect, words.size, wordResults)
+    }
+
+    fun goPrev() {
+        if (currentIndex > 0) {
+            val prev = currentIndex - 1
+            currentIndex = prev
+            onProgressChange(prev, correctCount)
         }
-        (distractors + correctAnswer).shuffled()
+    }
+
+    fun goNext() {
+        if (currentIndex + 1 < words.size) {
+            val next = currentIndex + 1
+            currentIndex = next
+            onProgressChange(next, correctCount)
+        } else if (selectedByIndex.containsKey(currentIndex)) {
+            completeAll()
+        }
     }
 
     LaunchedEffect(currentIndex, keyNonce) {
@@ -635,194 +807,220 @@ private fun MultipleChoicePracticeBody(
         }
     }
 
-    Column(
+    val promptBorderColor = when {
+        !answered -> MaterialTheme.colorScheme.outlineVariant
+        isCurrentCorrect -> successColor
+        else -> MaterialTheme.colorScheme.error
+    }
+    val promptBorderWidth = if (answered) 2.5.dp else 1.dp
+    val passiveTapBlocker = rememberPassiveTapBlocker()
+
+    val latestGoPrev by rememberUpdatedState(::goPrev)
+    val latestGoNext by rememberUpdatedState(::goNext)
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScrollIfNeeded(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .pointerInput(keyNonce, words.size) {
+                detectTapGestures { offset ->
+                    if (offset.x < size.width / 2f) {
+                        latestGoPrev()
+                    } else {
+                        latestGoNext()
+                    }
+                }
+            }
+            .padding(horizontal = 16.dp)
+            .testTag("mc_empty_tap_stage")
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "Câu ${currentIndex + 1} / ${words.size}",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "Đúng: $correctCount",
-                style = MaterialTheme.typography.labelMedium,
-                color = successColor
-            )
-        }
-        LinearProgressIndicator(
-            progress = { (currentIndex + 1).toFloat() / words.size.coerceAtLeast(1) },
-            strokeCap = StrokeCap.Round,
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-        )
-
-        // Prompt Card
-        Card(
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth()
+                .fillMaxSize()
+                .verticalScrollIfNeeded(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = if (askMeaning) "Chọn nghĩa tiếng Việt đúng" else "Chọn từ tiếng Anh đúng",
+                    text = "Câu ${currentIndex + 1} / ${words.size}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "Đúng: $correctCount",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = successColor
                 )
-                Text(
-                    text = if (askMeaning) currentWord.english else currentWord.vietnamese,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-                if (askMeaning && config.showIpa && currentWord.ipa.isNotBlank()) {
-                    Text(
-                        text = currentWord.ipa,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                if (askMeaning || selectedOption != null) {
-                    FilledTonalIconButton(onClick = { onSpeak(currentWord.english) }) {
-                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Nghe từ")
-                    }
-                }
             }
-        }
-
-        // 4 Options
-        options.forEachIndexed { idx, opt ->
-            val answered = selectedOption != null
-            val isCorrectOpt = opt == correctAnswer
-            val isChosen = opt == selectedOption
-            val borderColor = when {
-                !answered -> MaterialTheme.colorScheme.outlineVariant
-                isCorrectOpt -> successColor
-                isChosen -> MaterialTheme.colorScheme.error
-                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            }
-            val bgColor = when {
-                !answered -> MaterialTheme.colorScheme.surface
-                isCorrectOpt -> successColor.copy(alpha = 0.14f)
-                isChosen -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
-                else -> MaterialTheme.colorScheme.surface
-            }
-
-            Surface(
-                onClick = {
-                    if (!answered) {
-                        selectedOption = opt
-                        val ok = opt == correctAnswer
-                        if (ok) correctCount++
-                        onRecordResult(currentWord.id, ok)
-                        if (config.autoPlayVoice && !askMeaning) {
-                            onSpeak(currentWord.english)
-                        }
-                    }
-                },
-                shape = MaterialTheme.shapes.medium,
-                color = bgColor,
-                border = BorderStroke(if (answered && (isCorrectOpt || isChosen)) 2.dp else 1.dp, borderColor),
+            LinearProgressIndicator(
+                progress = { (currentIndex + 1).toFloat() / words.size.coerceAtLeast(1) },
+                strokeCap = StrokeCap.Round,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("mc_option_$idx")
+                    .height(6.dp)
+            )
+
+            // Prompt Card with green/red answer border
+            Card(
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(promptBorderWidth, promptBorderColor),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(passiveTapBlocker)
+                    .testTag("mc_prompt_card")
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "${'A' + idx}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = opt,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f)
+                        text = if (askMeaning) "Chọn nghĩa tiếng Việt đúng" else "Chọn từ tiếng Anh đúng",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (answered && isCorrectOpt) {
-                        Icon(Icons.Rounded.CheckCircle, contentDescription = "Đúng", tint = successColor)
-                    } else if (answered && isChosen) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Sai", tint = MaterialTheme.colorScheme.error)
-                    }
-                }
-            }
-        }
-
-        if (selectedOption != null) {
-            if (config.showExample && currentWord.example.isNotBlank()) {
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
+                    Text(
+                        text = if (askMeaning) currentWord.english else currentWord.vietnamese,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                    if (askMeaning && config.showIpa && currentWord.ipa.isNotBlank()) {
                         Text(
-                            text = "Ví dụ: \"${currentWord.example}\"",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = currentWord.ipa,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary
                         )
-                        if (currentWord.exampleTranslation.isNotBlank()) {
-                            Text(
-                                text = "↳ ${currentWord.exampleTranslation}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                    }
+                    if (askMeaning || answered) {
+                        FilledTonalIconButton(onClick = { onSpeak(currentWord.english) }) {
+                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Nghe từ")
                         }
                     }
                 }
             }
-            Button(
-                onClick = {
-                    if (currentIndex + 1 < words.size) {
-                        val nextIdx = currentIndex + 1
-                        currentIndex = nextIdx
-                        onProgressChange(nextIdx, correctCount)
-                    } else {
-                        onFinished(correctCount, words.size)
+
+            // 4 Options
+            options.forEachIndexed { idx, opt ->
+                val isCorrectOpt = opt == correctAnswer
+                val isChosen = opt == selectedOption
+                val borderColor = when {
+                    !answered -> MaterialTheme.colorScheme.outlineVariant
+                    isCorrectOpt -> successColor
+                    isChosen -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                }
+                val bgColor = when {
+                    !answered -> MaterialTheme.colorScheme.surface
+                    isCorrectOpt -> successColor.copy(alpha = 0.14f)
+                    isChosen -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+                    else -> MaterialTheme.colorScheme.surface
+                }
+
+                Surface(
+                    onClick = {
+                        if (!answered) {
+                            selectedByIndex[currentIndex] = opt
+                            if (config.autoPlayVoice && !askMeaning) {
+                                onSpeak(currentWord.english)
+                            }
+                        }
+                    },
+                    shape = MaterialTheme.shapes.medium,
+                    color = bgColor,
+                    border = BorderStroke(if (answered && (isCorrectOpt || isChosen)) 2.dp else 1.dp, borderColor),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("mc_option_$idx")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "${'A' + idx}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = opt,
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (answered && isCorrectOpt) {
+                            Icon(Icons.Rounded.CheckCircle, contentDescription = "Đúng", tint = successColor)
+                        } else if (answered && isChosen) {
+                            Icon(Icons.Rounded.Close, contentDescription = "Sai", tint = MaterialTheme.colorScheme.error)
+                        }
                     }
-                },
-                shape = MaterialTheme.shapes.small,
-                contentPadding = PaddingValues(vertical = 14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("mc_next_button")
-            ) {
-                Text(if (currentIndex + 1 < words.size) "Câu tiếp theo" else "Xem kết quả")
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                }
             }
+
+            if (answered) {
+                if (config.showExample && currentWord.example.isNotBlank()) {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(passiveTapBlocker)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = "Ví dụ: \"${currentWord.example}\"",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (currentWord.exampleTranslation.isNotBlank()) {
+                                Text(
+                                    text = "↳ ${currentWord.exampleTranslation}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+                Button(
+                    onClick = {
+                        if (currentIndex + 1 < words.size) {
+                            goNext()
+                        } else {
+                            completeAll()
+                        }
+                    },
+                    shape = MaterialTheme.shapes.small,
+                    contentPadding = PaddingValues(vertical = 14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("mc_next_button")
+                ) {
+                    Text(if (currentIndex + 1 < words.size) "Câu tiếp theo" else "Xem kết quả")
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                }
+            }
+            Spacer(modifier = Modifier.height(24.dp))
         }
-        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
@@ -830,23 +1028,51 @@ private fun MultipleChoicePracticeBody(
 private fun DictationPracticeBody(
     keyNonce: Int,
     initialIndex: Int,
-    initialCorrectCount: Int,
     config: PracticeConfig,
     words: List<WordEntity>,
-    successColor: androidx.compose.ui.graphics.Color,
+    successColor: Color,
     onSpeak: (String, Float) -> Unit,
-    onRecordResult: (Long, Boolean) -> Unit,
     onProgressChange: (Int, Int) -> Unit,
-    onFinished: (Int, Int) -> Unit
+    onFinished: (Int, Int, Map<Long, Boolean>) -> Unit
 ) {
     var currentIndex by remember(keyNonce) { mutableIntStateOf(initialIndex) }
-    var correctCount by remember(keyNonce) { mutableIntStateOf(initialCorrectCount) }
-    var typedInput by remember(keyNonce, currentIndex) { mutableStateOf("") }
-    var checked by remember(keyNonce, currentIndex) { mutableStateOf(false) }
-    var isAnswerCorrect by remember(keyNonce, currentIndex) { mutableStateOf(false) }
-    var showHint by remember(keyNonce, currentIndex) { mutableStateOf(false) }
+    val inputsByIndex = remember(keyNonce) { mutableStateMapOf<Int, String>() }
+    val checkedByIndex = remember(keyNonce) { mutableStateMapOf<Int, Boolean>() }
+    val hintByIndex = remember(keyNonce) { mutableStateMapOf<Int, Boolean>() }
 
     val currentWord = words.getOrNull(currentIndex) ?: return
+    val typedInput = inputsByIndex[currentIndex].orEmpty()
+    val checkedResult = checkedByIndex[currentIndex]
+    val checked = checkedResult != null
+    val isAnswerCorrect = checkedResult == true
+    val showHint = hintByIndex[currentIndex] == true
+    val correctCount = checkedByIndex.values.count { it }
+
+    fun completeAll() {
+        val wordResults = words.mapIndexed { idx, w ->
+            w.id to (checkedByIndex[idx] == true)
+        }.toMap()
+        val totalCorrect = wordResults.values.count { it }
+        onFinished(totalCorrect, words.size, wordResults)
+    }
+
+    fun goPrev() {
+        if (currentIndex > 0) {
+            val prev = currentIndex - 1
+            currentIndex = prev
+            onProgressChange(prev, correctCount)
+        }
+    }
+
+    fun goNext() {
+        if (currentIndex + 1 < words.size) {
+            val next = currentIndex + 1
+            currentIndex = next
+            onProgressChange(next, correctCount)
+        } else if (checkedByIndex.containsKey(currentIndex)) {
+            completeAll()
+        }
+    }
 
     LaunchedEffect(currentIndex, keyNonce) {
         if (config.autoPlayVoice) {
@@ -857,209 +1083,245 @@ private fun DictationPracticeBody(
     fun submitCheck() {
         if (checked || typedInput.isBlank()) return
         val ok = typedInput.trim().equals(currentWord.english.trim(), ignoreCase = true)
-        isAnswerCorrect = ok
-        checked = true
-        if (ok) correctCount++
-        onRecordResult(currentWord.id, ok)
+        checkedByIndex[currentIndex] = ok
     }
 
-    Column(
+    val errorColor = MaterialTheme.colorScheme.error
+    val feedbackBorderColor = when {
+        !checked -> MaterialTheme.colorScheme.outlineVariant
+        isAnswerCorrect -> successColor
+        else -> errorColor
+    }
+    val passiveTapBlocker = rememberPassiveTapBlocker()
+
+    val latestGoPrev by rememberUpdatedState(::goPrev)
+    val latestGoNext by rememberUpdatedState(::goNext)
+
+    // Full-screen empty-space tap stage; anchored cleanly at the top so opening the soft keyboard never shifts the question UI
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScrollIfNeeded(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "Từ ${currentIndex + 1} / ${words.size}",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "Chính xác: $correctCount",
-                style = MaterialTheme.typography.labelMedium,
-                color = successColor
-            )
-        }
-        LinearProgressIndicator(
-            progress = { (currentIndex + 1).toFloat() / words.size.coerceAtLeast(1) },
-            strokeCap = StrokeCap.Round,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-        )
-
-        // Audio Prompt Card
-        Card(
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "Nghe phát âm và chép lại từ tiếng Anh",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Button(
-                        onClick = { onSpeak(currentWord.english, config.speechRate) },
-                        shape = CircleShape,
-                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-                        modifier = Modifier.testTag("dictation_play_button")
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Nghe phát âm")
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Nghe từ")
+            .pointerInput(keyNonce, words.size) {
+                detectTapGestures { offset ->
+                    if (offset.x < size.width / 2f) {
+                        latestGoPrev()
+                    } else {
+                        latestGoNext()
                     }
-                    FilledTonalButton(
-                        onClick = { onSpeak(currentWord.english, (config.speechRate * 0.65f).coerceAtLeast(0.45f)) },
-                        shape = CircleShape,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
-                    ) {
-                        Icon(Icons.Rounded.SlowMotionVideo, contentDescription = "Nghe chậm")
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Chậm")
-                    }
-                }
-
-                if (config.showVietnamese) {
-                    Text(
-                        text = "Nghĩa: ${currentWord.vietnamese}",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
-                    )
-                }
-                if (config.showIpa && currentWord.ipa.isNotBlank()) {
-                    Text(
-                        text = currentWord.ipa,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                if (showHint && !checked) {
-                    val masked = currentWord.english.trim().mapIndexed { i, c ->
-                        if (i == 0 || c == ' ') c else '_'
-                    }.joinToString(" ")
-                    Text(
-                        text = "Gợi ý: $masked (${currentWord.english.trim().length} ký tự)",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
                 }
             }
-        }
-
-        OutlinedTextField(
-            value = typedInput,
-            onValueChange = { if (!checked) typedInput = it },
-            label = { Text("Gõ từ bạn nghe được") },
-            singleLine = true,
-            enabled = !checked,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { submitCheck() }),
-            shape = MaterialTheme.shapes.small,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("dictation_input")
-        )
-
-        if (!checked) {
+            .padding(horizontal = 16.dp)
+            .testTag("dictation_empty_tap_stage")
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                OutlinedButton(
-                    onClick = { showHint = true },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Gợi ý chữ")
-                }
-                Button(
-                    onClick = { submitCheck() },
-                    enabled = typedInput.isNotBlank(),
-                    modifier = Modifier
-                        .weight(1.3f)
-                        .testTag("dictation_check_button")
-                ) {
-                    Text("Kiểm tra")
-                }
+                Text(
+                    text = "Từ ${currentIndex + 1} / ${words.size}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "Chính xác: $correctCount",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = successColor
+                )
             }
-        } else {
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = if (isAnswerCorrect) {
-                    successColor.copy(alpha = 0.14f)
-                } else {
-                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
-                },
-                modifier = Modifier.fillMaxWidth()
+            LinearProgressIndicator(
+                progress = { (currentIndex + 1).toFloat() / words.size.coerceAtLeast(1) },
+                strokeCap = StrokeCap.Round,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+            )
+
+            // Compact top-anchored Audio Prompt Card with green/red feedback border
+            Card(
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(if (checked) 2.5.dp else 1.dp, feedbackBorderColor),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(passiveTapBlocker)
+                    .testTag("dictation_prompt_card")
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = if (isAnswerCorrect) "Chính xác!" else "Chưa đúng chính tả",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isAnswerCorrect) successColor else MaterialTheme.colorScheme.error
+                        text = "Nghe phát âm và chép lại từ tiếng Anh",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text(
-                        text = "Đáp án đúng: ${currentWord.english} (${currentWord.vietnamese})",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    if (config.showExample && currentWord.example.isNotBlank()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Button(
+                            onClick = { onSpeak(currentWord.english, config.speechRate) },
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp),
+                            modifier = Modifier.testTag("dictation_play_button")
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Nghe phát âm")
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Nghe từ")
+                        }
+                        FilledTonalButton(
+                            onClick = { onSpeak(currentWord.english, (config.speechRate * 0.65f).coerceAtLeast(0.45f)) },
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp)
+                        ) {
+                            Icon(Icons.Rounded.SlowMotionVideo, contentDescription = "Nghe chậm")
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Chậm")
+                        }
+                    }
+
+                    if (config.showVietnamese) {
                         Text(
-                            text = "\"${currentWord.example}\"",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "Nghĩa: ${currentWord.vietnamese}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center
                         )
-                        if (currentWord.exampleTranslation.isNotBlank()) {
+                    }
+                    if (config.showIpa && currentWord.ipa.isNotBlank()) {
+                        Text(
+                            text = currentWord.ipa,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    if (showHint && !checked) {
+                        val masked = currentWord.english.trim().mapIndexed { i, c ->
+                            if (i == 0 || c == ' ') c else '_'
+                        }.joinToString(" ")
+                        Text(
+                            text = "Gợi ý: $masked (${currentWord.english.trim().length} ký tự)",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                }
+            }
+
+            OutlinedTextField(
+                value = typedInput,
+                onValueChange = { if (!checked) inputsByIndex[currentIndex] = it },
+                label = { Text("Gõ từ bạn nghe được") },
+                singleLine = true,
+                readOnly = checked,
+                isError = checked && !isAnswerCorrect,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = if (checked) feedbackBorderColor else MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = if (checked) feedbackBorderColor else MaterialTheme.colorScheme.outline,
+                    errorBorderColor = errorColor,
+                    focusedLabelColor = if (checked) feedbackBorderColor else MaterialTheme.colorScheme.primary,
+                    unfocusedLabelColor = if (checked) feedbackBorderColor else MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submitCheck() }),
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("dictation_input")
+            )
+
+            if (!checked) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { hintByIndex[currentIndex] = true },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Gợi ý chữ")
+                    }
+                    Button(
+                        onClick = { submitCheck() },
+                        enabled = typedInput.isNotBlank(),
+                        modifier = Modifier
+                            .weight(1.3f)
+                            .testTag("dictation_check_button")
+                    ) {
+                        Text("Kiểm tra")
+                    }
+                }
+            } else {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (isAnswerCorrect) {
+                        successColor.copy(alpha = 0.14f)
+                    } else {
+                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+                    },
+                    border = BorderStroke(2.dp, feedbackBorderColor),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(passiveTapBlocker)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = if (isAnswerCorrect) "Chính xác!" else "Chưa đúng chính tả",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isAnswerCorrect) successColor else errorColor
+                        )
+                        Text(
+                            text = "Đáp án đúng: ${currentWord.english} (${currentWord.vietnamese})",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (config.showExample && currentWord.example.isNotBlank()) {
                             Text(
-                                text = "↳ ${currentWord.exampleTranslation}",
+                                text = "\"${currentWord.example}\"",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            if (currentWord.exampleTranslation.isNotBlank()) {
+                                Text(
+                                    text = "↳ ${currentWord.exampleTranslation}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                     }
                 }
-            }
-            Button(
-                onClick = {
-                    if (currentIndex + 1 < words.size) {
-                        val nextIdx = currentIndex + 1
-                        currentIndex = nextIdx
-                        onProgressChange(nextIdx, correctCount)
-                    } else {
-                        onFinished(correctCount, words.size)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (currentIndex + 1 < words.size) "Từ tiếp theo" else "Hoàn thành")
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                Button(
+                    onClick = {
+                        if (currentIndex + 1 < words.size) {
+                            goNext()
+                        } else {
+                            completeAll()
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("dictation_next_button")
+                ) {
+                    Text(if (currentIndex + 1 < words.size) "Từ tiếp theo" else "Hoàn thành")
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                }
             }
         }
-        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
@@ -1069,14 +1331,12 @@ private fun ReadingClozePracticeBody(
     keyNonce: Int,
     initialClozeAnswers: Map<Int, String>,
     config: PracticeConfig,
-    words: List<WordEntity>,
     clozeState: ClozeUiState,
-    successColor: androidx.compose.ui.graphics.Color,
+    successColor: Color,
     onGenerateCloze: () -> Unit,
     onSpeak: (String) -> Unit,
-    onRecordResult: (Long, Boolean) -> Unit,
     onAnswersChange: (Map<Int, String>) -> Unit,
-    onFinished: (Int, Int) -> Unit
+    onFinished: (Int, Int, Map<Long, Boolean>) -> Unit
 ) {
     LaunchedEffect(keyNonce) {
         onGenerateCloze()
@@ -1137,6 +1397,10 @@ private fun ReadingClozePracticeBody(
 
             val primaryColor = MaterialTheme.colorScheme.primary
             val errorColor = MaterialTheme.colorScheme.error
+            val correctTotal = passage.blanks.count { blank ->
+                answers[blank.index].orEmpty().trim().equals(blank.answerEnglish, ignoreCase = true)
+            }
+            val allRight = checked && passage.blanks.isNotEmpty() && correctTotal == passage.blanks.size
 
             Column(
                 modifier = Modifier
@@ -1144,7 +1408,6 @@ private fun ReadingClozePracticeBody(
                     .verticalScrollIfNeeded(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Notice banner about local sample mode (Firebase disabled)
                 if (!passage.notice.isNullOrBlank()) {
                     Surface(
                         shape = MaterialTheme.shapes.small,
@@ -1171,11 +1434,18 @@ private fun ReadingClozePracticeBody(
                     }
                 }
 
-                // Passage Card with highlighted numbered blanks
+                // Passage Card with green/red feedback border once checked
                 Card(
                     shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    border = BorderStroke(
+                        if (checked) 2.5.dp else 1.dp,
+                        when {
+                            !checked -> MaterialTheme.colorScheme.outlineVariant
+                            allRight -> successColor
+                            else -> errorColor
+                        }
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -1291,27 +1561,26 @@ private fun ReadingClozePracticeBody(
                     }
                 }
 
-                // Numbered Blank Inputs
+                // Numbered Blank Inputs with crisp 2dp green/red borders
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     passage.blanks.forEach { blank ->
                         val currentAns = answers[blank.index].orEmpty()
                         val isRight = currentAns.trim().equals(blank.answerEnglish, ignoreCase = true)
+                        val blankBorderColor = when {
+                            checked && isRight -> successColor
+                            checked -> errorColor
+                            activeBlankIndex == blank.index -> primaryColor
+                            else -> MaterialTheme.colorScheme.outlineVariant
+                        }
                         Surface(
                             shape = MaterialTheme.shapes.small,
-                            color = if (!checked && activeBlankIndex == blank.index) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
-                            } else {
-                                MaterialTheme.colorScheme.surface
+                            color = when {
+                                checked && isRight -> successColor.copy(alpha = 0.08f)
+                                checked -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.28f)
+                                activeBlankIndex == blank.index -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
+                                else -> MaterialTheme.colorScheme.surface
                             },
-                            border = BorderStroke(
-                                1.dp,
-                                when {
-                                    checked && isRight -> successColor
-                                    checked -> errorColor
-                                    activeBlankIndex == blank.index -> primaryColor
-                                    else -> MaterialTheme.colorScheme.outlineVariant
-                                }
-                            ),
+                            border = BorderStroke(if (checked) 2.dp else 1.dp, blankBorderColor),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { if (!checked) activeBlankIndex = blank.index }
@@ -1339,7 +1608,13 @@ private fun ReadingClozePracticeBody(
                                         )
                                     },
                                     singleLine = true,
-                                    enabled = !checked,
+                                    readOnly = checked,
+                                    isError = checked && !isRight,
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = if (checked) blankBorderColor else primaryColor,
+                                        unfocusedBorderColor = if (checked) blankBorderColor else MaterialTheme.colorScheme.outline,
+                                        errorBorderColor = errorColor
+                                    ),
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 if (checked) {
@@ -1373,14 +1648,7 @@ private fun ReadingClozePracticeBody(
 
                 if (!checked) {
                     Button(
-                        onClick = {
-                            checked = true
-                            passage.blanks.forEach { blank ->
-                                val ok = answers[blank.index].orEmpty().trim()
-                                    .equals(blank.answerEnglish, ignoreCase = true)
-                                onRecordResult(blank.wordId, ok)
-                            }
-                        },
+                        onClick = { checked = true },
                         enabled = passage.blanks.isNotEmpty(),
                         contentPadding = PaddingValues(vertical = 14.dp),
                         modifier = Modifier
@@ -1390,18 +1658,25 @@ private fun ReadingClozePracticeBody(
                         Text("Kiểm tra đáp án")
                     }
                 } else {
-                    val correctTotal = passage.blanks.count { blank ->
-                        answers[blank.index].orEmpty().trim().equals(blank.answerEnglish, ignoreCase = true)
-                    }
                     Button(
-                        onClick = { onFinished(correctTotal, passage.blanks.size) },
+                        onClick = {
+                            val wordResults = passage.blanks.associate { blank ->
+                                val ok = answers[blank.index].orEmpty().trim()
+                                    .equals(blank.answerEnglish, ignoreCase = true)
+                                blank.wordId to ok
+                            }
+                            onFinished(correctTotal, passage.blanks.size, wordResults)
+                        },
                         contentPadding = PaddingValues(vertical = 14.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("cloze_finish_button")
                     ) {
-                        Text("Lưu kết quả ($correctTotal/${passage.blanks.size})")
+                        Text("Hoàn thành ($correctTotal/${passage.blanks.size})")
                     }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                // Extra bottom scroll space so lower blanks remain reachable without shifting the layout on keyboard open
+                Spacer(modifier = Modifier.height(240.dp))
             }
         }
     }
@@ -1412,11 +1687,13 @@ private fun PracticeSummaryView(
     exerciseTitle: String,
     correctCount: Int,
     totalCount: Int,
-    successColor: androidx.compose.ui.graphics.Color,
+    wasRetryRun: Boolean,
+    successColor: Color,
     onRestart: () -> Unit,
     onDone: () -> Unit
 ) {
     val accuracy = if (totalCount > 0) ((correctCount * 100f) / totalCount).toInt() else 0
+    val unknownCount = (totalCount - correctCount).coerceAtLeast(0)
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -1471,7 +1748,11 @@ private fun PracticeSummaryView(
                     )
                 }
                 Text(
-                    text = "Kết quả đã được ghi nhận vào lịch tiến độ hôm nay.",
+                    text = if (wasRetryRun) {
+                        "Chế độ làm lại — không ghi nhận trạng thái thuộc/chưa thuộc."
+                    } else {
+                        "Đã tự động cập nhật $correctCount từ thuộc và $unknownCount từ chưa thuộc."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -1483,7 +1764,9 @@ private fun PracticeSummaryView(
                 ) {
                     OutlinedButton(
                         onClick = onRestart,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("practice_summary_retry_button")
                     ) {
                         Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -1491,7 +1774,9 @@ private fun PracticeSummaryView(
                     }
                     Button(
                         onClick = onDone,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("practice_summary_done_button")
                     ) {
                         Text("Xong")
                     }

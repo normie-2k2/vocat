@@ -296,6 +296,22 @@ class VocaBookRepository(
         )
     }
 
+    suspend fun recordPracticeBatchResults(results: Map<Long, Boolean>) {
+        if (results.isEmpty()) return
+        val existingIds = dao.getAllWordsOnce().map { it.id }.toHashSet()
+        results.forEach { (wordId, isCorrect) ->
+            if (wordId in existingIds) {
+                val newMastery = if (isCorrect) WordMastery.KNOWN else WordMastery.UNKNOWN
+                dao.recordWordReview(
+                    wordId = wordId,
+                    correctDelta = if (isCorrect) 1 else 0,
+                    isKnown = isCorrect,
+                    masteryStatus = newMastery
+                )
+            }
+        }
+    }
+
     suspend fun logPracticeSession(
         exerciseTitle: String,
         correctCount: Int,

@@ -394,6 +394,13 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun recordPracticeBatchResults(results: Map<Long, Boolean>) {
+        if (results.isEmpty()) return
+        viewModelScope.launch {
+            repository.recordPracticeBatchResults(results)
+        }
+    }
+
     fun savePracticeDraft(draft: SavedPracticeDraft) {
         viewModelScope.launch {
             preferencesRepository.setSavedPracticeDraftJson(draft.toJson())

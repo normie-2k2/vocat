@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -64,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.local.PracticeConfig
+import com.example.data.local.PracticeType
 import com.example.data.local.SavedPracticeDraft
 import com.example.data.local.WordEntity
 import com.example.ui.VocaBookViewModel
@@ -185,9 +187,15 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            val isKeyboardPinnedPractice = activeLayer == AppLayer.PRACTICE_SESSION
+
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
-                contentWindowInsets = WindowInsets.safeDrawing,
+                contentWindowInsets = if (isKeyboardPinnedPractice) {
+                    WindowInsets.systemBars
+                } else {
+                    WindowInsets.safeDrawing
+                },
                 snackbarHost = {
                     SnackbarHost(hostState = snackbarHostState) { data ->
                         Snackbar(
@@ -370,8 +378,8 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                                             onSpeak = { text, accent, rate, pitch ->
                                                 viewModel.speak(text, accent, rate, pitch)
                                             },
-                                            onRecordWordResult = { id, ok, autoMark ->
-                                                viewModel.recordPracticeWordResult(id, ok, autoMark)
+                                            onRecordBatchResults = { results ->
+                                                viewModel.recordPracticeBatchResults(results)
                                             },
                                             onCompleteSession = { title, correct, total ->
                                                 viewModel.logPracticeSession(title, correct, total)

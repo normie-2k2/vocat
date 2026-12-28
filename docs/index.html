@@ -1298,8 +1298,8 @@
       font-weight: 700;
       text-align: center;
     }
-    .cloze-blank.ok { border-style: solid; border-color: var(--success); background: var(--success-bg); color: var(--success); }
-    .cloze-blank.bad { border-style: solid; border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+    .cloze-blank.ok { border: 2px solid var(--success); background: var(--success-bg); color: var(--success); }
+    .cloze-blank.bad { border: 2px solid var(--danger); background: var(--danger-bg); color: var(--danger); }
 
     .quiz-opt {
       width: 100%;
@@ -1316,8 +1316,55 @@
       gap: 10px;
     }
     .quiz-opt:hover:not(:disabled) { border-color: var(--primary); background: var(--surface-2); }
-    .quiz-opt.correct { border-color: var(--success); background: var(--success-bg); color: var(--success); }
-    .quiz-opt.wrong { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+    .quiz-opt.correct { border: 2px solid var(--success); background: var(--success-bg); color: var(--success); }
+    .quiz-opt.wrong { border: 2px solid var(--danger); background: var(--danger-bg); color: var(--danger); }
+
+    .ps-tap-stage {
+      min-height: calc(100svh - 150px);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      touch-action: manipulation;
+    }
+    .ps-card-correct {
+      border: 2.5px solid var(--success) !important;
+      box-shadow: 0 0 0 2px var(--success-bg);
+    }
+    .ps-card-wrong {
+      border: 2.5px solid var(--danger) !important;
+      box-shadow: 0 0 0 2px var(--danger-bg);
+    }
+    .input.is-correct {
+      border: 2px solid var(--success) !important;
+      background: var(--success-bg);
+    }
+    .input.is-wrong {
+      border: 2px solid var(--danger) !important;
+      background: var(--danger-bg);
+    }
+    .flashcard-face.is-correct {
+      border: 2.5px solid var(--success) !important;
+    }
+    .flashcard-face.is-wrong {
+      border: 2.5px solid var(--danger) !important;
+    }
+    .ps-feedback-box {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .ps-feedback-box.ok {
+      border: 2px solid var(--success);
+      background: var(--success-bg);
+      color: var(--success);
+    }
+    .ps-feedback-box.bad {
+      border: 2px solid var(--danger);
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
 
     .spinner {
       width: 16px; height: 16px;
@@ -1484,8 +1531,12 @@
       box-shadow: 0 0 14px rgba(249, 115, 22, 0.24);
     }
     .cf-ext-word-card.is-error {
-      border-color: #EF4444;
+      border: 2.5px solid #EF4444;
       box-shadow: 0 0 12px rgba(239, 68, 68, 0.25);
+    }
+    .cf-ext-word-card.is-correct {
+      border: 2.5px solid var(--success);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.28);
     }
     .cf-prompt-word {
       font-size: 1.2rem;
@@ -1548,7 +1599,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.29</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.31</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1576,7 +1627,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.29';
+      const APP_VERSION = 'p1.0.31';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -4130,7 +4181,7 @@ function doPost(e) {
         drawModal();
       }
 
-      async function startPracticeSession(cfg, words, resume = null) {
+      async function startPracticeSession(cfg, words, resume = null, isRetryRun = false) {
         const startIdx = resume ? Math.max(0, Math.min(resume.index || 0, words.length - 1)) : 0;
         state.practiceSession = {
           cfg,
@@ -4138,32 +4189,37 @@ function doPost(e) {
           index: startIdx,
           correct: resume ? (resume.correct || 0) : 0,
           done: false,
+          isRetryRun: !!isRetryRun,
           flipped: false,
-          quizOptions: [],
-          quizPicked: null,
-          dictInput: '',
-          dictChecked: null,
+          flashcardMarksByIdx: {},
+          quizOptionsByIdx: {},
+          quizPickedByIdx: {},
+          dictInputsByIdx: {},
+          dictCheckedByIdx: {},
           cloze: null,
           clozeAnswers: resume && resume.clozeAnswers ? { ...resume.clozeAnswers } : {},
           clozeGraded: false
         };
-        if (cfg.mode === 'quiz') prepareQuizOptions();
+        if (cfg.mode === 'quiz') prepareQuizOptions(startIdx);
         if (cfg.mode === 'cloze') await prepareClozePassage();
-        if (cfg.mode !== 'campfire') Store.savePracticeDraft();
+        if (cfg.mode !== 'campfire' && !isRetryRun) Store.savePracticeDraft();
         render();
         if (cfg.autoPlay && cfg.mode !== 'cloze' && cfg.mode !== 'campfire' && words[startIdx]) {
           speakText(words[startIdx].english, cfg);
         }
       }
 
-      function prepareQuizOptions() {
+      function prepareQuizOptions(idxOverride = null) {
         const ps = state.practiceSession;
-        const current = ps.words[ps.index];
-        if (!current) return;
+        const idx = idxOverride === null ? ps.index : idxOverride;
+        if (ps.quizOptionsByIdx[idx]) return ps.quizOptionsByIdx[idx];
+        const current = ps.words[idx];
+        if (!current) return [];
         const pool = state.words.filter(w => w.id !== current.id);
         const distractors = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
-        ps.quizOptions = [current, ...distractors].sort(() => Math.random() - 0.5);
-        ps.quizPicked = null;
+        const opts = [current, ...distractors].sort(() => Math.random() - 0.5);
+        ps.quizOptionsByIdx[idx] = opts;
+        return opts;
       }
 
       async function prepareClozePassage() {
@@ -4278,6 +4334,7 @@ function doPost(e) {
           throwFromLeft: true,
           wordTimeLeft: WORD_TIME_LIMIT_SEC,
           errorFlashSec: 0,
+          correctFlashSec: 0,
           fireLevel: 52,
           blazingIntensity: 0,
           hasStartedRain: false,
@@ -4290,7 +4347,8 @@ function doPost(e) {
           sparks: [],
           splashes: [],
           lightning: null,
-          winLogged: false,
+          finishLogged: false,
+          wordResults: {},
           stars: Array.from({ length: 44 }, (_, i) => ({
             nx: 0.06 + ((i * 67 + 19) % 88) / 100,
             ny: 0.04 + ((i * 37 + 13) % 44) / 100,
@@ -4414,15 +4472,20 @@ function doPost(e) {
                     ? `Hoàn thành ${g.solved}/${targetTotal} từ • Chính xác ${acc}% • Combo tối đa x${g.bestStreak}`
                     : `Vượt qua ${g.solved}/${targetTotal} từ trước khi mưa dập tắt lửa`}
                 </div>
+                <div class="xs muted">
+                  ${ps.isRetryRun
+                    ? 'Chế độ làm lại — không ghi nhận trạng thái thuộc/chưa thuộc.'
+                    : 'Đã tự động cập nhật trạng thái thuộc/chưa thuộc cho các từ.'}
+                </div>
                 <div class="grid-2" style="width: 100%; margin-top: 4px;">
-                  <button type="button" class="btn btn-outline" id="cf-btn-retry">Chơi lại</button>
+                  <button type="button" class="btn btn-outline" id="cf-btn-retry">Làm lại</button>
                   <button type="button" class="btn btn-primary" id="cf-btn-done">Xong</button>
                 </div>
               </div>
             `;
             document.getElementById('cf-btn-retry').onclick = () => {
               stopCampfireLoop();
-              startPracticeSession(cfg, [...words].sort(() => Math.random() - 0.5));
+              startPracticeSession(cfg, [...words].sort(() => Math.random() - 0.5), null, true);
             };
             document.getElementById('cf-btn-done').onclick = () => {
               stopCampfireLoop();
@@ -4485,11 +4548,23 @@ function doPost(e) {
           spawnSparks(11, true);
         }
 
+        async function finalizeCampfire() {
+          if (g.finishLogged) return;
+          g.finishLogged = true;
+          if (!ps.isRetryRun) {
+            for (const w of words) {
+              const ok = g.wordResults[w.id] === true;
+              await Store.recordPracticeResult(w.id, ok, true);
+            }
+            await Store.completePractice(cfg.title, g.solved, targetTotal);
+          }
+        }
+
         function handleWordTimeout() {
           if (g.phase !== 'playing') return;
           const item = g.queue[0];
           if (!item) return;
-          Store.recordPracticeResult(item.word.id, false, cfg.autoMarkKnown);
+          if (!(item.word.id in g.wordResults)) g.wordResults[item.word.id] = false;
           g.wrong++;
           g.streak = 0;
           inputEl.value = '';
@@ -4502,6 +4577,7 @@ function doPost(e) {
             g.fireLevel = 0;
             g.phase = 'lost';
             spawnSparks(12, true);
+            finalizeCampfire();
           } else {
             if (g.queue.length > 1) {
               g.queue.push(g.queue.shift());
@@ -4523,11 +4599,12 @@ function doPost(e) {
           }
           const ok = isCampfireAnswerMatch(val, item);
           if (ok) {
-            await Store.recordPracticeResult(item.word.id, true, cfg.autoMarkKnown);
+            if (!(item.word.id in g.wordResults)) g.wordResults[item.word.id] = true;
             g.solved++;
             g.streak++;
             if (g.streak > g.bestStreak) g.bestStreak = g.streak;
             g.errorFlashSec = 0;
+            g.correctFlashSec = 0.65;
             inputEl.value = '';
             launchBtn.disabled = true;
             const sideLeft = g.throwFromLeft;
@@ -4539,17 +4616,15 @@ function doPost(e) {
               g.fireLevel = Math.min(100, g.fireLevel + 24);
               g.fireSurge = 1;
               g.phase = 'won';
-              if (!g.winLogged) {
-                g.winLogged = true;
-                await Store.completePractice(cfg.title, g.solved, targetTotal);
-              }
+              await finalizeCampfire();
             }
             syncPromptUi();
             if (g.phase === 'playing') inputEl.focus();
           } else {
-            await Store.recordPracticeResult(item.word.id, false, cfg.autoMarkKnown);
+            if (!(item.word.id in g.wordResults)) g.wordResults[item.word.id] = false;
             g.wrong++;
             g.streak = 0;
+            g.correctFlashSec = 0;
             g.errorFlashSec = 0.65;
             inputEl.value = '';
             launchBtn.disabled = true;
@@ -4559,6 +4634,7 @@ function doPost(e) {
               g.fireLevel = 0;
               g.phase = 'lost';
               spawnSparks(14, true);
+              await finalizeCampfire();
               syncPromptUi();
             } else {
               comboEl.style.display = 'none';
@@ -4576,6 +4652,16 @@ function doPost(e) {
         promptCardEl.onclick = () => {
           const item = g.queue[0];
           if (item && item.promptIsEnglish) speakText(item.word.english, cfg);
+        };
+        inputEl.onfocus = () => {
+          const keepPinned = () => {
+            window.scrollTo(0, 0);
+            const mainEl = document.getElementById('main-area');
+            if (mainEl) mainEl.scrollTop = 0;
+          };
+          requestAnimationFrame(keepPinned);
+          setTimeout(keepPinned, 80);
+          setTimeout(keepPinned, 220);
         };
         inputEl.oninput = () => {
           const v = inputEl.value;
@@ -5093,7 +5179,11 @@ function doPost(e) {
           g.timeSec += dt;
 
           if (g.errorFlashSec > 0) g.errorFlashSec = Math.max(0, g.errorFlashSec - dt);
+          if (g.correctFlashSec > 0) g.correctFlashSec = Math.max(0, g.correctFlashSec - dt);
           promptCardEl.classList.toggle('is-error', g.errorFlashSec > 0);
+          promptCardEl.classList.toggle('is-correct', g.correctFlashSec > 0 && g.errorFlashSec <= 0);
+          inputEl.classList.toggle('is-wrong', g.errorFlashSec > 0);
+          inputEl.classList.toggle('is-correct', g.correctFlashSec > 0 && g.errorFlashSec <= 0);
 
           if (g.phase === 'playing' && g.queue.length > 0) {
             g.wordTimeLeft = Math.max(0, g.wordTimeLeft - dt);
@@ -5143,6 +5233,7 @@ function doPost(e) {
               g.fireLevel = 0;
               g.phase = 'lost';
               spawnSparks(12, true);
+              finalizeCampfire();
               syncPromptUi();
             }
           } else if (g.phase === 'won') {
@@ -5271,15 +5362,58 @@ function doPost(e) {
           return renderCampfireGameSession(root);
         }
 
+        const computeCorrectCount = () => {
+          if (cfg.mode === 'flashcard') {
+            return Object.values(ps.flashcardMarksByIdx || {}).filter(Boolean).length;
+          }
+          if (cfg.mode === 'quiz') {
+            return words.reduce((acc, item, idx) => acc + ((ps.quizPickedByIdx || {})[idx] === item.id ? 1 : 0), 0);
+          }
+          if (cfg.mode === 'dictation') {
+            return Object.values(ps.dictCheckedByIdx || {}).filter(v => v === true).length;
+          }
+          return ps.correct || 0;
+        };
+
+        const finishSession = async (wordResultsEntries = null) => {
+          const total = cfg.mode === 'cloze' ? (ps.cloze?.blanks?.length || words.length) : words.length;
+          let entries = wordResultsEntries;
+          if (!entries) {
+            entries = words.map((item, idx) => {
+              let ok = false;
+              if (cfg.mode === 'flashcard') ok = (ps.flashcardMarksByIdx || {})[idx] === true;
+              else if (cfg.mode === 'quiz') ok = (ps.quizPickedByIdx || {})[idx] === item.id;
+              else if (cfg.mode === 'dictation') ok = (ps.dictCheckedByIdx || {})[idx] === true;
+              return [item.id, ok];
+            });
+          }
+          const correctTotal = entries.filter(([, ok]) => ok).length;
+          ps.correct = correctTotal;
+          ps.done = true;
+          if (!ps.isRetryRun) {
+            for (const [wordId, ok] of entries) {
+              await Store.recordPracticeResult(wordId, ok, true);
+            }
+            await Store.completePractice(cfg.title, correctTotal, total);
+          }
+          render();
+        };
+
         if (ps.done) {
           const total = cfg.mode === 'cloze' ? (ps.cloze?.blanks?.length || words.length) : words.length;
           const pct = total ? Math.round(ps.correct * 100 / total) : 0;
+          const unknownCount = Math.max(0, total - ps.correct);
           root.innerHTML = `
             <div class="card col" style="text-align: center; padding: 34px 22px; align-items: center;">
               <span class="badge success">Hoàn thành bài tập</span>
               <h1 style="font-size: 2.2rem; font-weight: 800; color: var(--primary);">${pct}%</h1>
               <div class="section-title">${esc(cfg.title)}</div>
-              <div class="muted">Bạn trả lời đúng <strong>${ps.correct} / ${total}</strong> câu. Kết quả đã được ghi vào Lịch học tập!</div>
+              <div class="muted">
+                Bạn trả lời đúng <strong>${ps.correct} / ${total}</strong> câu.
+                ${ps.isRetryRun
+                  ? 'Chế độ làm lại — không ghi nhận trạng thái thuộc/chưa thuộc.'
+                  : `Đã tự động cập nhật <strong>${ps.correct}</strong> từ thuộc và <strong>${unknownCount}</strong> từ chưa thuộc.`}
+              </div>
               <div class="row" style="margin-top: 12px;">
                 <button class="btn btn-outline" id="ps-exit-done">Quay lại Bài tập</button>
                 <button class="btn btn-primary" id="ps-retry-done">Làm lại</button>
@@ -5287,12 +5421,14 @@ function doPost(e) {
             </div>
           `;
           document.getElementById('ps-exit-done').onclick = () => { state.practiceSession = null; render(); };
-          document.getElementById('ps-retry-done').onclick = () => startPracticeSession(cfg, [...words].sort(() => Math.random() - 0.5));
+          document.getElementById('ps-retry-done').onclick = () => startPracticeSession(cfg, [...words].sort(() => Math.random() - 0.5), null, true);
           return;
         }
 
+        ps.correct = computeCorrectCount();
+
         const header = `
-          <div class="row-between" style="margin-bottom: 14px;">
+          <div class="row-between" style="margin-bottom: 10px;">
             <div class="row">
               <button class="icon-btn" id="ps-exit" aria-label="Thoát">${ICONS.back}</button>
               <div>
@@ -5300,10 +5436,13 @@ function doPost(e) {
                 <div class="xs muted">${cfg.mode === 'cloze' ? 'Đọc hiểu ngữ cảnh' : `Câu ${ps.index + 1} / ${words.length}`}</div>
               </div>
             </div>
-            <span class="badge primary">Đúng ${ps.correct}</span>
+            <div class="row" style="gap: 6px;">
+              ${ps.isRetryRun ? '<span class="badge">Làm lại • Không lưu</span>' : ''}
+              <span class="badge primary">Đúng ${ps.correct}</span>
+            </div>
           </div>
           ${cfg.mode !== 'cloze' ? `
-            <div class="progress-track" style="margin: 0 0 18px;">
+            <div class="progress-track" style="margin: 0 0 12px;">
               <div class="progress-fill" style="width: ${Math.round(((ps.index + 1) * 100) / words.length)}%;"></div>
             </div>
           ` : ''}
@@ -5315,17 +5454,21 @@ function doPost(e) {
         if (cfg.mode === 'flashcard') {
           const frontMain = cfg.target === 'en_to_vi' ? w.english : w.vietnamese;
           const backMain = cfg.target === 'en_to_vi' ? w.vietnamese : w.english;
+          const currentMark = (ps.flashcardMarksByIdx || {})[ps.index];
+          const faceFeedbackCls = currentMark === true ? 'is-correct' : (currentMark === false ? 'is-wrong' : '');
           body = `
             <div class="flashcard-stage" id="fc-stage">
               <div class="flashcard-inner ${ps.flipped ? 'flipped' : ''}">
-                <div class="flashcard-face">
-                  <span class="badge">Mặt trước • Chạm để lật</span>
+                <div class="flashcard-face ${faceFeedbackCls}">
+                  <span class="badge ${currentMark === true ? 'success' : ''}">
+                    ${currentMark === true ? 'Đã đánh dấu: Thuộc' : (currentMark === false ? 'Đã đánh dấu: Chưa thuộc' : 'Mặt trước • Chạm để lật')}
+                  </span>
                   <div style="font-size: 1.85rem; font-weight: 800;">${esc(frontMain)}</div>
                   ${cfg.target === 'en_to_vi' && cfg.showIpa && w.ipa ? `<div style="color: var(--primary); font-weight: 600;">${esc(w.ipa)}</div>` : ''}
                   ${cfg.showPos && w.partOfSpeech ? `<span class="badge primary">${esc(w.partOfSpeech)}</span>` : ''}
                   <button type="button" class="icon-btn tonal" id="fc-speak" style="margin-top: 8px;">${ICONS.volume}</button>
                 </div>
-                <div class="flashcard-face flashcard-back">
+                <div class="flashcard-face flashcard-back ${faceFeedbackCls}">
                   <span class="badge primary">Đáp án</span>
                   <div style="font-size: 1.65rem; font-weight: 800;">${esc(backMain)}</div>
                   ${cfg.showIpa && w.ipa ? `<div style="color: var(--primary);">${esc(w.ipa)}</div>` : ''}
@@ -5334,61 +5477,71 @@ function doPost(e) {
                 </div>
               </div>
             </div>
-            <div class="grid-2" style="margin-top: 18px;">
+            <div class="grid-2" style="margin-top: 16px;">
               <button class="btn btn-danger" id="fc-no">Chưa nhớ</button>
               <button class="btn btn-primary" id="fc-yes">Đã thuộc</button>
             </div>
           `;
         } else if (cfg.mode === 'quiz') {
           const promptText = cfg.target === 'en_to_vi' ? w.english : w.vietnamese;
+          const opts = prepareQuizOptions(ps.index);
+          const picked = (ps.quizPickedByIdx || {})[ps.index] ?? null;
+          const isAnswered = picked !== null;
+          const isRight = picked === w.id;
+          const promptCls = isAnswered ? (isRight ? 'ps-card-correct' : 'ps-card-wrong') : '';
           body = `
-            <div class="card col" style="align-items: center; text-align: center; padding: 26px 18px; margin-bottom: 16px;">
+            <div class="card col ps-card-block ${promptCls}" style="align-items: center; text-align: center; padding: 22px 18px; margin-bottom: 14px;">
               <span class="badge">${cfg.target === 'en_to_vi' ? 'Chọn nghĩa tiếng Việt đúng' : 'Chọn từ tiếng Anh đúng'}</span>
-              <div style="font-size: 1.7rem; font-weight: 800;">${esc(promptText)}</div>
+              <div style="font-size: 1.65rem; font-weight: 800;">${esc(promptText)}</div>
               ${cfg.target === 'en_to_vi' && cfg.showIpa && w.ipa ? `<div style="color: var(--primary);">${esc(w.ipa)}</div>` : ''}
-              ${cfg.target === 'en_to_vi' ? `<button class="icon-btn tonal" id="qz-speak">${ICONS.volume}</button>` : ''}
+              ${cfg.target === 'en_to_vi' || isAnswered ? `<button class="icon-btn tonal" id="qz-speak">${ICONS.volume}</button>` : ''}
             </div>
             <div class="col" style="gap: 10px;">
-              ${ps.quizOptions.map(opt => {
+              ${opts.map(opt => {
                 const label = cfg.target === 'en_to_vi' ? opt.vietnamese : opt.english;
                 let cls = '';
-                if (ps.quizPicked !== null) {
+                if (isAnswered) {
                   if (opt.id === w.id) cls = 'correct';
-                  else if (opt.id === ps.quizPicked) cls = 'wrong';
+                  else if (opt.id === picked) cls = 'wrong';
                 }
                 return `
-                  <button class="quiz-opt ${cls}" data-qz-opt="${opt.id}" ${ps.quizPicked !== null ? 'disabled' : ''}>
+                  <button class="quiz-opt ${cls}" data-qz-opt="${opt.id}" ${isAnswered ? 'disabled' : ''}>
                     <span>${esc(label)}</span>
                     ${cls === 'correct' ? ICONS.check : ''}
                   </button>
                 `;
               }).join('')}
             </div>
-            ${ps.quizPicked !== null ? `
-              <div class="row-between" style="margin-top: 16px;">
-                <span class="small muted">${ps.quizPicked === w.id ? 'Chính xác!' : `Đáp án đúng: ${esc(cfg.target === 'en_to_vi' ? w.vietnamese : w.english)}`}</span>
+            ${isAnswered ? `
+              <div class="row-between ps-card-block" style="margin-top: 14px;">
+                <span class="small muted">${isRight ? 'Chính xác!' : `Đáp án đúng: ${esc(cfg.target === 'en_to_vi' ? w.vietnamese : w.english)}`}</span>
                 <button class="btn btn-primary" id="qz-next">${ps.index + 1 >= words.length ? 'Xem kết quả' : 'Câu tiếp theo'}</button>
               </div>
             ` : ''}
           `;
         } else if (cfg.mode === 'dictation') {
+          const dictVal = (ps.dictInputsByIdx || {})[ps.index] || '';
+          const dictChecked = (ps.dictCheckedByIdx || {})[ps.index] ?? null;
+          const isChecked = dictChecked !== null;
+          const cardCls = isChecked ? (dictChecked ? 'ps-card-correct' : 'ps-card-wrong') : '';
+          const inputCls = isChecked ? (dictChecked ? 'is-correct' : 'is-wrong') : '';
           body = `
-            <div class="card col" style="align-items: center; text-align: center; padding: 24px 18px;">
+            <div class="card col ps-card-block ${cardCls}" style="align-items: center; text-align: center; padding: 16px 14px; gap: 8px;">
               <span class="badge primary">Nghe và gõ lại từ tiếng Anh</span>
-              <div class="row" style="margin: 8px 0;">
+              <div class="row" style="margin: 2px 0;">
                 <button class="btn btn-primary" id="dc-play">${ICONS.volume} Nghe phát âm</button>
                 <button class="btn btn-outline" id="dc-slow">Chậm (0.7x)</button>
               </div>
               ${cfg.showHint ? `<div class="small muted">Gợi ý nghĩa: <strong>${esc(w.vietnamese)}</strong></div>` : ''}
               ${cfg.showIpa && w.ipa ? `<div class="xs" style="color: var(--primary);">${esc(w.ipa)}</div>` : ''}
-              <input class="input" id="dc-input" style="max-width: 420px; text-align: center; font-size: 1.1rem; font-weight: 700; margin-top: 8px;" value="${esc(ps.dictInput)}" ${ps.dictChecked !== null ? 'disabled' : ''} autocomplete="off" aria-label="Đáp án nghe chép" />
-              ${ps.dictChecked !== null ? `
-                <div class="badge ${ps.dictChecked ? 'success' : 'warning'}" style="padding: 8px 14px;">
-                  ${ps.dictChecked ? 'Chính xác tuyệt đối!' : `Đáp án đúng: ${esc(w.english)}`}
+              <input class="input ${inputCls}" id="dc-input" style="max-width: 420px; text-align: center; font-size: 1.08rem; font-weight: 700; margin-top: 4px;" value="${esc(dictVal)}" ${isChecked ? 'readonly' : ''} autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Đáp án nghe chép" />
+              ${isChecked ? `
+                <div class="ps-feedback-box ${dictChecked ? 'ok' : 'bad'}">
+                  ${dictChecked ? 'Chính xác tuyệt đối!' : `Chưa đúng — Đáp án: ${esc(w.english)}`}
                 </div>
-                <button class="btn btn-primary" id="dc-next">${ps.index + 1 >= words.length ? 'Hoàn thành' : 'Từ tiếp theo'}</button>
+                <button class="btn btn-primary" id="dc-next" style="width: 100%;">${ps.index + 1 >= words.length ? 'Hoàn thành' : 'Từ tiếp theo'}</button>
               ` : `
-                <div class="row">
+                <div class="row" style="width: 100%; justify-content: center;">
                   <button class="btn btn-outline" id="dc-hint">Gợi ý chữ cái</button>
                   <button class="btn btn-primary" id="dc-check">Kiểm tra</button>
                 </div>
@@ -5397,18 +5550,24 @@ function doPost(e) {
           `;
         } else if (cfg.mode === 'cloze' && ps.cloze) {
           const c = ps.cloze;
+          let clozeOkCount = 0;
           const passageHtml = c.segments.map((seg, i) => {
             const b = c.blanks[i];
             if (!b) return `<span>${esc(seg)}</span>`;
             const val = ps.clozeAnswers[b.index] || '';
             let cls = '';
             if (ps.clozeGraded) {
-              cls = val.trim().toLowerCase() === b.answerEnglish.trim().toLowerCase() ? 'ok' : 'bad';
+              const ok = val.trim().toLowerCase() === b.answerEnglish.trim().toLowerCase();
+              if (ok) clozeOkCount++;
+              cls = ok ? 'ok' : 'bad';
             }
-            return `<span>${esc(seg)}</span><input class="cloze-blank ${cls}" data-cloze-idx="${b.index}" value="${esc(val)}" aria-label="Chỗ trống ${b.index}" ${ps.clozeGraded ? 'disabled' : ''} />`;
+            return `<span>${esc(seg)}</span><input class="cloze-blank ${cls}" data-cloze-idx="${b.index}" value="${esc(val)}" aria-label="Chỗ trống ${b.index}" ${ps.clozeGraded ? 'readonly' : ''} />`;
           }).join('');
+          const clozeCardCls = ps.clozeGraded
+            ? (clozeOkCount === c.blanks.length ? 'ps-card-correct' : 'ps-card-wrong')
+            : '';
           body = `
-            <div class="card col">
+            <div class="card col ${clozeCardCls}">
               <div class="section-title">${esc(c.title)}</div>
               <div style="line-height: 2.2; font-size: 1.02rem;">${passageHtml}</div>
               ${cfg.showHint && c.vietnameseSummary ? `<div class="small muted" style="padding: 10px 12px; background: var(--surface-2); border-radius: 10px;">${esc(c.vietnameseSummary)}</div>` : ''}
@@ -5421,7 +5580,7 @@ function doPost(e) {
               <div class="row-between" style="padding-top: 8px;">
                 ${ps.clozeGraded ? `
                   <div class="small muted">Đáp án: ${c.blanks.map(b => `(${b.index}) <strong>${esc(b.answerEnglish)}</strong>`).join(' • ')}</div>
-                  <button class="btn btn-primary" id="cl-finish">Xem tổng kết</button>
+                  <button class="btn btn-primary" id="cl-finish">Hoàn thành</button>
                 ` : `
                   <button class="btn btn-outline" id="cl-clear">Xóa điền lại</button>
                   <button class="btn btn-primary" id="cl-grade">Chấm bài</button>
@@ -5431,32 +5590,72 @@ function doPost(e) {
           `;
         }
 
-        root.innerHTML = header + body;
+        const isTapNavMode = cfg.mode === 'flashcard' || cfg.mode === 'quiz' || cfg.mode === 'dictation';
+        root.innerHTML = isTapNavMode
+          ? `${header}<div class="ps-tap-stage" id="ps-tap-stage">${body}</div>`
+          : `${header}${body}`;
+
         document.getElementById('ps-exit').onclick = () => {
           window.speechSynthesis?.cancel();
-          if (!ps.done && !ps.clozeGraded) Store.savePracticeDraft();
+          if (!ps.done && !ps.clozeGraded && !ps.isRetryRun) Store.savePracticeDraft();
           state.practiceSession = null;
           render();
         };
 
-        const advance = async (isCorrect) => {
-          if (isCorrect) ps.correct++;
-          await Store.recordPracticeResult(w.id, isCorrect, cfg.autoMarkKnown);
-          if (ps.index + 1 >= words.length) {
-            ps.done = true;
-            await Store.completePractice(cfg.title, ps.correct, words.length);
-            render();
-          } else {
+        const goPrev = () => {
+          if (ps.index <= 0) return;
+          ps.index--;
+          ps.flipped = false;
+          if (cfg.mode === 'quiz') prepareQuizOptions(ps.index);
+          if (!ps.isRetryRun) Store.savePracticeDraft();
+          render();
+          if (cfg.autoPlay && words[ps.index]) speakText(words[ps.index].english, cfg);
+        };
+
+        const goNext = async () => {
+          if (ps.index + 1 < words.length) {
             ps.index++;
             ps.flipped = false;
-            ps.dictInput = '';
-            ps.dictChecked = null;
-            if (cfg.mode === 'quiz') prepareQuizOptions();
-            Store.savePracticeDraft();
+            if (cfg.mode === 'quiz') prepareQuizOptions(ps.index);
+            if (!ps.isRetryRun) Store.savePracticeDraft();
             render();
             if (cfg.autoPlay && words[ps.index]) speakText(words[ps.index].english, cfg);
+          } else {
+            const currentAnswered = (cfg.mode === 'flashcard' && (ps.index in ps.flashcardMarksByIdx))
+              || (cfg.mode === 'quiz' && ps.quizPickedByIdx[ps.index] != null)
+              || (cfg.mode === 'dictation' && ps.dictCheckedByIdx[ps.index] != null);
+            if (currentAnswered) {
+              await finishSession();
+            }
           }
         };
+
+        if (isTapNavMode) {
+          const mainArea = document.getElementById('main-area');
+          const handleEmptyTap = (e) => {
+            if (!state.practiceSession || state.practiceSession !== ps || ps.done) return;
+            if (e.target.closest('button, input, textarea, select, label, a, .quiz-opt, .flashcard-stage, .ps-card-block, .row-between')) {
+              return;
+            }
+            const rect = (mainArea || root).getBoundingClientRect();
+            const relX = e.clientX - rect.left;
+            if (relX < rect.width / 2) {
+              goPrev();
+            } else {
+              goNext();
+            }
+          };
+          root.onclick = handleEmptyTap;
+          if (mainArea) {
+            mainArea.onclick = (e) => {
+              if (e.target === mainArea) handleEmptyTap(e);
+            };
+          }
+        } else {
+          root.onclick = null;
+          const mainArea = document.getElementById('main-area');
+          if (mainArea) mainArea.onclick = null;
+        }
 
         if (cfg.mode === 'flashcard') {
           document.getElementById('fc-stage').onclick = (e) => {
@@ -5464,39 +5663,65 @@ function doPost(e) {
             ps.flipped = !ps.flipped; render();
           };
           document.getElementById('fc-speak').onclick = (e) => { e.stopPropagation(); speakText(w.english, cfg); };
-          document.getElementById('fc-no').onclick = () => advance(false);
-          document.getElementById('fc-yes').onclick = () => advance(true);
+          document.getElementById('fc-no').onclick = () => {
+            ps.flashcardMarksByIdx[ps.index] = false;
+            goNext();
+          };
+          document.getElementById('fc-yes').onclick = () => {
+            ps.flashcardMarksByIdx[ps.index] = true;
+            goNext();
+          };
         } else if (cfg.mode === 'quiz') {
           document.getElementById('qz-speak')?.addEventListener('click', () => speakText(w.english, cfg));
           root.querySelectorAll('[data-qz-opt]').forEach(btn => {
             btn.onclick = () => {
-              ps.quizPicked = Number(btn.dataset.qzOpt);
+              if (ps.quizPickedByIdx[ps.index] != null) return;
+              ps.quizPickedByIdx[ps.index] = Number(btn.dataset.qzOpt);
               render();
             };
           });
-          document.getElementById('qz-next')?.addEventListener('click', () => advance(ps.quizPicked === w.id));
+          document.getElementById('qz-next')?.addEventListener('click', () => goNext());
         } else if (cfg.mode === 'dictation') {
           document.getElementById('dc-play').onclick = () => speakText(w.english, cfg);
           document.getElementById('dc-slow').onclick = () => speakText(w.english, { ...cfg, rate: 0.68 });
           const inp = document.getElementById('dc-input');
-          inp.oninput = () => { ps.dictInput = inp.value; };
+          // Keep question card pinned cleanly at top when virtual keyboard opens on iOS/mobile
+          inp.onfocus = () => {
+            const keepPinned = () => {
+              window.scrollTo(0, 0);
+              const mainEl = document.querySelector('.main-area');
+              if (mainEl) mainEl.scrollTop = 0;
+            };
+            requestAnimationFrame(keepPinned);
+            setTimeout(keepPinned, 80);
+            setTimeout(keepPinned, 220);
+          };
+          inp.oninput = () => {
+            if (ps.dictCheckedByIdx[ps.index] != null) return;
+            ps.dictInputsByIdx[ps.index] = inp.value;
+          };
           const doCheck = () => {
-            ps.dictChecked = ps.dictInput.trim().toLowerCase() === w.english.trim().toLowerCase();
+            if (ps.dictCheckedByIdx[ps.index] != null) return;
+            const curVal = ps.dictInputsByIdx[ps.index] || '';
+            if (!curVal.trim()) return;
+            ps.dictCheckedByIdx[ps.index] = curVal.trim().toLowerCase() === w.english.trim().toLowerCase();
             render();
           };
-          inp.onkeydown = (e) => { if (e.key === 'Enter' && ps.dictChecked === null) doCheck(); };
+          inp.onkeydown = (e) => { if (e.key === 'Enter' && ps.dictCheckedByIdx[ps.index] == null) doCheck(); };
           document.getElementById('dc-hint')?.addEventListener('click', () => {
             const target = w.english.trim();
-            ps.dictInput = target.slice(0, Math.min(target.length, ps.dictInput.length + 1));
+            const curVal = ps.dictInputsByIdx[ps.index] || '';
+            ps.dictInputsByIdx[ps.index] = target.slice(0, Math.min(target.length, curVal.length + 1));
             render();
           });
           document.getElementById('dc-check')?.addEventListener('click', doCheck);
-          document.getElementById('dc-next')?.addEventListener('click', () => advance(!!ps.dictChecked));
+          document.getElementById('dc-next')?.addEventListener('click', () => goNext());
         } else if (cfg.mode === 'cloze' && ps.cloze) {
           root.querySelectorAll('[data-cloze-idx]').forEach(inp => {
             inp.oninput = () => {
+              if (ps.clozeGraded) return;
               ps.clozeAnswers[Number(inp.dataset.clozeIdx)] = inp.value;
-              Store.savePracticeDraft();
+              if (!ps.isRetryRun) Store.savePracticeDraft();
             };
           });
           root.querySelectorAll('[data-cloze-bank]').forEach(btn => {
@@ -5505,29 +5730,33 @@ function doPost(e) {
               const nextEmpty = ps.cloze.blanks.find(b => !(ps.clozeAnswers[b.index] || '').trim());
               if (nextEmpty) {
                 ps.clozeAnswers[nextEmpty.index] = btn.dataset.clozeBank;
-                Store.savePracticeDraft();
+                if (!ps.isRetryRun) Store.savePracticeDraft();
                 render();
               }
             };
           });
           document.getElementById('cl-clear')?.addEventListener('click', () => {
             ps.clozeAnswers = {};
-            Store.savePracticeDraft();
+            if (!ps.isRetryRun) Store.savePracticeDraft();
             render();
           });
-          document.getElementById('cl-grade')?.addEventListener('click', async () => {
+          document.getElementById('cl-grade')?.addEventListener('click', () => {
             let ok = 0;
             for (const b of ps.cloze.blanks) {
               const matched = (ps.clozeAnswers[b.index] || '').trim().toLowerCase() === b.answerEnglish.trim().toLowerCase();
               if (matched) ok++;
-              await Store.recordPracticeResult(b.wordId, matched, cfg.autoMarkKnown);
             }
             ps.correct = ok;
             ps.clozeGraded = true;
-            await Store.completePractice(cfg.title, ok, ps.cloze.blanks.length);
             render();
           });
-          document.getElementById('cl-finish')?.addEventListener('click', () => { ps.done = true; render(); });
+          document.getElementById('cl-finish')?.addEventListener('click', async () => {
+            const entries = ps.cloze.blanks.map(b => [
+              b.wordId,
+              (ps.clozeAnswers[b.index] || '').trim().toLowerCase() === b.answerEnglish.trim().toLowerCase()
+            ]);
+            await finishSession(entries);
+          });
         }
       }
 
