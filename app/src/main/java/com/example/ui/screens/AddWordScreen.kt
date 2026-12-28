@@ -285,11 +285,14 @@ fun AddWordScreen(
         }
     }
 
+    val (listState, canScroll) = rememberOverflowLazyListState()
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
+            state = listState,
+            userScrollEnabled = canScroll,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 680.dp),
@@ -961,7 +964,6 @@ fun AddWordScreen(
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 
@@ -982,7 +984,10 @@ fun AddWordScreen(
                     style = MaterialTheme.typography.titleLarge
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                val (pickerState, pickerCanScroll) = rememberOverflowLazyListState()
                 LazyColumn(
+                    state = pickerState,
+                    userScrollEnabled = pickerCanScroll,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {

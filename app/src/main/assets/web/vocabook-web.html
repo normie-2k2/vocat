@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#1D4ED8" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -137,15 +137,25 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { font-size: calc(16px * var(--font-scale)); max-width: 100%; overflow-x: clip; }
+    html {
+      font-size: calc(16px * var(--font-scale));
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
     body {
       font-family: var(--font-family);
       background: var(--bg);
       color: var(--text);
-      min-height: 100dvh;
+      position: fixed;
+      inset: 0;
       width: 100%;
+      height: var(--app-h, 100dvh);
       max-width: 100%;
-      overflow-x: clip;
+      overflow: hidden;
+      overscroll-behavior: none;
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
       transition: background 0.24s var(--ease-soft), color 0.24s var(--ease-soft);
@@ -201,10 +211,10 @@
     /* Layout Shell */
     .app-shell {
       display: flex;
-      min-height: 100dvh;
+      height: var(--app-h, 100dvh);
       width: 100%;
       max-width: 100%;
-      overflow-x: clip;
+      overflow: hidden;
     }
 
     .sidebar {
@@ -302,9 +312,17 @@
       width: 100%;
       max-width: 100%;
       margin-left: var(--sidebar-w);
-      min-height: 100dvh;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+      -webkit-overflow-scrolling: touch;
       display: flex;
       flex-direction: column;
+    }
+    .main-area.is-scroll-locked {
+      overflow-y: hidden;
+      touch-action: manipulation;
     }
 
     .content-wrap {
@@ -313,7 +331,7 @@
       min-width: 0;
       margin: 0 auto;
       padding: 20px 18px 36px;
-      flex: 1;
+      flex: 0 0 auto;
     }
 
     .bottom-nav {
@@ -326,6 +344,7 @@
       border-top: 1px solid var(--border);
       z-index: 35;
       grid-template-columns: repeat(5, 1fr);
+      touch-action: manipulation;
     }
     .bottom-nav-btn {
       display: flex;
@@ -352,11 +371,11 @@
       .sidebar { display: none; }
       .main-area {
         margin-left: 0;
-        padding-top: env(safe-area-inset-top, 0px);
-        padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 12px);
       }
       .bottom-nav { display: grid; }
-      .content-wrap { padding: 14px 14px 28px; }
+      .content-wrap {
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 10px);
+      }
     }
 
     /* Typography & Common UI */
@@ -1216,6 +1235,8 @@
       max-width: 540px;
       max-height: 88dvh;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
@@ -1223,6 +1244,10 @@
       box-shadow: var(--shadow-md);
       animation: modalCardIn 0.24s var(--ease-soft) both;
       transition: opacity 0.16s var(--ease-soft), transform 0.16s var(--ease-soft);
+    }
+    .modal-card.is-scroll-locked {
+      overflow-y: hidden;
+      touch-action: manipulation;
     }
     .modal-backdrop.closing .modal-card {
       opacity: 0;
@@ -1369,15 +1394,28 @@
     .cf-stage-wrap {
       position: relative;
       width: 100%;
-      height: 196px;
+      height: 204px;
       border-radius: 18px;
       overflow: hidden;
-      border: 1px solid #22365E;
-      background: #02050D;
-      box-shadow: 0 8px 22px rgba(2, 5, 13, 0.36);
+      border: 1px solid #6D48B8;
+      background: #2B2070;
+      box-shadow: 0 8px 22px rgba(43, 32, 112, 0.34);
       margin-bottom: 8px;
     }
+    .cf-stage-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      transform: scale(1.04);
+      will-change: transform;
+      z-index: 0;
+    }
     .cf-canvas {
+      position: relative;
+      z-index: 1;
       width: 100%;
       height: 100%;
       display: block;
@@ -1395,10 +1433,10 @@
     }
     .cf-prompt-card {
       width: 100%;
-      background: rgba(9, 21, 46, 0.84);
+      background: rgba(33, 24, 76, 0.84);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(251, 191, 36, 0.55);
+      border: 1px solid rgba(253, 230, 138, 0.60);
       border-radius: 12px;
       padding: 6px 10px;
       text-align: center;
@@ -1410,7 +1448,7 @@
       transition: border-color 180ms ease;
     }
     .cf-prompt-card.is-error {
-      border-color: #38BDF8;
+      border-color: #C4B5FD;
     }
     .cf-prompt-dir {
       font-size: 0.6rem;
@@ -1493,7 +1531,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.22</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.26</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1504,7 +1542,7 @@
     </aside>
 
     <!-- Main Content -->
-    <div class="main-area">
+    <div class="main-area is-scroll-locked" id="main-area">
       <main class="content-wrap" id="app-root"></main>
     </div>
 
@@ -1521,7 +1559,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.22';
+      const APP_VERSION = 'p1.0.26';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -2525,7 +2563,8 @@ function doPost(e) {
             const nextTab = btn.dataset.tab;
             // Avoid jarring full re-render if tapping the already-active root tab
             if (state.tab === nextTab && !state.openBookId && !state.practiceSession) {
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              const ma = document.getElementById('main-area');
+              if (ma && ma.scrollTop > 0) ma.scrollTo({ top: 0, behavior: 'smooth' });
               return;
             }
             if (state.practiceSession && !state.practiceSession.done) {
@@ -4275,6 +4314,7 @@ function doPost(e) {
           </div>
 
           <div class="cf-stage-wrap">
+            <img class="cf-stage-bg" id="cf-stage-bg" src="./img-campfire-lake-bg.jpg" alt="" />
             <canvas class="cf-canvas" id="cf-canvas"></canvas>
             <span class="cf-combo-pill" id="cf-combo-pill" style="display: none;">Combo x2</span>
             <div class="cf-prompt-dock" id="cf-prompt-dock">
@@ -4309,6 +4349,7 @@ function doPost(e) {
           <div id="cf-result-wrap" style="display: none;"></div>
         `;
 
+        const stageBgEl = document.getElementById('cf-stage-bg');
         const canvas = document.getElementById('cf-canvas');
         const ctx = canvas.getContext('2d');
         const fireFillEl = document.getElementById('cf-fire-fill');
@@ -4408,8 +4449,8 @@ function doPost(e) {
             const angle = Math.random() * Math.PI - Math.PI;
             const speed = isSmoke ? (0.045 + Math.random() * 0.065) : (0.09 + Math.random() * 0.21);
             g.sparks.push({
-              nx: 0.21 + (Math.random() - 0.5) * 0.045,
-              ny: 0.78 + (Math.random() - 0.5) * 0.03,
+              nx: 0.25 + (Math.random() - 0.5) * 0.045,
+              ny: 0.80 + (Math.random() - 0.5) * 0.03,
               vx: Math.cos(angle) * speed * (isSmoke ? 0.4 : 0.62),
               vy: -Math.abs(Math.sin(angle) * speed) - (isSmoke ? 0.08 : 0.15),
               life: 0,
@@ -4422,11 +4463,11 @@ function doPost(e) {
 
         function triggerLightning() {
           const pts = [];
-          const startX = 0.25 + (Math.random() - 0.5) * 0.08;
+          const startX = 0.28 + (Math.random() - 0.5) * 0.08;
           for (let i = 0; i <= 9; i++) {
             const t = i / 9;
             const jitter = (i === 0 || i === 9) ? 0 : (Math.random() - 0.5) * 0.068;
-            pts.push({ x: startX + (0.21 - startX) * t + jitter, y: 0.03 + 0.76 * t });
+            pts.push({ x: startX + (0.25 - startX) * t + jitter, y: 0.03 + 0.78 * t });
           }
           const b1 = pts[3];
           const b2 = pts[5];
@@ -4553,14 +4594,14 @@ function doPost(e) {
 
         function drawStone(cx, cy, sw, sh, fireLit) {
           const sg = ctx.createLinearGradient(cx, cy - sh / 2, cx, cy + sh / 2);
-          sg.addColorStop(0, '#3E4A5E');
-          sg.addColorStop(1, '#27303F');
+          sg.addColorStop(0, '#584E82');
+          sg.addColorStop(1, '#352F59');
           ctx.fillStyle = sg;
           ctx.beginPath();
           ctx.ellipse(cx, cy, sw / 2, sh / 2, 0, 0, Math.PI * 2);
           ctx.fill();
           if (fireLit > 0.05) {
-            ctx.strokeStyle = `rgba(255, 104, 18, ${0.38 * fireLit})`;
+            ctx.strokeStyle = `rgba(255, 225, 77, ${0.42 * fireLit})`;
             ctx.lineWidth = 1.05;
             ctx.beginPath();
             ctx.ellipse(cx, cy - 0.4, sw / 2 - 0.7, sh / 2 - 0.5, 0, Math.PI * 1.12, Math.PI * 1.88);
@@ -4576,16 +4617,15 @@ function doPost(e) {
           const y = -thick / 2;
           const r = thick * 0.45;
           const grad = ctx.createLinearGradient(0, y, 0, y + thick);
-          grad.addColorStop(0, '#9C5E35');
-          grad.addColorStop(0.45, '#6E3D1E');
-          grad.addColorStop(0.82, '#472512');
-          grad.addColorStop(1, '#2B150A');
+          grad.addColorStop(0, '#C86F48');
+          grad.addColorStop(0.45, '#8C452C');
+          grad.addColorStop(0.82, '#5F2B20');
+          grad.addColorStop(1, '#3A1A14');
           ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.roundRect(x, y, len, thick, r);
           ctx.fill();
-          // Bark striations
-          ctx.strokeStyle = 'rgba(43, 21, 10, 0.55)';
+          ctx.strokeStyle = 'rgba(58, 26, 20, 0.55)';
           ctx.lineWidth = 0.85;
           ctx.beginPath();
           ctx.moveTo(x + 4, y + thick * 0.42);
@@ -4594,20 +4634,19 @@ function doPost(e) {
           ctx.lineTo(x + len - 5, y + thick * 0.68);
           ctx.stroke();
           if (lit > 0.05) {
-            ctx.strokeStyle = `rgba(255, 193, 53, ${0.52 * lit})`;
+            ctx.strokeStyle = `rgba(255, 225, 77, ${0.56 * lit})`;
             ctx.lineWidth = 1.15;
             ctx.beginPath();
             ctx.moveTo(x + 4, y + 1.0);
             ctx.lineTo(x + len - 5, y + 1.0);
             ctx.stroke();
           }
-          // Cut wood cross-section with growth ring
           const endX = x + len - thick * 0.34;
-          ctx.fillStyle = '#D6A474';
+          ctx.fillStyle = '#F2BE8C';
           ctx.beginPath();
           ctx.ellipse(endX, 0, thick * 0.32, thick * 0.42, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = 'rgba(110, 61, 30, 0.55)';
+          ctx.strokeStyle = 'rgba(140, 69, 44, 0.55)';
           ctx.lineWidth = 0.65;
           ctx.beginPath();
           ctx.ellipse(endX, 0, thick * 0.16, thick * 0.24, 0, 0, Math.PI * 2);
@@ -4616,75 +4655,33 @@ function doPost(e) {
         }
 
         function drawScene(w, h) {
+          ctx.clearRect(0, 0, w, h);
           const shakeX = g.screenShake > 0 ? Math.sin(g.timeSec * 68) * 5.5 * g.screenShake : 0;
           const shakeY = g.screenShake > 0 ? Math.cos(g.timeSec * 60) * 3.2 * g.screenShake : 0;
+          if (stageBgEl) {
+            stageBgEl.style.transform = `scale(1.04) translate(${shakeX.toFixed(1)}px, ${shakeY.toFixed(1)}px)`;
+          }
           ctx.save();
           ctx.translate(shakeX, shakeY);
 
-          // Multi-stop astronomical night sky
-          const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.86);
-          skyGrad.addColorStop(0, '#02050D');
-          skyGrad.addColorStop(0.35, '#071126');
-          skyGrad.addColorStop(0.72, '#102243');
-          skyGrad.addColorStop(1, '#1A3054');
-          ctx.fillStyle = skyGrad;
-          ctx.fillRect(-10, -10, w + 20, h + 20);
+          const cx = w * 0.25;
+          const gy = h * 0.895;
+          const norm = Math.max(0, Math.min(1, g.fireLevel / 100));
+          const warmth = Math.min(1.15, norm + g.fireSurge * 0.22);
+          const flGlow = 0.92 + 0.08 * Math.sin(g.timeSec * 12.4);
 
-          // Subtle Milky Way nebula band
-          const clearSky = Math.max(0.15, 1 - g.rainIntensity * 0.78);
-          ctx.save();
-          ctx.translate(w * 0.45, h * 0.28);
-          ctx.rotate((-18 * Math.PI) / 180);
-          const mw = ctx.createRadialGradient(0, 0, 4, 0, 0, w * 0.44);
-          mw.addColorStop(0, `rgba(96, 165, 250, ${0.085 * clearSky})`);
-          mw.addColorStop(0.5, `rgba(129, 140, 248, ${0.04 * clearSky})`);
-          mw.addColorStop(1, 'rgba(96, 165, 250, 0)');
-          ctx.fillStyle = mw;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, w * 0.44, h * 0.22, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-
-          if (g.rainIntensity > 0.02) {
-            ctx.fillStyle = `rgba(6, 12, 24, ${0.46 * g.rainIntensity})`;
-            ctx.fillRect(0, 0, w, h);
-          }
-
-          // Photorealistic crescent moon with corona & earthshine
-          const mx = w * 0.12;
-          const my = h * 0.19;
-          const moonVis = Math.max(0.24, 1 - g.rainIntensity * 0.62);
-          const moonGlow = ctx.createRadialGradient(mx, my, 2, mx, my, 30);
-          moonGlow.addColorStop(0, `rgba(254, 243, 199, ${0.26 * moonVis})`);
-          moonGlow.addColorStop(0.55, `rgba(147, 197, 253, ${0.08 * moonVis})`);
-          moonGlow.addColorStop(1, 'rgba(147, 197, 253, 0)');
-          ctx.fillStyle = moonGlow;
-          ctx.beginPath();
-          ctx.arc(mx, my, 30, 0, Math.PI * 2);
-          ctx.fill();
-          const mGrad = ctx.createRadialGradient(mx - 2, my - 1, 1, mx, my, 9.5);
-          mGrad.addColorStop(0, `rgba(255, 251, 235, ${0.95 * moonVis})`);
-          mGrad.addColorStop(1, `rgba(226, 232, 240, ${0.85 * moonVis})`);
-          ctx.fillStyle = mGrad;
-          ctx.beginPath();
-          ctx.arc(mx, my, 9.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = 'rgba(6, 14, 33, 0.92)';
-          ctx.beginPath();
-          ctx.arc(mx + 4.2, my - 1.8, 8.4, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Multi-temperature stars + delicate cross diffraction glints
+          // 1. Live twinkling star glints layered over the painted twilight sky
           for (const st of g.stars) {
-            const tw = 0.42 + 0.58 * Math.sin(g.timeSec * st.speed + st.phase);
-            const alpha = Math.max(0.08, tw * (1 - g.rainIntensity * 0.62));
+            if (st.ny > 0.44) continue;
+            const tw = 0.35 + 0.65 * Math.sin(g.timeSec * st.speed + st.phase);
+            const alpha = Math.max(0.05, tw * (1 - g.rainIntensity * 0.75) * 0.78);
             const sx = w * st.nx;
             const sy = h * st.ny;
-            const rgb = st.tint === 1 ? '255, 251, 235' : (st.tint === 2 ? '191, 219, 254' : '248, 250, 252');
-            if (st.r > 1.55) {
-              const gl = st.r * 2.9 * tw;
-              ctx.strokeStyle = `rgba(${rgb}, ${alpha * 0.45})`;
-              ctx.lineWidth = 0.7;
+            const rgb = st.tint === 1 ? '255, 251, 235' : (st.tint === 2 ? '245, 208, 254' : '255, 255, 255');
+            if (st.r > 1.45) {
+              const gl = st.r * 3.0 * tw;
+              ctx.strokeStyle = `rgba(${rgb}, ${alpha * 0.62})`;
+              ctx.lineWidth = 0.75;
               ctx.beginPath();
               ctx.moveTo(sx - gl, sy); ctx.lineTo(sx + gl, sy);
               ctx.moveTo(sx, sy - gl); ctx.lineTo(sx, sy + gl);
@@ -4692,28 +4689,30 @@ function doPost(e) {
             }
             ctx.fillStyle = `rgba(${rgb}, ${alpha})`;
             ctx.beginPath();
-            ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
+            ctx.arc(sx, sy, st.r * 0.85, 0, Math.PI * 2);
             ctx.fill();
           }
 
-          // Volumetric layered storm clouds with lightning under-illumination
-          if (g.rainIntensity > 0.03) {
+          // 2. Dynamic storm darkening & drifting clouds when raining
+          if (g.rainIntensity > 0.02) {
+            ctx.fillStyle = `rgba(18, 14, 46, ${0.44 * g.rainIntensity})`;
+            ctx.fillRect(-10, -10, w + 20, h + 20);
             const drift = Math.sin(g.timeSec * 0.48) * 9;
-            [[0.10, 0.06, 44], [0.24, 0.04, 52], [0.41, 0.07, 48], [0.60, 0.05, 52], [0.79, 0.07, 46], [0.94, 0.05, 42]].forEach(([nx, ny, r]) => {
+            [[0.14, 0.06, 44], [0.34, 0.04, 52], [0.54, 0.06, 48], [0.74, 0.04, 50], [0.90, 0.06, 44]].forEach(([nx, ny, r]) => {
               const ccx = w * nx + drift;
               const ccy = h * ny;
               const cg = ctx.createRadialGradient(ccx, ccy, 3, ccx, ccy, r * 1.45);
-              cg.addColorStop(0, `rgba(15, 23, 42, ${0.84 * g.rainIntensity})`);
-              cg.addColorStop(0.55, `rgba(30, 41, 59, ${0.55 * g.rainIntensity})`);
-              cg.addColorStop(1, 'rgba(30, 41, 59, 0)');
+              cg.addColorStop(0, `rgba(26, 20, 66, ${0.78 * g.rainIntensity})`);
+              cg.addColorStop(0.55, `rgba(46, 34, 102, ${0.42 * g.rainIntensity})`);
+              cg.addColorStop(1, 'rgba(46, 34, 102, 0)');
               ctx.fillStyle = cg;
               ctx.beginPath();
               ctx.arc(ccx, ccy, r * 1.45, 0, Math.PI * 2);
               ctx.fill();
               if (g.skyFlash > 0.04) {
                 const fg = ctx.createRadialGradient(ccx, ccy + r * 0.35, 2, ccx, ccy + r * 0.35, r);
-                fg.addColorStop(0, `rgba(125, 211, 252, ${0.35 * g.skyFlash})`);
-                fg.addColorStop(1, 'rgba(125, 211, 252, 0)');
+                fg.addColorStop(0, `rgba(233, 213, 255, ${0.42 * g.skyFlash})`);
+                fg.addColorStop(1, 'rgba(233, 213, 255, 0)');
                 ctx.fillStyle = fg;
                 ctx.beginPath();
                 ctx.arc(ccx, ccy + r * 0.35, r, 0, Math.PI * 2);
@@ -4723,75 +4722,55 @@ function doPost(e) {
           }
 
           if (g.skyFlash > 0.01) {
-            ctx.fillStyle = `rgba(186, 230, 253, ${0.24 * g.skyFlash})`;
-            ctx.fillRect(0, 0, w, h);
+            ctx.fillStyle = `rgba(243, 232, 255, ${0.30 * g.skyFlash})`;
+            ctx.fillRect(-10, -10, w + 20, h + 20);
           }
 
-          // Distant mountain ridge
-          ctx.fillStyle = '#091326';
-          ctx.beginPath();
-          ctx.moveTo(0, h * 0.78);
-          ctx.quadraticCurveTo(w * 0.18, h * 0.62, w * 0.38, h * 0.74);
-          ctx.quadraticCurveTo(w * 0.58, h * 0.64, w * 0.82, h * 0.75);
-          ctx.quadraticCurveTo(w * 0.92, h * 0.70, w, h * 0.76);
-          ctx.lineTo(w, h);
-          ctx.lineTo(0, h);
-          ctx.closePath();
-          ctx.fill();
-
-          // Pine forest silhouettes along horizon
-          ctx.fillStyle = '#050B16';
-          const hbY = h * 0.84;
-          [[0.04, 22], [0.08, 17], [0.33, 15], [0.37, 20], [0.42, 14], [0.55, 16], [0.60, 22], [0.64, 15], [0.92, 19], [0.96, 24]].forEach(([nx, th]) => {
-            const tx = w * nx;
-            ctx.beginPath();
-            ctx.moveTo(tx, hbY - th);
-            ctx.lineTo(tx - th * 0.28, hbY - th * 0.45);
-            ctx.lineTo(tx - th * 0.14, hbY - th * 0.48);
-            ctx.lineTo(tx - th * 0.36, hbY);
-            ctx.lineTo(tx + th * 0.36, hbY);
-            ctx.lineTo(tx + th * 0.14, hbY - th * 0.48);
-            ctx.lineTo(tx + th * 0.28, hbY - th * 0.45);
-            ctx.closePath();
-            ctx.fill();
-          });
-
-          // Textured night forest ground
-          const gGrad = ctx.createLinearGradient(0, h * 0.83, 0, h);
-          gGrad.addColorStop(0, '#0B1220');
-          gGrad.addColorStop(1, '#05080F');
-          ctx.fillStyle = gGrad;
-          ctx.fillRect(0, h * 0.83, w, h * 0.18);
-
-          // Left campfire glow & ground-reflected firelight
-          const cx = w * 0.21;
-          const gy = h * 0.86;
-          const norm = Math.max(0, Math.min(1, g.fireLevel / 100));
-          const warmth = Math.min(1.15, norm + g.fireSurge * 0.22);
+          // 3. Shimmering golden fire reflection on lake water & warm firelight pool on sandy shore
           if (warmth > 0.03) {
-            const flGlow = 0.92 + 0.08 * Math.sin(g.timeSec * 12.4);
-            const gr = h * (0.30 + warmth * 0.42) * flGlow;
+            const lakeTop = h * 0.805;
+            const lakeH = h * 0.052;
+            const wRef = ctx.createRadialGradient(cx, h * 0.830, 2, cx, h * 0.830, w * (0.14 + warmth * 0.08));
+            wRef.addColorStop(0, `rgba(255, 225, 77, ${0.44 * Math.min(1, warmth) * flGlow})`);
+            wRef.addColorStop(0.55, `rgba(255, 140, 26, ${0.20 * Math.min(1, warmth)})`);
+            wRef.addColorStop(1, 'rgba(255, 140, 26, 0)');
+            ctx.fillStyle = wRef;
+            ctx.fillRect(cx - w * 0.17, lakeTop, w * 0.34, lakeH);
+
+            ctx.strokeStyle = `rgba(255, 252, 230, ${0.48 * Math.min(1, warmth)})`;
+            ctx.lineWidth = 1.3;
+            ctx.lineCap = 'round';
+            [[0.812, 18], [0.828, 28], [0.844, 38], [0.856, 44]].forEach(([ny, rw]) => {
+              const jit = Math.sin(g.timeSec * 5.2 + ny * 40) * 3;
+              ctx.beginPath();
+              ctx.moveTo(cx - rw * 0.5 + jit, h * ny);
+              ctx.lineTo(cx + rw * 0.5 + jit, h * ny);
+              ctx.stroke();
+            });
+
+            const gr = h * (0.32 + warmth * 0.42) * flGlow;
             const gg = ctx.createRadialGradient(cx, gy - 12, 3, cx, gy - 12, gr);
-            gg.addColorStop(0, `rgba(255, 104, 18, ${0.34 * Math.min(1, warmth)})`);
-            gg.addColorStop(0.55, `rgba(200, 36, 0, ${0.12 * Math.min(1, warmth)})`);
-            gg.addColorStop(1, 'rgba(200, 36, 0, 0)');
+            gg.addColorStop(0, `rgba(255, 225, 77, ${0.34 * Math.min(1, warmth)})`);
+            gg.addColorStop(0.5, `rgba(255, 140, 26, ${0.15 * Math.min(1, warmth)})`);
+            gg.addColorStop(1, 'rgba(255, 140, 26, 0)');
             ctx.fillStyle = gg;
             ctx.beginPath();
             ctx.arc(cx, gy - 12, gr, 0, Math.PI * 2);
             ctx.fill();
 
-            const poolG = ctx.createRadialGradient(cx, gy + 3, 2, cx, gy + 3, w * (0.20 + warmth * 0.14));
-            poolG.addColorStop(0, `rgba(255, 193, 53, ${0.26 * Math.min(1, warmth)})`);
-            poolG.addColorStop(0.55, `rgba(200, 36, 0, ${0.08 * Math.min(1, warmth)})`);
-            poolG.addColorStop(1, 'rgba(200, 36, 0, 0)');
+            const poolG = ctx.createRadialGradient(cx, gy + 2, 2, cx, gy + 2, w * (0.28 + warmth * 0.16));
+            poolG.addColorStop(0, `rgba(255, 244, 184, ${0.58 * Math.min(1, warmth) * flGlow})`);
+            poolG.addColorStop(0.45, `rgba(255, 225, 77, ${0.32 * Math.min(1, warmth)})`);
+            poolG.addColorStop(0.78, `rgba(255, 140, 26, ${0.12 * Math.min(1, warmth)})`);
+            poolG.addColorStop(1, 'rgba(255, 140, 26, 0)');
             ctx.fillStyle = poolG;
             ctx.beginPath();
-            ctx.ellipse(cx, gy + 3, w * 0.21, h * 0.075, 0, 0, Math.PI * 2);
+            ctx.ellipse(cx, gy + 2, w * 0.34, h * 0.088, 0, 0, Math.PI * 2);
             ctx.fill();
           }
 
-          // Ash pit + back hearth stones + glowing coal bed
-          ctx.fillStyle = 'rgba(3, 5, 10, 0.8)';
+          // Ash pit + back hearth stones + glowing coal bed (Left Campfire)
+          ctx.fillStyle = 'rgba(25, 16, 44, 0.65)';
           ctx.beginPath();
           ctx.ellipse(cx, gy + 1.5, 30, 5.5, 0, 0, Math.PI * 2);
           ctx.fill();
@@ -4799,16 +4778,16 @@ function doPost(e) {
 
           if (norm > 0.02) {
             const coalG = ctx.createRadialGradient(cx, gy - 1, 2, cx, gy - 1, 22);
-            coalG.addColorStop(0, `rgba(255, 193, 53, ${0.75 * norm})`);
-            coalG.addColorStop(0.45, `rgba(255, 104, 18, ${0.65 * norm})`);
-            coalG.addColorStop(0.8, `rgba(200, 36, 0, ${0.30 * norm})`);
-            coalG.addColorStop(1, 'rgba(200, 36, 0, 0)');
+            coalG.addColorStop(0, `rgba(255, 225, 77, ${0.80 * norm})`);
+            coalG.addColorStop(0.45, `rgba(255, 140, 26, ${0.65 * norm})`);
+            coalG.addColorStop(0.8, `rgba(232, 74, 12, ${0.30 * norm})`);
+            coalG.addColorStop(1, 'rgba(232, 74, 12, 0)');
             ctx.fillStyle = coalG;
             ctx.beginPath();
             ctx.ellipse(cx, gy - 1, 22, 5.5, 0, 0, Math.PI * 2);
             ctx.fill();
             const cp = 0.7 + 0.3 * Math.sin(g.timeSec * 6.2);
-            ctx.fillStyle = `rgba(255, 193, 53, ${0.85 * norm * cp})`;
+            ctx.fillStyle = `rgba(255, 225, 77, ${0.88 * norm * cp})`;
             [[-8, -1], [-2, 1], [5, -1], [10, 1]].forEach(([dx, dy]) => {
               ctx.beginPath();
               ctx.arc(cx + dx, gy + dy, 1.9, 0, Math.PI * 2);
@@ -4818,8 +4797,8 @@ function doPost(e) {
 
           drawLogPiece(cx, gy - 4, 36, 7.2, 10, norm);
 
-          // Compact, organic multi-layer campfire flame
-          const fScale = norm <= 0.01 ? 0 : (0.26 + norm * 0.72 + g.fireSurge * 0.14);
+          // Radiant illustrated lemon-gold campfire flame
+          const fScale = norm <= 0.01 ? 0 : (0.28 + norm * 0.70 + g.fireSurge * 0.14);
           if (fScale > 0.01) {
             const baseY = gy - 4;
             const sway = Math.sin(g.timeSec * 7.8) * 2.6 + Math.sin(g.timeSec * 13.7) * 1.1;
@@ -4832,9 +4811,9 @@ function doPost(e) {
               const lw = Math.sin(g.timeSec * 10.2 + 1.2) * 2.2;
               const rw = Math.sin(g.timeSec * 9.6 + 2.7) * 2.2;
               const sGrad = ctx.createLinearGradient(0, baseY - fh * 0.72, 0, baseY);
-              sGrad.addColorStop(0, 'rgba(255, 193, 53, 0.78)');
-              sGrad.addColorStop(0.55, '#FF6812');
-              sGrad.addColorStop(1, '#C82400');
+              sGrad.addColorStop(0, 'rgba(255, 225, 77, 0.85)');
+              sGrad.addColorStop(0.55, '#FF8C1A');
+              sGrad.addColorStop(1, '#E84A0C');
               ctx.fillStyle = sGrad;
               ctx.beginPath();
               ctx.moveTo(cx - fw * 0.35, baseY);
@@ -4849,9 +4828,9 @@ function doPost(e) {
             }
 
             const oGrad = ctx.createLinearGradient(0, baseY - fh, 0, baseY);
-            oGrad.addColorStop(0, 'rgba(255, 193, 53, 0.92)');
-            oGrad.addColorStop(0.55, '#FF6812');
-            oGrad.addColorStop(1, '#C82400');
+            oGrad.addColorStop(0, 'rgba(255, 225, 77, 0.94)');
+            oGrad.addColorStop(0.55, '#FF8C1A');
+            oGrad.addColorStop(1, '#E84A0C');
             ctx.fillStyle = oGrad;
             ctx.beginPath();
             ctx.moveTo(cx, baseY + 1.5);
@@ -4860,9 +4839,9 @@ function doPost(e) {
             ctx.fill();
 
             const iGrad = ctx.createLinearGradient(0, baseY - fh * 0.72, 0, baseY);
-            iGrad.addColorStop(0, '#FFFAE0');
-            iGrad.addColorStop(0.55, '#FFC135');
-            iGrad.addColorStop(1, '#FF6812');
+            iGrad.addColorStop(0, '#FFFCE6');
+            iGrad.addColorStop(0.55, '#FFE14D');
+            iGrad.addColorStop(1, '#FF8C1A');
             ctx.fillStyle = iGrad;
             ctx.beginPath();
             ctx.moveTo(cx, baseY);
@@ -4870,7 +4849,7 @@ function doPost(e) {
             ctx.bezierCurveTo(cx + fw * 0.45, baseY - fh * 0.46, cx + fw * 0.64, baseY - fh * 0.12, cx, baseY);
             ctx.fill();
 
-            ctx.fillStyle = 'rgba(255, 250, 224, 0.94)';
+            ctx.fillStyle = 'rgba(255, 252, 230, 0.96)';
             ctx.beginPath();
             ctx.moveTo(cx, baseY - 1);
             ctx.bezierCurveTo(cx - fw * 0.30, baseY - fh * 0.10, cx - fw * 0.19, baseY - fh * 0.28, cx + sway * 0.26, baseY - fh * 0.40);
@@ -4879,7 +4858,7 @@ function doPost(e) {
 
             if (norm > 0.55) {
               const wy = baseY - fh - 4 - Math.sin(g.timeSec * 12) * 2.5;
-              ctx.fillStyle = `rgba(255, 193, 53, ${0.65 * Math.min(1, (norm - 0.5) * 2)})`;
+              ctx.fillStyle = `rgba(255, 225, 77, ${0.70 * Math.min(1, (norm - 0.5) * 2)})`;
               ctx.beginPath();
               ctx.ellipse(cx + sway * 1.15, wy + 3, 2.2, 3.2, 0, 0, Math.PI * 2);
               ctx.fill();
@@ -4890,11 +4869,11 @@ function doPost(e) {
           drawLogPiece(cx + 3, gy, 42, 7.8, -17, norm);
           [[-19, 4], [-7, 5.5], [7, 5.5], [19, 4]].forEach(([dx, dy]) => drawStone(cx + dx, gy + dy, 8.2, 4.6, norm));
 
-          // Compact Detailed Wooden Catapult (Right) with Spoked Wheels, Iron Brackets & Torsion Rope
-          const bx = w * 0.80;
-          const by = h * 0.87;
+          // 4. Painterly Wooden Catapult (Right) matching twilight lighting
+          const bx = w * 0.79;
+          const by = h * 0.905;
           const fireGlow = Math.min(1, norm + g.fireSurge * 0.25);
-          ctx.fillStyle = 'rgba(3, 5, 10, 0.72)';
+          ctx.fillStyle = 'rgba(25, 16, 44, 0.62)';
           ctx.beginPath();
           ctx.ellipse(bx, by + 1, 30, 4.2, 0, 0, Math.PI * 2);
           ctx.fill();
@@ -4906,30 +4885,28 @@ function doPost(e) {
           ctx.translate(px, py);
           ctx.rotate((armDeg * Math.PI) / 180);
           const armG = ctx.createLinearGradient(-3, 0, 3, 0);
-          armG.addColorStop(0, '#472512');
-          armG.addColorStop(0.5, '#9C5E35');
-          armG.addColorStop(1, '#6E3D1E');
+          armG.addColorStop(0, '#5F2B20');
+          armG.addColorStop(0.5, '#C86F48');
+          armG.addColorStop(1, '#8C452C');
           ctx.fillStyle = armG;
           ctx.beginPath();
           ctx.roundRect(-2.6, -38, 5.2, 41, 2);
           ctx.fill();
           if (fireGlow > 0.05) {
-            ctx.strokeStyle = `rgba(255, 193, 53, ${0.32 * fireGlow})`;
+            ctx.strokeStyle = `rgba(255, 225, 77, ${0.38 * fireGlow})`;
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(-2.4, -36);
             ctx.lineTo(-2.4, -6);
             ctx.stroke();
           }
-          // Rope lashing wraps
-          ctx.strokeStyle = '#B48C5E';
+          ctx.strokeStyle = '#D9A773';
           ctx.lineWidth = 1.4;
           ctx.beginPath();
           ctx.moveTo(-3.2, -34); ctx.lineTo(3.2, -34);
           ctx.moveTo(-3.2, -31.5); ctx.lineTo(3.2, -31.5);
           ctx.stroke();
-          // Curved wooden spoon cup
-          ctx.fillStyle = '#472512';
+          ctx.fillStyle = '#5F2B20';
           ctx.beginPath();
           ctx.moveTo(-9.5, -42);
           ctx.quadraticCurveTo(0, -36, 9.5, -42);
@@ -4942,8 +4919,7 @@ function doPost(e) {
           }
           ctx.restore();
 
-          // A-frame
-          ctx.strokeStyle = '#6E3D1E';
+          ctx.strokeStyle = '#8C452C';
           ctx.lineWidth = 4.6;
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
@@ -4953,52 +4929,48 @@ function doPost(e) {
           ctx.lineTo(bx + 12, by - 4);
           ctx.stroke();
           if (fireGlow > 0.05) {
-            ctx.strokeStyle = `rgba(255, 193, 53, ${0.35 * fireGlow})`;
+            ctx.strokeStyle = `rgba(255, 225, 77, ${0.42 * fireGlow})`;
             ctx.lineWidth = 1.1;
             ctx.beginPath();
             ctx.moveTo(bx - 17.5, by - 5);
             ctx.lineTo(bx - 6.5, by - 24);
             ctx.stroke();
           }
-          // Crossbar rope pad
-          ctx.strokeStyle = '#B48C5E';
+          ctx.strokeStyle = '#D9A773';
           ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.moveTo(bx - 10, by - 22);
           ctx.lineTo(bx - 2, by - 22);
           ctx.stroke();
 
-          // Chassis with iron end-brackets
           const chG = ctx.createLinearGradient(0, by - 8, 0, by - 1);
-          chG.addColorStop(0, '#9C5E35');
-          chG.addColorStop(1, '#472512');
+          chG.addColorStop(0, '#C86F48');
+          chG.addColorStop(1, '#5F2B20');
           ctx.fillStyle = chG;
           ctx.beginPath();
           ctx.roundRect(bx - 25, by - 8, 50, 6.8, 2.5);
           ctx.fill();
-          ctx.fillStyle = '#334155';
+          ctx.fillStyle = '#2D315E';
           ctx.fillRect(bx - 25, by - 8, 4, 6.8);
           ctx.fillRect(bx + 21, by - 8, 4, 6.8);
 
-          // Torsion rope coil at pivot
-          ctx.fillStyle = '#B48C5E';
+          ctx.fillStyle = '#D9A773';
           ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#334155';
+          ctx.fillStyle = '#2D315E';
           ctx.beginPath(); ctx.arc(px, py, 2.1, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#94A3B8';
+          ctx.fillStyle = '#A5B4FC';
           ctx.beginPath(); ctx.arc(px - 0.5, py - 0.5, 0.9, 0, Math.PI * 2); ctx.fill();
 
-          // Spoked wooden wheels with iron rims
           [bx - 16.5, bx + 15.5].forEach(wx => {
             const wy = by - 1.5;
             const wr = 6.6;
-            ctx.fillStyle = '#334155';
+            ctx.fillStyle = '#2D315E';
             ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#6E3D1E';
+            ctx.fillStyle = '#8C452C';
             ctx.beginPath(); ctx.arc(wx, wy, wr - 1.1, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#05080F';
+            ctx.fillStyle = '#2C2045';
             ctx.beginPath(); ctx.arc(wx, wy, wr - 2.6, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = '#D6A474';
+            ctx.strokeStyle = '#F2BE8C';
             ctx.lineWidth = 1;
             for (let a = 0; a < 6; a++) {
               const rad = (a * 60 * Math.PI) / 180;
@@ -5007,17 +4979,17 @@ function doPost(e) {
               ctx.lineTo(wx + Math.cos(rad) * (wr - 2.2), wy + Math.sin(rad) * (wr - 2.2));
               ctx.stroke();
             }
-            ctx.fillStyle = '#94A3B8';
+            ctx.fillStyle = '#A5B4FC';
             ctx.beginPath(); ctx.arc(wx, wy, 1.8, 0, Math.PI * 2); ctx.fill();
           });
 
-          // Flying split-wood logs along parabolic arc
+          // 5. Flying split-wood logs along parabolic arc
           for (const fl of g.flyingLogs) {
             const p = Math.min(1, Math.max(0, fl.progress));
             const inv = 1 - p;
-            const sx = w * 0.78, sy = h * 0.74;
-            const ctrlX = w * 0.50, ctrlY = h * 0.16;
-            const ex = w * 0.21, ey = h * 0.79;
+            const sx = w * 0.77, sy = h * 0.77;
+            const ctrlX = w * 0.51, ctrlY = h * 0.16;
+            const ex = w * 0.25, ey = h * 0.83;
             const lx = inv * inv * sx + 2 * inv * p * ctrlX + p * p * ex;
             const ly = inv * inv * sy + 2 * inv * p * ctrlY + p * p * ey;
             const pp = Math.max(0, p - 0.07);
@@ -5025,8 +4997,8 @@ function doPost(e) {
             const plx = pi * pi * sx + 2 * pi * pp * ctrlX + pp * pp * ex;
             const ply = pi * pi * sy + 2 * pi * pp * ctrlY + pp * pp * ey;
             const tg = ctx.createLinearGradient(plx, ply, lx, ly);
-            tg.addColorStop(0, 'rgba(255, 193, 53, 0)');
-            tg.addColorStop(1, 'rgba(255, 193, 53, 0.42)');
+            tg.addColorStop(0, 'rgba(255, 225, 77, 0)');
+            tg.addColorStop(1, 'rgba(255, 225, 77, 0.50)');
             ctx.strokeStyle = tg;
             ctx.lineWidth = 2.6;
             ctx.lineCap = 'round';
@@ -5037,7 +5009,7 @@ function doPost(e) {
             drawLogPiece(lx, ly, 20, 6.0, -p * 440, 0.70);
           }
 
-          // Rising glowing embers & soft curling smoke plumes
+          // Rising glowing embers & soft lavender-tinted smoke plumes
           for (const sp of g.sparks) {
             const frac = Math.min(1, sp.life / sp.maxLife);
             const alpha = Math.max(0, 1 - frac);
@@ -5046,9 +5018,9 @@ function doPost(e) {
             if (sp.isSmoke) {
               const rad = sp.r * (1 + frac * 1.45);
               const sg = ctx.createRadialGradient(px2, py2, 1, px2, py2, rad);
-              sg.addColorStop(0, `rgba(203, 213, 225, ${alpha * 0.34})`);
-              sg.addColorStop(0.55, `rgba(148, 163, 184, ${alpha * 0.12})`);
-              sg.addColorStop(1, 'rgba(148, 163, 184, 0)');
+              sg.addColorStop(0, `rgba(233, 213, 255, ${alpha * 0.34})`);
+              sg.addColorStop(0.55, `rgba(167, 139, 250, ${alpha * 0.14})`);
+              sg.addColorStop(1, 'rgba(167, 139, 250, 0)');
               ctx.fillStyle = sg;
               ctx.beginPath();
               ctx.arc(px2, py2, rad, 0, Math.PI * 2);
@@ -5056,9 +5028,9 @@ function doPost(e) {
             } else {
               const er = sp.r * 2.2;
               const eg = ctx.createRadialGradient(px2, py2, 0.3, px2, py2, er);
-              eg.addColorStop(0, `rgba(255, 250, 224, ${alpha})`);
-              eg.addColorStop(0.55, `rgba(255, 193, 53, ${alpha * 0.55})`);
-              eg.addColorStop(1, 'rgba(255, 193, 53, 0)');
+              eg.addColorStop(0, `rgba(255, 252, 230, ${alpha})`);
+              eg.addColorStop(0.55, `rgba(255, 225, 77, ${alpha * 0.68})`);
+              eg.addColorStop(1, 'rgba(255, 225, 77, 0)');
               ctx.fillStyle = eg;
               ctx.beginPath();
               ctx.arc(px2, py2, er, 0, Math.PI * 2);
@@ -5066,14 +5038,14 @@ function doPost(e) {
             }
           }
 
-          // 2-depth diagonal rain + ground splash rings
+          // 2-depth diagonal twilight rain + lake & shore ripples
           if (g.rainIntensity > 0.02) {
             ctx.lineCap = 'round';
             for (const d of g.rainDrops) {
               const x1 = w * d.nx;
               const y1 = h * d.ny;
               ctx.lineWidth = d.near ? 1.25 : 0.8;
-              ctx.strokeStyle = `rgba(186, 230, 253, ${d.alpha * g.rainIntensity})`;
+              ctx.strokeStyle = `rgba(224, 231, 255, ${d.alpha * g.rainIntensity})`;
               ctx.beginPath();
               ctx.moveTo(x1, y1);
               ctx.lineTo(x1 - d.len * 0.23, y1 + d.len);
@@ -5082,15 +5054,15 @@ function doPost(e) {
             ctx.lineWidth = 0.9;
             for (const s of g.splashes) {
               const f = Math.min(1, s.life / s.maxLife);
-              const al = (1 - f) * 0.45 * g.rainIntensity;
-              ctx.strokeStyle = `rgba(186, 230, 253, ${al})`;
+              const al = (1 - f) * 0.50 * g.rainIntensity;
+              ctx.strokeStyle = `rgba(245, 208, 254, ${al})`;
               ctx.beginPath();
               ctx.ellipse(w * s.nx, h * s.ny, 2 + f * 5, 1 + f * 1.4, 0, 0, Math.PI * 2);
               ctx.stroke();
             }
           }
 
-          // Multi-branched realistic forked lightning
+          // Multi-branched forked lightning harmonized to twilight sky
           if (g.lightning && g.lightning.alpha > 0.01) {
             const al = g.lightning.alpha;
             const drawPath = (pts, color, width) => {
@@ -5105,18 +5077,18 @@ function doPost(e) {
               });
               ctx.stroke();
             };
-            drawPath(g.lightning.pts, `rgba(56, 189, 248, ${al * 0.25})`, 16);
-            drawPath(g.lightning.pts, `rgba(56, 189, 248, ${al * 0.62})`, 7);
-            drawPath(g.lightning.pts, `rgba(248, 250, 252, ${al})`, 2.4);
+            drawPath(g.lightning.pts, `rgba(196, 181, 253, ${al * 0.30})`, 16);
+            drawPath(g.lightning.pts, `rgba(196, 181, 253, ${al * 0.68})`, 7);
+            drawPath(g.lightning.pts, `rgba(255, 255, 255, ${al})`, 2.4);
             for (const br of g.lightning.branches) {
-              drawPath(br, `rgba(56, 189, 248, ${al * 0.40})`, 4.2);
-              drawPath(br, `rgba(248, 250, 252, ${al * 0.85})`, 1.3);
+              drawPath(br, `rgba(196, 181, 253, ${al * 0.45})`, 4.2);
+              drawPath(br, `rgba(255, 255, 255, ${al * 0.88})`, 1.3);
             }
             const imp = g.lightning.pts[g.lightning.pts.length - 1];
             const ig = ctx.createRadialGradient(w * imp.x, h * imp.y, 1, w * imp.x, h * imp.y, 28);
-            ig.addColorStop(0, `rgba(248, 250, 252, ${al * 0.90})`);
-            ig.addColorStop(0.5, `rgba(56, 189, 248, ${al * 0.35})`);
-            ig.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ig.addColorStop(0, `rgba(255, 255, 255, ${al * 0.92})`);
+            ig.addColorStop(0.5, `rgba(196, 181, 253, ${al * 0.42})`);
+            ig.addColorStop(1, 'rgba(196, 181, 253, 0)');
             ctx.fillStyle = ig;
             ctx.beginPath();
             ctx.arc(w * imp.x, h * imp.y, 28, 0, Math.PI * 2);
@@ -5154,8 +5126,8 @@ function doPost(e) {
             }
             if (g.fireLevel > 15 && Math.random() < dt * 2.2 * g.rainIntensity) {
               g.sparks.push({
-                nx: 0.21 + (Math.random() - 0.5) * 0.045,
-                ny: 0.72,
+                nx: 0.25 + (Math.random() - 0.5) * 0.045,
+                ny: 0.75,
                 vx: (Math.random() - 0.5) * 0.025,
                 vy: -(0.06 + Math.random() * 0.07),
                 life: 0,
@@ -5206,8 +5178,8 @@ function doPost(e) {
 
           if (g.fireLevel > 10 && Math.random() < dt * (2.6 + g.fireLevel * 0.065)) {
             g.sparks.push({
-              nx: 0.21 + (Math.random() - 0.5) * 0.04,
-              ny: 0.77,
+              nx: 0.25 + (Math.random() - 0.5) * 0.04,
+              ny: 0.79,
               vx: (Math.random() - 0.5) * 0.036,
               vy: -(0.09 + Math.random() * 0.13),
               life: 0,
@@ -5217,8 +5189,8 @@ function doPost(e) {
             });
           } else if (g.fireLevel <= 20 && Math.random() < dt * 4.2) {
             g.sparks.push({
-              nx: 0.21 + (Math.random() - 0.5) * 0.035,
-              ny: 0.78,
+              nx: 0.25 + (Math.random() - 0.5) * 0.035,
+              ny: 0.80,
               vx: (Math.random() - 0.5) * 0.024,
               vy: -(0.06 + Math.random() * 0.07),
               life: 0,
@@ -6788,7 +6760,112 @@ function doPost(e) {
       function syncBodyModalLock() {
         const hasOpen = !!(document.getElementById('modal-root').innerHTML.trim() || document.getElementById('modal-root-2').innerHTML.trim());
         document.body.classList.toggle('modal-open', hasOpen);
+        scheduleScrollLockSync();
       }
+
+      // Viewport & Overflow-Only Scroll Lock (keeps UI fixed unless content genuinely overflows)
+      let scrollLockRaf = 0;
+      function syncViewportHeight() {
+        const vv = window.visualViewport;
+        const h = vv ? Math.round(vv.height) : window.innerHeight;
+        if (h > 0) {
+          document.documentElement.style.setProperty('--app-h', `${h}px`);
+        }
+        if (window.scrollY !== 0 || window.scrollX !== 0) {
+          window.scrollTo(0, 0);
+        }
+      }
+
+      function syncScrollLockNow() {
+        syncViewportHeight();
+        const ma = document.getElementById('main-area');
+        if (ma) {
+          // Temporarily unlock to measure true overflow accurately
+          const wasLocked = ma.classList.contains('is-scroll-locked');
+          if (wasLocked) ma.classList.remove('is-scroll-locked');
+          const overflows = ma.scrollHeight > ma.clientHeight + 2;
+          if (!overflows) {
+            ma.classList.add('is-scroll-locked');
+            if (ma.scrollTop !== 0) ma.scrollTop = 0;
+          }
+        }
+        document.querySelectorAll('.modal-card').forEach((card) => {
+          card.classList.remove('is-scroll-locked');
+          if (card.scrollHeight <= card.clientHeight + 2) {
+            card.classList.add('is-scroll-locked');
+            if (card.scrollTop !== 0) card.scrollTop = 0;
+          }
+        });
+      }
+
+      function scheduleScrollLockSync() {
+        if (scrollLockRaf) cancelAnimationFrame(scrollLockRaf);
+        scrollLockRaf = requestAnimationFrame(() => {
+          scrollLockRaf = 0;
+          syncScrollLockNow();
+        });
+      }
+
+      window.addEventListener('resize', scheduleScrollLockSync);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', scheduleScrollLockSync);
+        window.visualViewport.addEventListener('scroll', () => {
+          if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
+        });
+      }
+      if (typeof ResizeObserver !== 'undefined') {
+        const appRootEl = document.getElementById('app-root');
+        if (appRootEl) {
+          const ro = new ResizeObserver(() => scheduleScrollLockSync());
+          ro.observe(appRootEl);
+        }
+      }
+      // Prevent iOS Safari rubber-band bounce on fixed areas and at top/bottom scroll edges
+      let lastTouchY = 0;
+      let lastTouchX = 0;
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length === 1) {
+          lastTouchY = e.touches[0].clientY;
+          lastTouchX = e.touches[0].clientX;
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches.length > 1) return;
+        const t = e.touches && e.touches[0];
+        const dy = t ? (t.clientY - lastTouchY) : 0;
+        const dx = t ? (t.clientX - lastTouchX) : 0;
+        if (t) {
+          lastTouchY = t.clientY;
+          lastTouchX = t.clientX;
+        }
+        let el = e.target;
+        while (el && el !== document.body && el !== document.documentElement) {
+          if (el.nodeType === 1) {
+            const tag = el.tagName;
+            if (tag === 'INPUT' && el.type === 'range') return;
+            const st = window.getComputedStyle(el);
+            const canX = (st.overflowX === 'auto' || st.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 1;
+            if (canX && Math.abs(dx) > Math.abs(dy)) return;
+            const canY = (st.overflowY === 'auto' || st.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1;
+            if (canY) {
+              const atTop = el.scrollTop <= 0;
+              const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+              if ((atTop && dy > 0) || (atBottom && dy < 0)) {
+                e.preventDefault();
+                return;
+              }
+              return;
+            }
+          }
+          el = el.parentElement;
+        }
+        e.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('focusout', () => {
+        setTimeout(syncScrollLockNow, 80);
+      });
 
       function openModal(title, innerHtml, onMount) {
         clearTimeout(modalCloseTimer);
@@ -6808,6 +6885,7 @@ function doPost(e) {
         document.getElementById('modal-x').onclick = closeModal;
         document.getElementById('modal-bg').onclick = (e) => { if (e.target.id === 'modal-bg') closeModal(); };
         if (onMount) onMount();
+        scheduleScrollLockSync();
       }
 
       function closeModal() {
@@ -6849,6 +6927,7 @@ function doPost(e) {
         document.getElementById('modal-x-2').onclick = dismiss;
         document.getElementById('modal-bg-2').onclick = (e) => { if (e.target.id === 'modal-bg-2') dismiss(); };
         if (onMount) onMount();
+        scheduleScrollLockSync();
       }
 
       function closeSecondaryModal() {
@@ -6889,10 +6968,13 @@ function doPost(e) {
         else if (state.tab === 'calendar') renderCalendarTab(root);
         else if (state.tab === 'settings') renderSettingsTab(root);
         if (viewChanged) {
+          const ma = document.getElementById('main-area');
+          if (ma) ma.scrollTop = 0;
           root.classList.remove('page-animate');
           void root.offsetWidth;
           root.classList.add('page-animate');
         }
+        scheduleScrollLockSync();
       }
 
       // Global Sidebar Quick Theme Control
@@ -6903,6 +6985,7 @@ function doPost(e) {
       };
       document.getElementById('sb-theme-btn')?.addEventListener('click', toggleQuickTheme);
 
+      syncViewportHeight();
       initApp();
     })();
   </script>

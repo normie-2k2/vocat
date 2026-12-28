@@ -15,6 +15,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -157,6 +159,7 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
         fontOption = preferences.fontOption,
         uiScale = preferences.uiScale
     ) {
+        CompositionLocalProvider(LocalOverscrollFactory provides null) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useNavigationRail = maxWidth >= 600.dp
             val activeLayer = when {
@@ -544,6 +547,7 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                     }
                 }
             }
+        }
         }
     }
 }

@@ -638,7 +638,7 @@ private fun MultipleChoicePracticeBody(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScrollIfNeeded(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
@@ -866,7 +866,7 @@ private fun DictationPracticeBody(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+            .verticalScrollIfNeeded(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
@@ -1141,7 +1141,7 @@ private fun ReadingClozePracticeBody(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScrollIfNeeded(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // Notice banner about local sample mode (Firebase disabled)

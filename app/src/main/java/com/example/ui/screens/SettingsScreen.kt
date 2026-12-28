@@ -234,11 +234,14 @@ fun SettingsScreen(
 
     val uiPercent = (preferences.uiScale * 100f).roundToInt()
 
+    val (listState, canScroll) = rememberOverflowLazyListState()
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
+            state = listState,
+            userScrollEnabled = canScroll,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 720.dp),
@@ -306,7 +309,6 @@ fun SettingsScreen(
                 )
             }
 
-            item { Spacer(modifier = Modifier.height(12.dp)) }
         }
     }
 
@@ -323,7 +325,7 @@ fun SettingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScrollIfNeeded()
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp)
                     .navigationBarsPadding(),
@@ -924,7 +926,7 @@ fun SettingsScreen(
             text = {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.verticalScroll(rememberScrollState())
+                    modifier = Modifier.verticalScrollIfNeeded()
                 ) {
                     Text(
                         text = "1. Mở Google Sheet → Tiện ích mở rộng → Apps Script.\n2. Dán mã bên dưới và lưu.\n3. Triển khai → Tệp triển khai mới → Ứng dụng web (Quyền: Bất kỳ ai) rồi dán URL vào ô trên.",

@@ -209,11 +209,14 @@ fun ProgressCalendarScreen(
         }
     }
 
+    val (listState, canScroll) = rememberOverflowLazyListState()
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
+            state = listState,
+            userScrollEnabled = canScroll,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 760.dp),
@@ -442,7 +445,6 @@ fun ProgressCalendarScreen(
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 }

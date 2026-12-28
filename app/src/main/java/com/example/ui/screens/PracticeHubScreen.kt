@@ -138,11 +138,14 @@ fun PracticeHubScreen(
         }
     }
 
+    val (listState, canScroll) = rememberOverflowLazyListState()
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
+            state = listState,
+            userScrollEnabled = canScroll,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 760.dp),
@@ -171,8 +174,6 @@ fun PracticeHubScreen(
                     }
                 )
             }
-
-            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 
@@ -570,7 +571,7 @@ fun PracticeConfigBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(410.dp)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScrollIfNeeded()
                     .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -1205,7 +1206,10 @@ private fun BookScopePickerDialog(
 
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
+                            val (shelvesListState, shelvesCanScroll) = rememberOverflowLazyListState()
                             LazyColumn(
+                                state = shelvesListState,
+                                userScrollEnabled = shelvesCanScroll,
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1343,7 +1347,10 @@ private fun BookScopePickerDialog(
 
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
+                            val (booksListState, booksCanScroll) = rememberOverflowLazyListState()
                             LazyColumn(
+                                state = booksListState,
+                                userScrollEnabled = booksCanScroll,
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()

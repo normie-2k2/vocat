@@ -123,11 +123,14 @@ fun VocabularyScreen(
     val totalWords = remember(shelvesWithBooks) { shelvesWithBooks.sumOf { it.totalWords } }
     val knownWords = remember(shelvesWithBooks) { shelvesWithBooks.sumOf { it.knownWords } }
 
+    val (listState, canScroll) = rememberOverflowLazyListState()
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
+            state = listState,
+            userScrollEnabled = canScroll,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 760.dp),
@@ -397,7 +400,6 @@ fun VocabularyScreen(
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 
@@ -467,7 +469,10 @@ fun VocabularyScreen(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
+                val (mgrState, mgrCanScroll) = rememberOverflowLazyListState()
                 LazyColumn(
+                    state = mgrState,
+                    userScrollEnabled = mgrCanScroll,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
                         .fillMaxWidth()

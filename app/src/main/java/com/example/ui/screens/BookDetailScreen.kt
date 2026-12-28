@@ -136,11 +136,14 @@ fun BookDetailScreen(
         }
     }
 
+    val (listState, canScroll) = rememberOverflowLazyListState()
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
+            state = listState,
+            userScrollEnabled = canScroll,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 760.dp),
@@ -400,7 +403,6 @@ fun BookDetailScreen(
                     }
                 }
             }
-            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 
@@ -534,7 +536,10 @@ fun BookDetailScreen(
             onDismissRequest = { moveWordTarget = null },
             title = { Text("Chuyển \"${word.english}\" sang sách") },
             text = {
+                val (moveState, moveCanScroll) = rememberOverflowLazyListState()
                 LazyColumn(
+                    state = moveState,
+                    userScrollEnabled = moveCanScroll,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.height(240.dp)
                 ) {
