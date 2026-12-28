@@ -1369,13 +1369,13 @@
     .cf-stage-wrap {
       position: relative;
       width: 100%;
-      height: 256px;
-      border-radius: 22px;
+      height: 196px;
+      border-radius: 18px;
       overflow: hidden;
-      border: 1.5px solid #283E6B;
-      background: #040814;
-      box-shadow: 0 10px 26px rgba(4, 8, 20, 0.35);
-      margin-bottom: 10px;
+      border: 1px solid #22365E;
+      background: #02050D;
+      box-shadow: 0 8px 22px rgba(2, 5, 13, 0.36);
+      margin-bottom: 8px;
     }
     .cf-canvas {
       width: 100%;
@@ -1384,84 +1384,84 @@
     }
     .cf-prompt-dock {
       position: absolute;
-      top: 14px;
-      right: 12px;
+      top: 10px;
+      right: 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      max-width: min(56%, 224px);
-      min-width: 132px;
+      max-width: min(50%, 184px);
+      min-width: 112px;
       z-index: 2;
     }
     .cf-prompt-card {
       width: 100%;
-      background: rgba(13, 27, 56, 0.86);
+      background: rgba(9, 21, 46, 0.84);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1.25px solid rgba(251, 191, 36, 0.62);
-      border-radius: 16px;
-      padding: 9px 12px;
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      border-radius: 12px;
+      padding: 6px 10px;
       text-align: center;
       color: #FFFFFF;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 2px;
       transition: border-color 180ms ease;
     }
     .cf-prompt-card.is-error {
       border-color: #38BDF8;
     }
     .cf-prompt-dir {
-      font-size: 0.66rem;
+      font-size: 0.6rem;
       font-weight: 800;
       letter-spacing: 0.04em;
       color: #FDE68A;
-      background: rgba(251, 191, 36, 0.2);
-      padding: 2px 7px;
+      background: rgba(251, 191, 36, 0.18);
+      padding: 1px 6px;
       border-radius: 999px;
     }
     .cf-prompt-word {
-      font-size: 1.06rem;
+      font-size: 0.94rem;
       font-weight: 800;
-      line-height: 1.24;
+      line-height: 1.22;
       color: #FFFFFF;
       word-break: break-word;
     }
     .cf-prompt-ipa {
-      font-size: 0.74rem;
+      font-size: 0.68rem;
       color: #93C5FD;
     }
     .cf-prompt-hint {
-      font-size: 0.74rem;
+      font-size: 0.68rem;
       font-weight: 700;
       color: #FCD34D;
     }
     .cf-prompt-stem {
-      width: 2px;
-      height: 12px;
-      background: rgba(251, 191, 36, 0.6);
+      width: 1.5px;
+      height: 8px;
+      background: rgba(251, 191, 36, 0.5);
     }
     .cf-combo-pill {
       position: absolute;
-      top: 12px;
-      left: 12px;
+      top: 8px;
+      left: 8px;
       z-index: 2;
-      padding: 4px 10px;
+      padding: 3px 8px;
       border-radius: 999px;
-      font-size: 0.74rem;
+      font-size: 0.7rem;
       font-weight: 800;
       color: #FFFFFF;
       background: rgba(249, 115, 22, 0.85);
     }
     .cf-feedback {
-      padding: 9px 12px;
-      border-radius: 12px;
-      font-size: 0.83rem;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 0.8rem;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .cf-feedback.ok {
       background: rgba(22, 163, 74, 0.13);
@@ -1493,7 +1493,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.21</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.22</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1521,7 +1521,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.21';
+      const APP_VERSION = 'p1.0.22';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -4229,23 +4229,28 @@ function doPost(e) {
           skyFlash: 0,
           flyingLogs: [],
           sparks: [],
+          splashes: [],
           lightning: null,
           winLogged: false,
-          stars: Array.from({ length: 36 }, (_, i) => ({
-            nx: 0.03 + ((i * 73 + 17) % 94) / 100,
-            ny: 0.05 + ((i * 41 + 11) % 56) / 100,
-            r: i % 6 === 0 ? 2.2 : (0.7 + ((i * 19) % 14) / 10),
-            phase: (i * 1.37) % 6.28,
-            speed: 1.1 + ((i * 29) % 22) / 10,
-            bright: i % 5 === 0
+          stars: Array.from({ length: 54 }, (_, i) => ({
+            nx: 0.02 + ((i * 67 + 19) % 96) / 100,
+            ny: 0.04 + ((i * 37 + 13) % 58) / 100,
+            r: i % 9 === 0 ? 1.85 : (0.45 + ((i * 23) % 10) / 10),
+            phase: (i * 1.41) % 6.28,
+            speed: 0.9 + ((i * 29) % 21) / 10,
+            tint: i % 3
           })),
-          rainDrops: Array.from({ length: 54 }, () => ({
-            nx: Math.random(),
-            ny: Math.random(),
-            len: 10 + Math.random() * 14,
-            speed: 1.05 + Math.random() * 0.85,
-            alpha: 0.32 + Math.random() * 0.35
-          }))
+          rainDrops: Array.from({ length: 64 }, (_, i) => {
+            const near = i % 3 === 0;
+            return {
+              nx: Math.random(),
+              ny: Math.random(),
+              len: near ? (10 + Math.random() * 11) : (5 + Math.random() * 7),
+              speed: near ? (1.35 + Math.random() * 0.65) : (0.88 + Math.random() * 0.5),
+              alpha: near ? (0.36 + Math.random() * 0.30) : (0.16 + Math.random() * 0.20),
+              near
+            };
+          })
         };
 
         root.innerHTML = `
@@ -4401,15 +4406,15 @@ function doPost(e) {
         function spawnSparks(count, isSmoke) {
           for (let i = 0; i < count; i++) {
             const angle = Math.random() * Math.PI - Math.PI;
-            const speed = isSmoke ? (0.05 + Math.random() * 0.08) : (0.12 + Math.random() * 0.24);
+            const speed = isSmoke ? (0.045 + Math.random() * 0.065) : (0.09 + Math.random() * 0.21);
             g.sparks.push({
-              nx: 0.22 + (Math.random() - 0.5) * 0.06,
-              ny: 0.74 + (Math.random() - 0.5) * 0.04,
-              vx: Math.cos(angle) * speed * (isSmoke ? 0.45 : 0.7),
-              vy: -Math.abs(Math.sin(angle) * speed) - (isSmoke ? 0.09 : 0.16),
+              nx: 0.21 + (Math.random() - 0.5) * 0.045,
+              ny: 0.78 + (Math.random() - 0.5) * 0.03,
+              vx: Math.cos(angle) * speed * (isSmoke ? 0.4 : 0.62),
+              vy: -Math.abs(Math.sin(angle) * speed) - (isSmoke ? 0.08 : 0.15),
               life: 0,
-              maxLife: isSmoke ? (0.7 + Math.random() * 0.7) : (0.45 + Math.random() * 0.55),
-              r: isSmoke ? (6 + Math.random() * 8) : (1.5 + Math.random() * 2.8),
+              maxLife: isSmoke ? (0.7 + Math.random() * 0.7) : (0.45 + Math.random() * 0.5),
+              r: isSmoke ? (5 + Math.random() * 6) : (1.0 + Math.random() * 1.9),
               isSmoke
             });
           }
@@ -4417,19 +4422,23 @@ function doPost(e) {
 
         function triggerLightning() {
           const pts = [];
-          const startX = 0.26 + (Math.random() - 0.5) * 0.08;
-          for (let i = 0; i <= 7; i++) {
-            const t = i / 7;
-            const jitter = (i === 0 || i === 7) ? 0 : (Math.random() - 0.5) * 0.075;
-            pts.push({ x: startX + (0.22 - startX) * t + jitter, y: 0.04 + 0.71 * t });
+          const startX = 0.25 + (Math.random() - 0.5) * 0.08;
+          for (let i = 0; i <= 9; i++) {
+            const t = i / 9;
+            const jitter = (i === 0 || i === 9) ? 0 : (Math.random() - 0.5) * 0.068;
+            pts.push({ x: startX + (0.21 - startX) * t + jitter, y: 0.03 + 0.76 * t });
           }
-          const b0 = pts[3];
+          const b1 = pts[3];
+          const b2 = pts[5];
           g.lightning = {
             pts,
-            branch: [b0, { x: b0.x + 0.045, y: b0.y + 0.09 }, { x: b0.x + 0.075, y: b0.y + 0.17 }],
+            branches: [
+              [b1, { x: b1.x + 0.042, y: b1.y + 0.08 }, { x: b1.x + 0.072, y: b1.y + 0.16 }],
+              [b2, { x: b2.x - 0.036, y: b2.y + 0.07 }, { x: b2.x - 0.058, y: b2.y + 0.13 }]
+            ],
             alpha: 1
           };
-          g.skyFlash = 0.78;
+          g.skyFlash = 0.82;
           g.screenShake = 1;
           spawnSparks(10, true);
         }
@@ -4542,6 +4551,23 @@ function doPost(e) {
           inputEl.focus();
         };
 
+        function drawStone(cx, cy, sw, sh, fireLit) {
+          const sg = ctx.createLinearGradient(cx, cy - sh / 2, cx, cy + sh / 2);
+          sg.addColorStop(0, '#3E4A5E');
+          sg.addColorStop(1, '#27303F');
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, sw / 2, sh / 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (fireLit > 0.05) {
+            ctx.strokeStyle = `rgba(255, 104, 18, ${0.38 * fireLit})`;
+            ctx.lineWidth = 1.05;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy - 0.4, sw / 2 - 0.7, sh / 2 - 0.5, 0, Math.PI * 1.12, Math.PI * 1.88);
+            ctx.stroke();
+          }
+        }
+
         function drawLogPiece(cx, cy, len, thick, angleDeg, lit) {
           ctx.save();
           ctx.translate(cx, cy);
@@ -4551,335 +4577,520 @@ function doPost(e) {
           const r = thick * 0.45;
           const grad = ctx.createLinearGradient(0, y, 0, y + thick);
           grad.addColorStop(0, '#9C5E35');
-          grad.addColorStop(0.5, '#703E1F');
-          grad.addColorStop(1, '#472512');
+          grad.addColorStop(0.45, '#6E3D1E');
+          grad.addColorStop(0.82, '#472512');
+          grad.addColorStop(1, '#2B150A');
           ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.roundRect(x, y, len, thick, r);
           ctx.fill();
+          // Bark striations
+          ctx.strokeStyle = 'rgba(43, 21, 10, 0.55)';
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(x + 4, y + thick * 0.42);
+          ctx.lineTo(x + len * 0.65, y + thick * 0.46);
+          ctx.moveTo(x + len * 0.25, y + thick * 0.72);
+          ctx.lineTo(x + len - 5, y + thick * 0.68);
+          ctx.stroke();
           if (lit > 0.05) {
-            ctx.strokeStyle = `rgba(255, 190, 46, ${0.5 * lit})`;
-            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = `rgba(255, 193, 53, ${0.52 * lit})`;
+            ctx.lineWidth = 1.15;
             ctx.beginPath();
-            ctx.moveTo(x + 5, y + 1.4);
-            ctx.lineTo(x + len - 5, y + 1.4);
+            ctx.moveTo(x + 4, y + 1.0);
+            ctx.lineTo(x + len - 5, y + 1.0);
             ctx.stroke();
           }
-          ctx.fillStyle = '#D5A172';
+          // Cut wood cross-section with growth ring
+          const endX = x + len - thick * 0.34;
+          ctx.fillStyle = '#D6A474';
           ctx.beginPath();
-          ctx.ellipse(x + len - thick * 0.36, 0, thick * 0.34, thick * 0.42, 0, 0, Math.PI * 2);
+          ctx.ellipse(endX, 0, thick * 0.32, thick * 0.42, 0, 0, Math.PI * 2);
           ctx.fill();
+          ctx.strokeStyle = 'rgba(110, 61, 30, 0.55)';
+          ctx.lineWidth = 0.65;
+          ctx.beginPath();
+          ctx.ellipse(endX, 0, thick * 0.16, thick * 0.24, 0, 0, Math.PI * 2);
+          ctx.stroke();
           ctx.restore();
         }
 
         function drawScene(w, h) {
-          const shakeX = g.screenShake > 0 ? Math.sin(g.timeSec * 65) * 7 * g.screenShake : 0;
-          const shakeY = g.screenShake > 0 ? Math.cos(g.timeSec * 58) * 4 * g.screenShake : 0;
+          const shakeX = g.screenShake > 0 ? Math.sin(g.timeSec * 68) * 5.5 * g.screenShake : 0;
+          const shakeY = g.screenShake > 0 ? Math.cos(g.timeSec * 60) * 3.2 * g.screenShake : 0;
           ctx.save();
           ctx.translate(shakeX, shakeY);
 
-          // Night sky gradient
+          // Multi-stop astronomical night sky
           const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.86);
-          skyGrad.addColorStop(0, '#040814');
-          skyGrad.addColorStop(0.52, '#0C1836');
-          skyGrad.addColorStop(1, '#172B54');
+          skyGrad.addColorStop(0, '#02050D');
+          skyGrad.addColorStop(0.35, '#071126');
+          skyGrad.addColorStop(0.72, '#102243');
+          skyGrad.addColorStop(1, '#1A3054');
           ctx.fillStyle = skyGrad;
-          ctx.fillRect(-12, -12, w + 24, h + 24);
+          ctx.fillRect(-10, -10, w + 20, h + 20);
+
+          // Subtle Milky Way nebula band
+          const clearSky = Math.max(0.15, 1 - g.rainIntensity * 0.78);
+          ctx.save();
+          ctx.translate(w * 0.45, h * 0.28);
+          ctx.rotate((-18 * Math.PI) / 180);
+          const mw = ctx.createRadialGradient(0, 0, 4, 0, 0, w * 0.44);
+          mw.addColorStop(0, `rgba(96, 165, 250, ${0.085 * clearSky})`);
+          mw.addColorStop(0.5, `rgba(129, 140, 248, ${0.04 * clearSky})`);
+          mw.addColorStop(1, 'rgba(96, 165, 250, 0)');
+          ctx.fillStyle = mw;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, w * 0.44, h * 0.22, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
 
           if (g.rainIntensity > 0.02) {
-            ctx.fillStyle = `rgba(8, 16, 32, ${0.42 * g.rainIntensity})`;
+            ctx.fillStyle = `rgba(6, 12, 24, ${0.46 * g.rainIntensity})`;
             ctx.fillRect(0, 0, w, h);
           }
 
-          // Crescent moon
-          const mx = w * 0.14;
-          const my = h * 0.17;
-          const moonVis = Math.max(0.3, 1 - g.rainIntensity * 0.55);
-          const moonGlow = ctx.createRadialGradient(mx, my, 2, mx, my, 36);
-          moonGlow.addColorStop(0, `rgba(254, 243, 199, ${0.34 * moonVis})`);
-          moonGlow.addColorStop(1, 'rgba(254, 243, 199, 0)');
+          // Photorealistic crescent moon with corona & earthshine
+          const mx = w * 0.12;
+          const my = h * 0.19;
+          const moonVis = Math.max(0.24, 1 - g.rainIntensity * 0.62);
+          const moonGlow = ctx.createRadialGradient(mx, my, 2, mx, my, 30);
+          moonGlow.addColorStop(0, `rgba(254, 243, 199, ${0.26 * moonVis})`);
+          moonGlow.addColorStop(0.55, `rgba(147, 197, 253, ${0.08 * moonVis})`);
+          moonGlow.addColorStop(1, 'rgba(147, 197, 253, 0)');
           ctx.fillStyle = moonGlow;
           ctx.beginPath();
-          ctx.arc(mx, my, 36, 0, Math.PI * 2);
+          ctx.arc(mx, my, 30, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = `rgba(254, 249, 195, ${0.92 * moonVis})`;
+          const mGrad = ctx.createRadialGradient(mx - 2, my - 1, 1, mx, my, 9.5);
+          mGrad.addColorStop(0, `rgba(255, 251, 235, ${0.95 * moonVis})`);
+          mGrad.addColorStop(1, `rgba(226, 232, 240, ${0.85 * moonVis})`);
+          ctx.fillStyle = mGrad;
           ctx.beginPath();
-          ctx.arc(mx, my, 11.5, 0, Math.PI * 2);
+          ctx.arc(mx, my, 9.5, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#040814';
+          ctx.fillStyle = 'rgba(6, 14, 33, 0.92)';
           ctx.beginPath();
-          ctx.arc(mx + 5.2, my - 2.4, 10, 0, Math.PI * 2);
+          ctx.arc(mx + 4.2, my - 1.8, 8.4, 0, Math.PI * 2);
           ctx.fill();
 
-          // Twinkling stars
+          // Multi-temperature stars + delicate cross diffraction glints
           for (const st of g.stars) {
-            const tw = 0.45 + 0.55 * Math.sin(g.timeSec * st.speed + st.phase);
-            const alpha = Math.max(0.12, tw * (1 - g.rainIntensity * 0.55));
+            const tw = 0.42 + 0.58 * Math.sin(g.timeSec * st.speed + st.phase);
+            const alpha = Math.max(0.08, tw * (1 - g.rainIntensity * 0.62));
             const sx = w * st.nx;
             const sy = h * st.ny;
-            if (st.bright) {
-              ctx.fillStyle = `rgba(219, 234, 254, ${alpha * 0.25})`;
+            const rgb = st.tint === 1 ? '255, 251, 235' : (st.tint === 2 ? '191, 219, 254' : '248, 250, 252');
+            if (st.r > 1.55) {
+              const gl = st.r * 2.9 * tw;
+              ctx.strokeStyle = `rgba(${rgb}, ${alpha * 0.45})`;
+              ctx.lineWidth = 0.7;
               ctx.beginPath();
-              ctx.arc(sx, sy, st.r * 2.8, 0, Math.PI * 2);
-              ctx.fill();
+              ctx.moveTo(sx - gl, sy); ctx.lineTo(sx + gl, sy);
+              ctx.moveTo(sx, sy - gl); ctx.lineTo(sx, sy + gl);
+              ctx.stroke();
             }
-            ctx.fillStyle = st.bright ? `rgba(255, 251, 235, ${alpha})` : `rgba(203, 213, 225, ${alpha})`;
+            ctx.fillStyle = `rgba(${rgb}, ${alpha})`;
             ctx.beginPath();
             ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
             ctx.fill();
           }
 
-          // Storm clouds when raining
+          // Volumetric layered storm clouds with lightning under-illumination
           if (g.rainIntensity > 0.03) {
-            const drift = Math.sin(g.timeSec * 0.6) * 8;
-            [[0.14, 0.07, 48], [0.30, 0.05, 58], [0.48, 0.08, 52], [0.68, 0.06, 54], [0.86, 0.08, 48]].forEach(([nx, ny, r]) => {
-              const cx = w * nx + drift;
-              const cy = h * ny;
-              const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, r * 1.4);
-              cg.addColorStop(0, `rgba(30, 41, 59, ${0.72 * g.rainIntensity})`);
+            const drift = Math.sin(g.timeSec * 0.48) * 9;
+            [[0.10, 0.06, 44], [0.24, 0.04, 52], [0.41, 0.07, 48], [0.60, 0.05, 52], [0.79, 0.07, 46], [0.94, 0.05, 42]].forEach(([nx, ny, r]) => {
+              const ccx = w * nx + drift;
+              const ccy = h * ny;
+              const cg = ctx.createRadialGradient(ccx, ccy, 3, ccx, ccy, r * 1.45);
+              cg.addColorStop(0, `rgba(15, 23, 42, ${0.84 * g.rainIntensity})`);
+              cg.addColorStop(0.55, `rgba(30, 41, 59, ${0.55 * g.rainIntensity})`);
               cg.addColorStop(1, 'rgba(30, 41, 59, 0)');
               ctx.fillStyle = cg;
               ctx.beginPath();
-              ctx.arc(cx, cy, r * 1.4, 0, Math.PI * 2);
+              ctx.arc(ccx, ccy, r * 1.45, 0, Math.PI * 2);
               ctx.fill();
+              if (g.skyFlash > 0.04) {
+                const fg = ctx.createRadialGradient(ccx, ccy + r * 0.35, 2, ccx, ccy + r * 0.35, r);
+                fg.addColorStop(0, `rgba(125, 211, 252, ${0.35 * g.skyFlash})`);
+                fg.addColorStop(1, 'rgba(125, 211, 252, 0)');
+                ctx.fillStyle = fg;
+                ctx.beginPath();
+                ctx.arc(ccx, ccy + r * 0.35, r, 0, Math.PI * 2);
+                ctx.fill();
+              }
             });
           }
 
           if (g.skyFlash > 0.01) {
-            ctx.fillStyle = `rgba(186, 230, 253, ${0.28 * g.skyFlash})`;
+            ctx.fillStyle = `rgba(186, 230, 253, ${0.24 * g.skyFlash})`;
             ctx.fillRect(0, 0, w, h);
           }
 
-          // Distant hills + ground
-          ctx.fillStyle = '#0A1429';
+          // Distant mountain ridge
+          ctx.fillStyle = '#091326';
           ctx.beginPath();
           ctx.moveTo(0, h * 0.78);
-          ctx.quadraticCurveTo(w * 0.24, h * 0.60, w * 0.50, h * 0.74);
-          ctx.quadraticCurveTo(w * 0.76, h * 0.62, w, h * 0.76);
+          ctx.quadraticCurveTo(w * 0.18, h * 0.62, w * 0.38, h * 0.74);
+          ctx.quadraticCurveTo(w * 0.58, h * 0.64, w * 0.82, h * 0.75);
+          ctx.quadraticCurveTo(w * 0.92, h * 0.70, w, h * 0.76);
           ctx.lineTo(w, h);
           ctx.lineTo(0, h);
           ctx.closePath();
           ctx.fill();
 
-          ctx.fillStyle = '#0E1624';
+          // Pine forest silhouettes along horizon
+          ctx.fillStyle = '#050B16';
+          const hbY = h * 0.84;
+          [[0.04, 22], [0.08, 17], [0.33, 15], [0.37, 20], [0.42, 14], [0.55, 16], [0.60, 22], [0.64, 15], [0.92, 19], [0.96, 24]].forEach(([nx, th]) => {
+            const tx = w * nx;
+            ctx.beginPath();
+            ctx.moveTo(tx, hbY - th);
+            ctx.lineTo(tx - th * 0.28, hbY - th * 0.45);
+            ctx.lineTo(tx - th * 0.14, hbY - th * 0.48);
+            ctx.lineTo(tx - th * 0.36, hbY);
+            ctx.lineTo(tx + th * 0.36, hbY);
+            ctx.lineTo(tx + th * 0.14, hbY - th * 0.48);
+            ctx.lineTo(tx + th * 0.28, hbY - th * 0.45);
+            ctx.closePath();
+            ctx.fill();
+          });
+
+          // Textured night forest ground
+          const gGrad = ctx.createLinearGradient(0, h * 0.83, 0, h);
+          gGrad.addColorStop(0, '#0B1220');
+          gGrad.addColorStop(1, '#05080F');
+          ctx.fillStyle = gGrad;
           ctx.fillRect(0, h * 0.83, w, h * 0.18);
 
-          // Left campfire glow
-          const cx = w * 0.22;
-          const gy = h * 0.84;
+          // Left campfire glow & ground-reflected firelight
+          const cx = w * 0.21;
+          const gy = h * 0.86;
           const norm = Math.max(0, Math.min(1, g.fireLevel / 100));
-          const warmth = Math.min(1.15, norm + g.fireSurge * 0.25);
-          if (warmth > 0.04) {
-            const gr = h * (0.28 + warmth * 0.34);
-            const gg = ctx.createRadialGradient(cx, gy - 16, 4, cx, gy - 16, gr);
-            gg.addColorStop(0, `rgba(255, 109, 20, ${0.34 * Math.min(1, warmth)})`);
-            gg.addColorStop(0.55, `rgba(217, 45, 0, ${0.12 * Math.min(1, warmth)})`);
-            gg.addColorStop(1, 'rgba(217, 45, 0, 0)');
+          const warmth = Math.min(1.15, norm + g.fireSurge * 0.22);
+          if (warmth > 0.03) {
+            const flGlow = 0.92 + 0.08 * Math.sin(g.timeSec * 12.4);
+            const gr = h * (0.30 + warmth * 0.42) * flGlow;
+            const gg = ctx.createRadialGradient(cx, gy - 12, 3, cx, gy - 12, gr);
+            gg.addColorStop(0, `rgba(255, 104, 18, ${0.34 * Math.min(1, warmth)})`);
+            gg.addColorStop(0.55, `rgba(200, 36, 0, ${0.12 * Math.min(1, warmth)})`);
+            gg.addColorStop(1, 'rgba(200, 36, 0, 0)');
             ctx.fillStyle = gg;
             ctx.beginPath();
-            ctx.arc(cx, gy - 16, gr, 0, Math.PI * 2);
+            ctx.arc(cx, gy - 12, gr, 0, Math.PI * 2);
+            ctx.fill();
+
+            const poolG = ctx.createRadialGradient(cx, gy + 3, 2, cx, gy + 3, w * (0.20 + warmth * 0.14));
+            poolG.addColorStop(0, `rgba(255, 193, 53, ${0.26 * Math.min(1, warmth)})`);
+            poolG.addColorStop(0.55, `rgba(200, 36, 0, ${0.08 * Math.min(1, warmth)})`);
+            poolG.addColorStop(1, 'rgba(200, 36, 0, 0)');
+            ctx.fillStyle = poolG;
+            ctx.beginPath();
+            ctx.ellipse(cx, gy + 3, w * 0.21, h * 0.075, 0, 0, Math.PI * 2);
             ctx.fill();
           }
 
-          // Ash + coals + back log
-          ctx.fillStyle = 'rgba(6, 9, 17, 0.8)';
+          // Ash pit + back hearth stones + glowing coal bed
+          ctx.fillStyle = 'rgba(3, 5, 10, 0.8)';
           ctx.beginPath();
-          ctx.ellipse(cx, gy + 2, 36, 7, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx, gy + 1.5, 30, 5.5, 0, 0, Math.PI * 2);
           ctx.fill();
-          if (norm > 0.03) {
-            const coalG = ctx.createRadialGradient(cx, gy, 2, cx, gy, 28);
-            coalG.addColorStop(0, `rgba(255, 109, 20, ${0.8 * norm})`);
-            coalG.addColorStop(1, 'rgba(217, 45, 0, 0)');
+          [[-22, -3], [-10, -5], [10, -5], [22, -3]].forEach(([dx, dy]) => drawStone(cx + dx, gy + dy, 7.5, 4.5, norm));
+
+          if (norm > 0.02) {
+            const coalG = ctx.createRadialGradient(cx, gy - 1, 2, cx, gy - 1, 22);
+            coalG.addColorStop(0, `rgba(255, 193, 53, ${0.75 * norm})`);
+            coalG.addColorStop(0.45, `rgba(255, 104, 18, ${0.65 * norm})`);
+            coalG.addColorStop(0.8, `rgba(200, 36, 0, ${0.30 * norm})`);
+            coalG.addColorStop(1, 'rgba(200, 36, 0, 0)');
             ctx.fillStyle = coalG;
             ctx.beginPath();
-            ctx.ellipse(cx, gy, 28, 7, 0, 0, Math.PI * 2);
+            ctx.ellipse(cx, gy - 1, 22, 5.5, 0, 0, Math.PI * 2);
             ctx.fill();
+            const cp = 0.7 + 0.3 * Math.sin(g.timeSec * 6.2);
+            ctx.fillStyle = `rgba(255, 193, 53, ${0.85 * norm * cp})`;
+            [[-8, -1], [-2, 1], [5, -1], [10, 1]].forEach(([dx, dy]) => {
+              ctx.beginPath();
+              ctx.arc(cx + dx, gy + dy, 1.9, 0, Math.PI * 2);
+              ctx.fill();
+            });
           }
-          drawLogPiece(cx, gy - 4, 52, 10, 11, norm);
 
-          // Scaling campfire flame
-          const fScale = norm <= 0.01 ? 0 : (0.32 + norm * 0.88 + g.fireSurge * 0.18);
+          drawLogPiece(cx, gy - 4, 36, 7.2, 10, norm);
+
+          // Compact, organic multi-layer campfire flame
+          const fScale = norm <= 0.01 ? 0 : (0.26 + norm * 0.72 + g.fireSurge * 0.14);
           if (fScale > 0.01) {
-            const baseY = gy - 5;
-            const sway = Math.sin(g.timeSec * 8.5) * 3.8;
-            const flick = 0.94 + 0.06 * Math.sin(g.timeSec * 14);
-            const fh = 82 * fScale * flick;
-            const fw = 32 * fScale;
+            const baseY = gy - 4;
+            const sway = Math.sin(g.timeSec * 7.8) * 2.6 + Math.sin(g.timeSec * 13.7) * 1.1;
+            const flick = 0.93 + 0.07 * Math.sin(g.timeSec * 15.2);
+            const fh = 56 * fScale * flick;
+            const fw = 21 * fScale;
 
-            if (norm >= 0.48) {
-              const ss = Math.min(1, Math.max(0.2, (norm - 0.42) / 0.58));
+            if (norm >= 0.32) {
+              const ss = Math.min(1, Math.max(0.25, (norm - 0.28) / 0.72));
+              const lw = Math.sin(g.timeSec * 10.2 + 1.2) * 2.2;
+              const rw = Math.sin(g.timeSec * 9.6 + 2.7) * 2.2;
               const sGrad = ctx.createLinearGradient(0, baseY - fh * 0.72, 0, baseY);
-              sGrad.addColorStop(0, 'rgba(255, 190, 46, 0.85)');
-              sGrad.addColorStop(1, '#D92D00');
+              sGrad.addColorStop(0, 'rgba(255, 193, 53, 0.78)');
+              sGrad.addColorStop(0.55, '#FF6812');
+              sGrad.addColorStop(1, '#C82400');
               ctx.fillStyle = sGrad;
               ctx.beginPath();
-              ctx.moveTo(cx - fw * 0.4, baseY);
-              ctx.bezierCurveTo(cx - fw * 1.35, baseY - fh * 0.3, cx - fw * 1.15 + sway * 0.5, baseY - fh * 0.65 * ss, cx - fw * 0.55 + sway * 0.8, baseY - fh * 0.72 * ss);
-              ctx.quadraticCurveTo(cx - fw * 0.2, baseY - fh * 0.32, cx - fw * 0.08, baseY);
+              ctx.moveTo(cx - fw * 0.35, baseY);
+              ctx.bezierCurveTo(cx - fw * 1.30, baseY - fh * 0.25, cx - fw * 1.05 + lw, baseY - fh * 0.62 * ss, cx - fw * 0.45 + sway * 0.7, baseY - fh * 0.72 * ss);
+              ctx.quadraticCurveTo(cx - fw * 0.14, baseY - fh * 0.32, cx - fw * 0.05, baseY);
               ctx.fill();
               ctx.beginPath();
-              ctx.moveTo(cx + fw * 0.4, baseY);
-              ctx.bezierCurveTo(cx + fw * 1.35, baseY - fh * 0.28, cx + fw * 1.12 + sway * 0.45, baseY - fh * 0.62 * ss, cx + fw * 0.52 + sway * 0.75, baseY - fh * 0.68 * ss);
-              ctx.quadraticCurveTo(cx + fw * 0.2, baseY - fh * 0.3, cx + fw * 0.08, baseY);
+              ctx.moveTo(cx + fw * 0.35, baseY);
+              ctx.bezierCurveTo(cx + fw * 1.28, baseY - fh * 0.24, cx + fw * 1.02 + rw, baseY - fh * 0.58 * ss, cx + fw * 0.42 + sway * 0.65, baseY - fh * 0.68 * ss);
+              ctx.quadraticCurveTo(cx + fw * 0.14, baseY - fh * 0.30, cx + fw * 0.05, baseY);
               ctx.fill();
             }
 
             const oGrad = ctx.createLinearGradient(0, baseY - fh, 0, baseY);
-            oGrad.addColorStop(0, '#FFBE2E');
-            oGrad.addColorStop(0.55, '#FF6D14');
-            oGrad.addColorStop(1, '#D92D00');
+            oGrad.addColorStop(0, 'rgba(255, 193, 53, 0.92)');
+            oGrad.addColorStop(0.55, '#FF6812');
+            oGrad.addColorStop(1, '#C82400');
             ctx.fillStyle = oGrad;
             ctx.beginPath();
-            ctx.moveTo(cx, baseY + 2);
-            ctx.bezierCurveTo(cx - fw * 1.15, baseY - fh * 0.14, cx - fw * 0.88, baseY - fh * 0.62, cx + sway, baseY - fh);
-            ctx.bezierCurveTo(cx + fw * 0.88, baseY - fh * 0.62, cx + fw * 1.15, baseY - fh * 0.14, cx, baseY + 2);
+            ctx.moveTo(cx, baseY + 1.5);
+            ctx.bezierCurveTo(cx - fw * 1.15, baseY - fh * 0.15, cx - fw * 0.80 - sway * 0.25, baseY - fh * 0.62, cx + sway, baseY - fh);
+            ctx.bezierCurveTo(cx + fw * 0.82 + sway * 0.2, baseY - fh * 0.58, cx + fw * 1.12, baseY - fh * 0.14, cx, baseY + 1.5);
             ctx.fill();
 
-            const iGrad = ctx.createLinearGradient(0, baseY - fh * 0.7, 0, baseY);
-            iGrad.addColorStop(0, '#FFF7CC');
-            iGrad.addColorStop(0.55, '#FFBE2E');
-            iGrad.addColorStop(1, '#FF6D14');
+            const iGrad = ctx.createLinearGradient(0, baseY - fh * 0.72, 0, baseY);
+            iGrad.addColorStop(0, '#FFFAE0');
+            iGrad.addColorStop(0.55, '#FFC135');
+            iGrad.addColorStop(1, '#FF6812');
             ctx.fillStyle = iGrad;
             ctx.beginPath();
             ctx.moveTo(cx, baseY);
-            ctx.bezierCurveTo(cx - fw * 0.65, baseY - fh * 0.12, cx - fw * 0.48, baseY - fh * 0.45, cx + sway * 0.55, baseY - fh * 0.7);
-            ctx.bezierCurveTo(cx + fw * 0.48, baseY - fh * 0.45, cx + fw * 0.65, baseY - fh * 0.12, cx, baseY);
+            ctx.bezierCurveTo(cx - fw * 0.64, baseY - fh * 0.12, cx - fw * 0.45, baseY - fh * 0.46, cx + sway * 0.58, baseY - fh * 0.72);
+            ctx.bezierCurveTo(cx + fw * 0.45, baseY - fh * 0.46, cx + fw * 0.64, baseY - fh * 0.12, cx, baseY);
             ctx.fill();
 
-            ctx.fillStyle = 'rgba(255, 247, 204, 0.92)';
+            ctx.fillStyle = 'rgba(255, 250, 224, 0.94)';
             ctx.beginPath();
             ctx.moveTo(cx, baseY - 1);
-            ctx.bezierCurveTo(cx - fw * 0.3, baseY - fh * 0.1, cx - fw * 0.2, baseY - fh * 0.28, cx + sway * 0.25, baseY - fh * 0.4);
-            ctx.bezierCurveTo(cx + fw * 0.2, baseY - fh * 0.28, cx + fw * 0.3, baseY - fh * 0.1, cx, baseY - 1);
+            ctx.bezierCurveTo(cx - fw * 0.30, baseY - fh * 0.10, cx - fw * 0.19, baseY - fh * 0.28, cx + sway * 0.26, baseY - fh * 0.40);
+            ctx.bezierCurveTo(cx + fw * 0.19, baseY - fh * 0.28, cx + fw * 0.30, baseY - fh * 0.10, cx, baseY - 1);
             ctx.fill();
+
+            if (norm > 0.55) {
+              const wy = baseY - fh - 4 - Math.sin(g.timeSec * 12) * 2.5;
+              ctx.fillStyle = `rgba(255, 193, 53, ${0.65 * Math.min(1, (norm - 0.5) * 2)})`;
+              ctx.beginPath();
+              ctx.ellipse(cx + sway * 1.15, wy + 3, 2.2, 3.2, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
 
-          drawLogPiece(cx - 4, gy + 1, 58, 11, 17, norm);
-          drawLogPiece(cx + 4, gy + 1, 58, 11, -18, norm);
+          drawLogPiece(cx - 3, gy, 42, 7.8, 16, norm);
+          drawLogPiece(cx + 3, gy, 42, 7.8, -17, norm);
+          [[-19, 4], [-7, 5.5], [7, 5.5], [19, 4]].forEach(([dx, dy]) => drawStone(cx + dx, gy + dy, 8.2, 4.6, norm));
 
-          // Right Wood Catapult / Launcher
-          const bx = w * 0.79;
-          const by = h * 0.85;
-          ctx.fillStyle = 'rgba(5, 8, 17, 0.72)';
+          // Compact Detailed Wooden Catapult (Right) with Spoked Wheels, Iron Brackets & Torsion Rope
+          const bx = w * 0.80;
+          const by = h * 0.87;
+          const fireGlow = Math.min(1, norm + g.fireSurge * 0.25);
+          ctx.fillStyle = 'rgba(3, 5, 10, 0.72)';
           ctx.beginPath();
-          ctx.ellipse(bx, by + 2, 42, 6, 0, 0, Math.PI * 2);
+          ctx.ellipse(bx, by + 1, 30, 4.2, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          const armDeg = 36 - 82 * Math.max(0, Math.sin(g.catapultKick * Math.PI));
-          const px = bx - 6;
-          const py = by - 11;
+          const armDeg = 35 - 84 * Math.max(0, Math.sin(g.catapultKick * Math.PI));
+          const px = bx - 4;
+          const py = by - 9;
           ctx.save();
           ctx.translate(px, py);
           ctx.rotate((armDeg * Math.PI) / 180);
-          ctx.fillStyle = '#8B532C';
+          const armG = ctx.createLinearGradient(-3, 0, 3, 0);
+          armG.addColorStop(0, '#472512');
+          armG.addColorStop(0.5, '#9C5E35');
+          armG.addColorStop(1, '#6E3D1E');
+          ctx.fillStyle = armG;
           ctx.beginPath();
-          ctx.roundRect(-4, -52, 8, 56, 3);
+          ctx.roundRect(-2.6, -38, 5.2, 41, 2);
           ctx.fill();
+          if (fireGlow > 0.05) {
+            ctx.strokeStyle = `rgba(255, 193, 53, ${0.32 * fireGlow})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(-2.4, -36);
+            ctx.lineTo(-2.4, -6);
+            ctx.stroke();
+          }
+          // Rope lashing wraps
+          ctx.strokeStyle = '#B48C5E';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(-3.2, -34); ctx.lineTo(3.2, -34);
+          ctx.moveTo(-3.2, -31.5); ctx.lineTo(3.2, -31.5);
+          ctx.stroke();
+          // Curved wooden spoon cup
           ctx.fillStyle = '#472512';
           ctx.beginPath();
-          ctx.roundRect(-13, -58, 26, 9, 4);
+          ctx.moveTo(-9.5, -42);
+          ctx.quadraticCurveTo(0, -36, 9.5, -42);
+          ctx.lineTo(7.5, -37.5);
+          ctx.quadraticCurveTo(0, -33, -7.5, -37.5);
+          ctx.closePath();
           ctx.fill();
           if (g.phase === 'playing' && g.catapultKick < 0.25) {
-            drawLogPiece(0, -60, 26, 8, -8, 0.25);
+            drawLogPiece(0, -43.5, 19, 5.6, -8, 0.25 + fireGlow * 0.2);
           }
           ctx.restore();
 
           // A-frame
-          ctx.strokeStyle = '#703E1F';
-          ctx.lineWidth = 6;
+          ctx.strokeStyle = '#6E3D1E';
+          ctx.lineWidth = 4.6;
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
           ctx.beginPath();
-          ctx.moveTo(bx - 22, by - 5);
-          ctx.lineTo(bx - 7, by - 32);
-          ctx.lineTo(bx + 17, by - 5);
+          ctx.moveTo(bx - 17, by - 4);
+          ctx.lineTo(bx - 6, by - 24);
+          ctx.lineTo(bx + 12, by - 4);
+          ctx.stroke();
+          if (fireGlow > 0.05) {
+            ctx.strokeStyle = `rgba(255, 193, 53, ${0.35 * fireGlow})`;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(bx - 17.5, by - 5);
+            ctx.lineTo(bx - 6.5, by - 24);
+            ctx.stroke();
+          }
+          // Crossbar rope pad
+          ctx.strokeStyle = '#B48C5E';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(bx - 10, by - 22);
+          ctx.lineTo(bx - 2, by - 22);
           ctx.stroke();
 
-          // Chassis
-          ctx.fillStyle = '#6B3E1F';
+          // Chassis with iron end-brackets
+          const chG = ctx.createLinearGradient(0, by - 8, 0, by - 1);
+          chG.addColorStop(0, '#9C5E35');
+          chG.addColorStop(1, '#472512');
+          ctx.fillStyle = chG;
           ctx.beginPath();
-          ctx.roundRect(bx - 34, by - 10, 68, 9, 4);
+          ctx.roundRect(bx - 25, by - 8, 50, 6.8, 2.5);
           ctx.fill();
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(bx - 25, by - 8, 4, 6.8);
+          ctx.fillRect(bx + 21, by - 8, 4, 6.8);
 
-          // Wheels
-          [bx - 22, bx + 20].forEach(wx => {
-            ctx.fillStyle = '#472512';
-            ctx.beginPath();
-            ctx.arc(wx, by - 1, 9, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#D5A172';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.arc(wx, by - 1, 5.8, 0, Math.PI * 2);
-            ctx.stroke();
+          // Torsion rope coil at pivot
+          ctx.fillStyle = '#B48C5E';
+          ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#334155';
+          ctx.beginPath(); ctx.arc(px, py, 2.1, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#94A3B8';
+          ctx.beginPath(); ctx.arc(px - 0.5, py - 0.5, 0.9, 0, Math.PI * 2); ctx.fill();
+
+          // Spoked wooden wheels with iron rims
+          [bx - 16.5, bx + 15.5].forEach(wx => {
+            const wy = by - 1.5;
+            const wr = 6.6;
+            ctx.fillStyle = '#334155';
+            ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#6E3D1E';
+            ctx.beginPath(); ctx.arc(wx, wy, wr - 1.1, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#05080F';
+            ctx.beginPath(); ctx.arc(wx, wy, wr - 2.6, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#D6A474';
+            ctx.lineWidth = 1;
+            for (let a = 0; a < 6; a++) {
+              const rad = (a * 60 * Math.PI) / 180;
+              ctx.beginPath();
+              ctx.moveTo(wx, wy);
+              ctx.lineTo(wx + Math.cos(rad) * (wr - 2.2), wy + Math.sin(rad) * (wr - 2.2));
+              ctx.stroke();
+            }
             ctx.fillStyle = '#94A3B8';
-            ctx.beginPath();
-            ctx.arc(wx, by - 1, 2.4, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(wx, wy, 1.8, 0, Math.PI * 2); ctx.fill();
           });
 
-          // Flying wood logs along parabolic arc from right catapult -> left campfire
+          // Flying split-wood logs along parabolic arc
           for (const fl of g.flyingLogs) {
             const p = Math.min(1, Math.max(0, fl.progress));
             const inv = 1 - p;
-            const sx = w * 0.77, sy = h * 0.70;
-            const ctrlX = w * 0.50, ctrlY = h * 0.14;
-            const ex = w * 0.22, ey = h * 0.76;
+            const sx = w * 0.78, sy = h * 0.74;
+            const ctrlX = w * 0.50, ctrlY = h * 0.16;
+            const ex = w * 0.21, ey = h * 0.79;
             const lx = inv * inv * sx + 2 * inv * p * ctrlX + p * p * ex;
             const ly = inv * inv * sy + 2 * inv * p * ctrlY + p * p * ey;
-            const pp = Math.max(0, p - 0.08);
+            const pp = Math.max(0, p - 0.07);
             const pi = 1 - pp;
             const plx = pi * pi * sx + 2 * pi * pp * ctrlX + pp * pp * ex;
             const ply = pi * pi * sy + 2 * pi * pp * ctrlY + pp * pp * ey;
-            ctx.strokeStyle = `rgba(255, 190, 46, ${0.45 * (1 - p * 0.3)})`;
-            ctx.lineWidth = 3.5;
+            const tg = ctx.createLinearGradient(plx, ply, lx, ly);
+            tg.addColorStop(0, 'rgba(255, 193, 53, 0)');
+            tg.addColorStop(1, 'rgba(255, 193, 53, 0.42)');
+            ctx.strokeStyle = tg;
+            ctx.lineWidth = 2.6;
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(plx, ply);
             ctx.lineTo(lx, ly);
             ctx.stroke();
-            drawLogPiece(lx, ly, 30, 9, -p * 420, 0.65);
+            drawLogPiece(lx, ly, 20, 6.0, -p * 440, 0.70);
           }
 
-          // Sparks & smoke
+          // Rising glowing embers & soft curling smoke plumes
           for (const sp of g.sparks) {
             const frac = Math.min(1, sp.life / sp.maxLife);
             const alpha = Math.max(0, 1 - frac);
             const px2 = w * sp.nx;
             const py2 = h * sp.ny;
             if (sp.isSmoke) {
-              const rad = sp.r * (1 + frac * 1.3);
+              const rad = sp.r * (1 + frac * 1.45);
               const sg = ctx.createRadialGradient(px2, py2, 1, px2, py2, rad);
-              sg.addColorStop(0, `rgba(203, 213, 225, ${alpha * 0.42})`);
-              sg.addColorStop(1, 'rgba(203, 213, 225, 0)');
+              sg.addColorStop(0, `rgba(203, 213, 225, ${alpha * 0.34})`);
+              sg.addColorStop(0.55, `rgba(148, 163, 184, ${alpha * 0.12})`);
+              sg.addColorStop(1, 'rgba(148, 163, 184, 0)');
               ctx.fillStyle = sg;
               ctx.beginPath();
               ctx.arc(px2, py2, rad, 0, Math.PI * 2);
               ctx.fill();
             } else {
-              ctx.fillStyle = frac < 0.4 ? `rgba(255, 247, 204, ${alpha})` : `rgba(255, 190, 46, ${alpha * 0.9})`;
+              const er = sp.r * 2.2;
+              const eg = ctx.createRadialGradient(px2, py2, 0.3, px2, py2, er);
+              eg.addColorStop(0, `rgba(255, 250, 224, ${alpha})`);
+              eg.addColorStop(0.55, `rgba(255, 193, 53, ${alpha * 0.55})`);
+              eg.addColorStop(1, 'rgba(255, 193, 53, 0)');
+              ctx.fillStyle = eg;
               ctx.beginPath();
-              ctx.arc(px2, py2, sp.r * (1 - frac * 0.4), 0, Math.PI * 2);
+              ctx.arc(px2, py2, er, 0, Math.PI * 2);
               ctx.fill();
             }
           }
 
-          // Diagonal rain streaks
+          // 2-depth diagonal rain + ground splash rings
           if (g.rainIntensity > 0.02) {
             ctx.lineCap = 'round';
-            ctx.lineWidth = 1.4;
             for (const d of g.rainDrops) {
               const x1 = w * d.nx;
               const y1 = h * d.ny;
+              ctx.lineWidth = d.near ? 1.25 : 0.8;
               ctx.strokeStyle = `rgba(186, 230, 253, ${d.alpha * g.rainIntensity})`;
               ctx.beginPath();
               ctx.moveTo(x1, y1);
-              ctx.lineTo(x1 - d.len * 0.24, y1 + d.len);
+              ctx.lineTo(x1 - d.len * 0.23, y1 + d.len);
+              ctx.stroke();
+            }
+            ctx.lineWidth = 0.9;
+            for (const s of g.splashes) {
+              const f = Math.min(1, s.life / s.maxLife);
+              const al = (1 - f) * 0.45 * g.rainIntensity;
+              ctx.strokeStyle = `rgba(186, 230, 253, ${al})`;
+              ctx.beginPath();
+              ctx.ellipse(w * s.nx, h * s.ny, 2 + f * 5, 1 + f * 1.4, 0, 0, Math.PI * 2);
               ctx.stroke();
             }
           }
 
-          // Jagged Lightning bolt onto campfire
+          // Multi-branched realistic forked lightning
           if (g.lightning && g.lightning.alpha > 0.01) {
             const al = g.lightning.alpha;
             const drawPath = (pts, color, width) => {
@@ -4894,18 +5105,21 @@ function doPost(e) {
               });
               ctx.stroke();
             };
-            drawPath(g.lightning.pts, `rgba(56, 189, 248, ${al * 0.55})`, 10);
-            drawPath(g.lightning.pts, `rgba(240, 249, 255, ${al})`, 3.2);
-            drawPath(g.lightning.branch, `rgba(56, 189, 248, ${al * 0.42})`, 4.5);
-            drawPath(g.lightning.branch, `rgba(240, 249, 255, ${al * 0.85})`, 1.7);
+            drawPath(g.lightning.pts, `rgba(56, 189, 248, ${al * 0.25})`, 16);
+            drawPath(g.lightning.pts, `rgba(56, 189, 248, ${al * 0.62})`, 7);
+            drawPath(g.lightning.pts, `rgba(248, 250, 252, ${al})`, 2.4);
+            for (const br of g.lightning.branches) {
+              drawPath(br, `rgba(56, 189, 248, ${al * 0.40})`, 4.2);
+              drawPath(br, `rgba(248, 250, 252, ${al * 0.85})`, 1.3);
+            }
             const imp = g.lightning.pts[g.lightning.pts.length - 1];
-            const ig = ctx.createRadialGradient(w * imp.x, h * imp.y, 2, w * imp.x, h * imp.y, 34);
-            ig.addColorStop(0, `rgba(240, 249, 255, ${al * 0.85})`);
+            const ig = ctx.createRadialGradient(w * imp.x, h * imp.y, 1, w * imp.x, h * imp.y, 28);
+            ig.addColorStop(0, `rgba(248, 250, 252, ${al * 0.90})`);
             ig.addColorStop(0.5, `rgba(56, 189, 248, ${al * 0.35})`);
             ig.addColorStop(1, 'rgba(56, 189, 248, 0)');
             ctx.fillStyle = ig;
             ctx.beginPath();
-            ctx.arc(w * imp.x, h * imp.y, 34, 0, Math.PI * 2);
+            ctx.arc(w * imp.x, h * imp.y, 28, 0, Math.PI * 2);
             ctx.fill();
           }
 
@@ -4929,9 +5143,32 @@ function doPost(e) {
             for (const d of g.rainDrops) {
               d.ny += d.speed * dt;
               d.nx -= d.speed * 0.22 * dt;
-              if (d.ny > 0.88) { d.ny = -0.05; d.nx = Math.random() * 1.15; }
-              if (d.nx < -0.05) d.nx += 1.15;
+              if (d.ny > 0.87) {
+                if (d.near && g.splashes.length < 16 && Math.random() < 0.35) {
+                  g.splashes.push({ nx: Math.max(0.04, Math.min(0.96, d.nx)), ny: 0.86 + Math.random() * 0.04, life: 0, maxLife: 0.24 });
+                }
+                d.ny = -0.05;
+                d.nx = Math.random() * 1.18;
+              }
+              if (d.nx < -0.05) d.nx += 1.18;
             }
+            if (g.fireLevel > 15 && Math.random() < dt * 2.2 * g.rainIntensity) {
+              g.sparks.push({
+                nx: 0.21 + (Math.random() - 0.5) * 0.045,
+                ny: 0.72,
+                vx: (Math.random() - 0.5) * 0.025,
+                vy: -(0.06 + Math.random() * 0.07),
+                life: 0,
+                maxLife: 0.85,
+                r: 4.5 + Math.random() * 5.5,
+                isSmoke: true
+              });
+            }
+          }
+
+          for (let i = g.splashes.length - 1; i >= 0; i--) {
+            g.splashes[i].life += dt;
+            if (g.splashes[i].life >= g.splashes[i].maxLife) g.splashes.splice(i, 1);
           }
 
           if (g.phase === 'playing' && g.hasStartedRain) {
@@ -4939,7 +5176,7 @@ function doPost(e) {
             if (g.fireLevel <= 0) {
               g.fireLevel = 0;
               g.phase = 'lost';
-              spawnSparks(14, true);
+              spawnSparks(12, true);
               syncPromptUi();
             }
           } else if (g.phase === 'won') {
@@ -4948,10 +5185,10 @@ function doPost(e) {
 
           if (g.catapultKick > 0) g.catapultKick = Math.max(0, g.catapultKick - dt * 2.8);
           if (g.fireSurge > 0) g.fireSurge = Math.max(0, g.fireSurge - dt * 2.2);
-          if (g.screenShake > 0) g.screenShake = Math.max(0, g.screenShake - dt * 3.4);
-          if (g.skyFlash > 0) g.skyFlash = Math.max(0, g.skyFlash - dt * 2.8);
+          if (g.screenShake > 0) g.screenShake = Math.max(0, g.screenShake - dt * 3.6);
+          if (g.skyFlash > 0) g.skyFlash = Math.max(0, g.skyFlash - dt * 2.9);
           if (g.lightning) {
-            g.lightning.alpha = Math.max(0, g.lightning.alpha - dt * 2.2);
+            g.lightning.alpha = Math.max(0, g.lightning.alpha - dt * 2.3);
             if (g.lightning.alpha <= 0) g.lightning = null;
           }
 
@@ -4962,31 +5199,31 @@ function doPost(e) {
               if (g.phase !== 'lost') {
                 g.fireLevel = Math.min(100, g.fireLevel + 22);
                 g.fireSurge = 1;
-                spawnSparks(16, false);
+                spawnSparks(14, false);
               }
             }
           }
 
-          if (g.fireLevel > 12 && Math.random() < dt * (3 + g.fireLevel * 0.08)) {
+          if (g.fireLevel > 10 && Math.random() < dt * (2.6 + g.fireLevel * 0.065)) {
             g.sparks.push({
-              nx: 0.22 + (Math.random() - 0.5) * 0.06,
-              ny: 0.72,
-              vx: (Math.random() - 0.5) * 0.045,
-              vy: -(0.10 + Math.random() * 0.14),
+              nx: 0.21 + (Math.random() - 0.5) * 0.04,
+              ny: 0.77,
+              vx: (Math.random() - 0.5) * 0.036,
+              vy: -(0.09 + Math.random() * 0.13),
               life: 0,
-              maxLife: 0.55 + Math.random() * 0.7,
-              r: 1.2 + Math.random() * 2.2,
+              maxLife: 0.55 + Math.random() * 0.65,
+              r: 0.9 + Math.random() * 1.5,
               isSmoke: false
             });
-          } else if (g.fireLevel <= 22 && Math.random() < dt * 5) {
+          } else if (g.fireLevel <= 20 && Math.random() < dt * 4.2) {
             g.sparks.push({
-              nx: 0.22 + (Math.random() - 0.5) * 0.04,
-              ny: 0.74,
-              vx: (Math.random() - 0.5) * 0.03,
-              vy: -(0.07 + Math.random() * 0.08),
+              nx: 0.21 + (Math.random() - 0.5) * 0.035,
+              ny: 0.78,
+              vx: (Math.random() - 0.5) * 0.024,
+              vy: -(0.06 + Math.random() * 0.07),
               life: 0,
-              maxLife: 0.8 + Math.random() * 0.9,
-              r: 6 + Math.random() * 7,
+              maxLife: 0.75 + Math.random() * 0.85,
+              r: 4.5 + Math.random() * 5.5,
               isSmoke: true
             });
           }
@@ -4997,19 +5234,17 @@ function doPost(e) {
             if (sp.life >= sp.maxLife) {
               g.sparks.splice(i, 1);
             } else {
-              sp.nx += sp.vx * dt;
+              sp.nx += sp.vx * dt + (sp.isSmoke ? Math.sin(g.timeSec * 2.8 + sp.life * 4) * 0.012 * dt : 0);
               sp.ny += sp.vy * dt;
-              if (!sp.isSmoke) sp.vy += 0.06 * dt;
+              if (!sp.isSmoke) sp.vy += 0.045 * dt;
             }
           }
 
-          // Update HUD fire bar
           const pct = Math.round(g.fireLevel);
           fireFillEl.style.width = `${pct}%`;
           firePctEl.textContent = `${pct}%`;
           firePctEl.style.color = pct >= 55 ? '#F97316' : (pct >= 25 ? '#EAB308' : '#EF4444');
 
-          // High-DPI canvas resize & draw
           const rect = canvas.getBoundingClientRect();
           const dpr = Math.min(window.devicePixelRatio || 1, 2);
           const cw = Math.max(1, Math.round(rect.width * dpr));

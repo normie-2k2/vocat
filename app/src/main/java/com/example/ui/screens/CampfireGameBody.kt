@@ -103,7 +103,7 @@ private data class StarSpec(
     val radius: Float,
     val phase: Float,
     val speed: Float,
-    val bright: Boolean
+    val tint: Int // 0 = white, 1 = warm gold, 2 = pale blue
 )
 
 private data class RainDrop(
@@ -111,12 +111,20 @@ private data class RainDrop(
     var ny: Float,
     val len: Float,
     val speed: Float,
-    val alpha: Float
+    val alpha: Float,
+    val near: Boolean
+)
+
+private data class RainSplash(
+    val nx: Float,
+    val ny: Float,
+    var life: Float,
+    val maxLife: Float = 0.24f
 )
 
 private data class FlyingWoodLog(
     var progress: Float,
-    val duration: Float = 0.54f
+    val duration: Float = 0.56f
 )
 
 private data class FireSpark(
@@ -132,27 +140,35 @@ private data class FireSpark(
 
 private data class LightningState(
     val points: List<Offset>,
-    val branch: List<Offset>,
+    val branches: List<List<Offset>>,
     var alpha: Float
 )
 
-// Semantic night-sky & campfire palette (vivid across Light, Dark, and Monochrome themes)
-private val NightSkyTop = Color(0xFF040814)
-private val NightSkyMid = Color(0xFF0C1836)
-private val NightSkyHorizon = Color(0xFF172B54)
-private val StormSkyTint = Color(0xFF081020)
-private val HillBackColor = Color(0xFF0A1429)
-private val HillFrontColor = Color(0xFF070F1E)
-private val GroundColor = Color(0xFF0E1624)
+// Semantic night-sky & campfire realism palette
+private val NightSkyZenith = Color(0xFF02050D)
+private val NightSkyUpper = Color(0xFF071126)
+private val NightSkyLower = Color(0xFF102243)
+private val NightSkyHorizon = Color(0xFF1A3054)
+private val StormSkyTint = Color(0xFF060C18)
+private val RidgeFarColor = Color(0xFF091326)
+private val ForestColor = Color(0xFF050B16)
+private val GroundTopColor = Color(0xFF0B1220)
+private val GroundDeepColor = Color(0xFF05080F)
+private val GameWoodChar = Color(0xFF2B150A)
 private val GameWoodDark = Color(0xFF472512)
-private val GameWoodMid = Color(0xFF703E1F)
+private val GameWoodMid = Color(0xFF6E3D1E)
 private val GameWoodLight = Color(0xFF9C5E35)
-private val GameWoodCut = Color(0xFFD5A172)
-private val GameFireDeep = Color(0xFFD92D00)
-private val GameFireMid = Color(0xFFFF6D14)
-private val GameFireGold = Color(0xFFFFBE2E)
-private val GameFireCore = Color(0xFFFFF7CC)
-private val GameBoltCore = Color(0xFFF0F9FF)
+private val GameWoodCut = Color(0xFFD6A474)
+private val IronDark = Color(0xFF334155)
+private val IronHighlight = Color(0xFF94A3B8)
+private val RopeColor = Color(0xFFB48C5E)
+private val StoneDark = Color(0xFF27303F)
+private val StoneMid = Color(0xFF3E4A5E)
+private val GameFireDeep = Color(0xFFC82400)
+private val GameFireMid = Color(0xFFFF6812)
+private val GameFireGold = Color(0xFFFFC135)
+private val GameFireCore = Color(0xFFFFFAE0)
+private val GameBoltCore = Color(0xFFF8FAFC)
 private val GameBoltGlow = Color(0xFF38BDF8)
 
 private fun normalizeCampfireText(raw: String): String {
@@ -189,7 +205,6 @@ private fun isCampfireAnswerCorrect(input: String, item: GamePromptItem): Boolea
 
     if (variants.any { it == typed }) return true
 
-    // For Vietnamese answers, also allow forgiving diacritic-less typing if user types quickly on EN keyboard
     if (item.promptIsEnglish) {
         val typedLoose = stripDiacriticsForLooseCheck(typed)
         if (typedLoose.length >= 2) {
@@ -261,31 +276,34 @@ fun CampfireGameBody(
 
     val flyingLogs = remember(keyNonce) { mutableStateListOf<FlyingWoodLog>() }
     val sparks = remember(keyNonce) { mutableStateListOf<FireSpark>() }
+    val splashes = remember(keyNonce) { mutableStateListOf<RainSplash>() }
     var activeLightning by remember(keyNonce) { mutableStateOf<LightningState?>(null) }
 
     val stars = remember {
         val rng = Random(2026)
-        List(36) { i ->
+        List(54) { i ->
             StarSpec(
-                nx = rng.nextFloat().coerceIn(0.03f, 0.97f),
-                ny = rng.nextFloat().coerceIn(0.05f, 0.62f),
-                radius = if (i % 6 == 0) 2.3f else rng.nextFloat() * 1.4f + 0.7f,
+                nx = rng.nextFloat().coerceIn(0.02f, 0.98f),
+                ny = rng.nextFloat().coerceIn(0.04f, 0.64f),
+                radius = if (i % 9 == 0) 1.85f else rng.nextFloat() * 1.05f + 0.45f,
                 phase = rng.nextFloat() * 6.28f,
-                speed = rng.nextFloat() * 2.2f + 1.1f,
-                bright = i % 5 == 0
+                speed = rng.nextFloat() * 2.1f + 0.9f,
+                tint = i % 3
             )
         }
     }
 
     val rainDrops = remember {
         val rng = Random(4242)
-        List(54) {
+        List(64) { i ->
+            val near = i % 3 == 0
             RainDrop(
                 nx = rng.nextFloat(),
                 ny = rng.nextFloat(),
-                len = rng.nextFloat() * 14f + 10f,
-                speed = rng.nextFloat() * 0.85f + 1.05f,
-                alpha = rng.nextFloat() * 0.35f + 0.32f
+                len = if (near) rng.nextFloat() * 11f + 10f else rng.nextFloat() * 7f + 5f,
+                speed = if (near) rng.nextFloat() * 0.65f + 1.35f else rng.nextFloat() * 0.5f + 0.88f,
+                alpha = if (near) rng.nextFloat() * 0.30f + 0.36f else rng.nextFloat() * 0.20f + 0.16f,
+                near = near
             )
         }
     }
@@ -301,16 +319,16 @@ fun CampfireGameBody(
     fun spawnBurstSparks(count: Int, isSmoke: Boolean) {
         repeat(count) {
             val angle = Random.nextFloat() * PI.toFloat() - PI.toFloat()
-            val speed = if (isSmoke) Random.nextFloat() * 0.08f + 0.05f else Random.nextFloat() * 0.24f + 0.12f
+            val speed = if (isSmoke) Random.nextFloat() * 0.065f + 0.045f else Random.nextFloat() * 0.21f + 0.09f
             sparks.add(
                 FireSpark(
-                    nx = 0.22f + (Random.nextFloat() - 0.5f) * 0.06f,
-                    ny = 0.74f + (Random.nextFloat() - 0.5f) * 0.04f,
-                    vx = cos(angle) * speed * (if (isSmoke) 0.45f else 0.7f),
-                    vy = -kotlin.math.abs(sin(angle) * speed) - (if (isSmoke) 0.09f else 0.16f),
+                    nx = 0.21f + (Random.nextFloat() - 0.5f) * 0.045f,
+                    ny = 0.78f + (Random.nextFloat() - 0.5f) * 0.03f,
+                    vx = cos(angle) * speed * (if (isSmoke) 0.4f else 0.62f),
+                    vy = -kotlin.math.abs(sin(angle) * speed) - (if (isSmoke) 0.08f else 0.15f),
                     life = 0f,
-                    maxLife = if (isSmoke) Random.nextFloat() * 0.7f + 0.7f else Random.nextFloat() * 0.55f + 0.45f,
-                    radius = if (isSmoke) Random.nextFloat() * 8f + 6f else Random.nextFloat() * 2.8f + 1.5f,
+                    maxLife = if (isSmoke) Random.nextFloat() * 0.7f + 0.7f else Random.nextFloat() * 0.5f + 0.45f,
+                    radius = if (isSmoke) Random.nextFloat() * 6f + 5f else Random.nextFloat() * 1.9f + 1.0f,
                     isSmoke = isSmoke
                 )
             )
@@ -319,24 +337,30 @@ fun CampfireGameBody(
 
     fun triggerLightningStrike() {
         val pts = mutableListOf<Offset>()
-        val segments = 7
-        val startX = 0.26f + (Random.nextFloat() - 0.5f) * 0.08f
-        val endX = 0.22f
-        val startY = 0.04f
-        val endY = 0.75f
+        val segments = 9
+        val startX = 0.25f + (Random.nextFloat() - 0.5f) * 0.08f
+        val endX = 0.21f
+        val startY = 0.03f
+        val endY = 0.79f
         for (i in 0..segments) {
             val t = i.toFloat() / segments
-            val jitter = if (i == 0 || i == segments) 0f else (Random.nextFloat() - 0.5f) * 0.075f
+            val jitter = if (i == 0 || i == segments) 0f else (Random.nextFloat() - 0.5f) * 0.068f
             pts.add(Offset(startX + (endX - startX) * t + jitter, startY + (endY - startY) * t))
         }
-        val branchOrigin = pts[3]
-        val branch = listOf(
-            branchOrigin,
-            Offset(branchOrigin.x + 0.045f, branchOrigin.y + 0.09f),
-            Offset(branchOrigin.x + 0.075f, branchOrigin.y + 0.17f)
+        val b1 = pts[3]
+        val b2 = pts[5]
+        val branch1 = listOf(
+            b1,
+            Offset(b1.x + 0.042f, b1.y + 0.08f),
+            Offset(b1.x + 0.072f, b1.y + 0.16f)
         )
-        activeLightning = LightningState(points = pts, branch = branch, alpha = 1f)
-        skyFlash = 0.78f
+        val branch2 = listOf(
+            b2,
+            Offset(b2.x - 0.036f, b2.y + 0.07f),
+            Offset(b2.x - 0.058f, b2.y + 0.13f)
+        )
+        activeLightning = LightningState(points = pts, branches = listOf(branch1, branch2), alpha = 1f)
+        skyFlash = 0.82f
         screenShake = 1f
         spawnBurstSparks(count = 10, isSmoke = true)
     }
@@ -363,7 +387,7 @@ fun CampfireGameBody(
             catapultKick = 1f
             flyingLogs.add(FlyingWoodLog(progress = 0f))
             feedbackIsError = false
-            feedbackText = "Chính xác! Đang bắn củi tiếp lửa (+22%)"
+            feedbackText = "Chính xác! Bắn củi tiếp lửa (+22%)"
             queue.removeAt(0)
 
             if (nextSolved >= targetTotal || queue.isEmpty()) {
@@ -393,7 +417,7 @@ fun CampfireGameBody(
             if (fireLevel <= 0f) {
                 fireLevel = 0f
                 phase = CampfirePhase.LOST
-                spawnBurstSparks(count = 14, isSmoke = true)
+                spawnBurstSparks(count = 12, isSmoke = true)
             }
         }
     }
@@ -422,7 +446,6 @@ fun CampfireGameBody(
                 lastNanos = frameNanos
                 timeSec += dt
 
-                // Rain fade in/out
                 val targetRain = if (hasStartedRain && phase == CampfirePhase.PLAYING) 1f else 0f
                 rainIntensity += (targetRain - rainIntensity) * (dt * 3.5f).coerceAtMost(1f)
 
@@ -430,38 +453,60 @@ fun CampfireGameBody(
                     rainDrops.forEach { d ->
                         d.ny += d.speed * dt
                         d.nx -= d.speed * 0.22f * dt
-                        if (d.ny > 0.88f) {
+                        if (d.ny > 0.87f) {
+                            if (d.near && splashes.size < 16 && Random.nextFloat() < 0.35f) {
+                                splashes.add(RainSplash(nx = d.nx.coerceIn(0.04f, 0.96f), ny = 0.86f + Random.nextFloat() * 0.04f, life = 0f))
+                            }
                             d.ny = -0.05f
-                            d.nx = Random.nextFloat() * 1.15f
+                            d.nx = Random.nextFloat() * 1.18f
                         }
-                        if (d.nx < -0.05f) d.nx += 1.15f
+                        if (d.nx < -0.05f) d.nx += 1.18f
+                    }
+                    // Subtle steam wisps rising when rain hits the hot fire
+                    if (fireLevel > 15f && Random.nextFloat() < dt * 2.2f * rainIntensity) {
+                        sparks.add(
+                            FireSpark(
+                                nx = 0.21f + (Random.nextFloat() - 0.5f) * 0.045f,
+                                ny = 0.72f,
+                                vx = (Random.nextFloat() - 0.5f) * 0.025f,
+                                vy = -(Random.nextFloat() * 0.07f + 0.06f),
+                                life = 0f,
+                                maxLife = 0.85f,
+                                radius = Random.nextFloat() * 5.5f + 4.5f,
+                                isSmoke = true
+                            )
+                        )
                     }
                 }
 
-                // Continuous fire drain while raining in active play
+                val spIter = splashes.listIterator()
+                while (spIter.hasNext()) {
+                    val s = spIter.next()
+                    s.life += dt
+                    if (s.life >= s.maxLife) spIter.remove()
+                }
+
                 if (phase == CampfirePhase.PLAYING && hasStartedRain) {
                     fireLevel = (fireLevel - 2.65f * dt).coerceAtLeast(0f)
                     if (fireLevel <= 0f) {
                         fireLevel = 0f
                         phase = CampfirePhase.LOST
-                        spawnBurstSparks(count = 14, isSmoke = true)
+                        spawnBurstSparks(count = 12, isSmoke = true)
                     }
                 } else if (phase == CampfirePhase.WON) {
                     fireLevel += (100f - fireLevel) * (dt * 2.5f).coerceAtMost(1f)
                 }
 
-                // Catapult recoil & fire surge decay
                 if (catapultKick > 0f) catapultKick = (catapultKick - dt * 2.8f).coerceAtLeast(0f)
                 if (fireSurge > 0f) fireSurge = (fireSurge - dt * 2.2f).coerceAtLeast(0f)
-                if (screenShake > 0f) screenShake = (screenShake - dt * 3.4f).coerceAtLeast(0f)
-                if (skyFlash > 0f) skyFlash = (skyFlash - dt * 2.8f).coerceAtLeast(0f)
+                if (screenShake > 0f) screenShake = (screenShake - dt * 3.6f).coerceAtLeast(0f)
+                if (skyFlash > 0f) skyFlash = (skyFlash - dt * 2.9f).coerceAtLeast(0f)
 
                 activeLightning?.let { bolt ->
-                    bolt.alpha = (bolt.alpha - dt * 2.2f).coerceAtLeast(0f)
+                    bolt.alpha = (bolt.alpha - dt * 2.3f).coerceAtLeast(0f)
                     if (bolt.alpha <= 0f) activeLightning = null
                 }
 
-                // Advance flying wood logs along parabola into the fire
                 val logIter = flyingLogs.listIterator()
                 while (logIter.hasNext()) {
                     val log = logIter.next()
@@ -471,41 +516,39 @@ fun CampfireGameBody(
                         if (phase != CampfirePhase.LOST) {
                             fireLevel = (fireLevel + 22f).coerceAtMost(100f)
                             fireSurge = 1f
-                            spawnBurstSparks(count = 16, isSmoke = false)
+                            spawnBurstSparks(count = 14, isSmoke = false)
                         }
                     }
                 }
 
-                // Ambient embers when fire is burning, or rising smoke when low/out
-                if (fireLevel > 12f && Random.nextFloat() < dt * (3f + fireLevel * 0.08f)) {
+                if (fireLevel > 10f && Random.nextFloat() < dt * (2.6f + fireLevel * 0.065f)) {
                     sparks.add(
                         FireSpark(
-                            nx = 0.22f + (Random.nextFloat() - 0.5f) * 0.06f,
-                            ny = 0.72f,
-                            vx = (Random.nextFloat() - 0.5f) * 0.045f,
-                            vy = -(Random.nextFloat() * 0.14f + 0.10f),
+                            nx = 0.21f + (Random.nextFloat() - 0.5f) * 0.04f,
+                            ny = 0.77f,
+                            vx = (Random.nextFloat() - 0.5f) * 0.036f,
+                            vy = -(Random.nextFloat() * 0.13f + 0.09f),
                             life = 0f,
-                            maxLife = Random.nextFloat() * 0.7f + 0.55f,
-                            radius = Random.nextFloat() * 2.2f + 1.2f,
+                            maxLife = Random.nextFloat() * 0.65f + 0.55f,
+                            radius = Random.nextFloat() * 1.5f + 0.9f,
                             isSmoke = false
                         )
                     )
-                } else if (fireLevel <= 22f && Random.nextFloat() < dt * 5f) {
+                } else if (fireLevel <= 20f && Random.nextFloat() < dt * 4.2f) {
                     sparks.add(
                         FireSpark(
-                            nx = 0.22f + (Random.nextFloat() - 0.5f) * 0.04f,
-                            ny = 0.74f,
-                            vx = (Random.nextFloat() - 0.5f) * 0.03f,
-                            vy = -(Random.nextFloat() * 0.08f + 0.07f),
+                            nx = 0.21f + (Random.nextFloat() - 0.5f) * 0.035f,
+                            ny = 0.78f,
+                            vx = (Random.nextFloat() - 0.5f) * 0.024f,
+                            vy = -(Random.nextFloat() * 0.07f + 0.06f),
                             life = 0f,
-                            maxLife = Random.nextFloat() * 0.9f + 0.8f,
-                            radius = Random.nextFloat() * 7f + 6f,
+                            maxLife = Random.nextFloat() * 0.85f + 0.75f,
+                            radius = Random.nextFloat() * 5.5f + 4.5f,
                             isSmoke = true
                         )
                     )
                 }
 
-                // Update particles
                 val pIter = sparks.listIterator()
                 while (pIter.hasNext()) {
                     val p = pIter.next()
@@ -513,9 +556,9 @@ fun CampfireGameBody(
                     if (p.life >= p.maxLife) {
                         pIter.remove()
                     } else {
-                        p.nx += p.vx * dt
+                        p.nx += p.vx * dt + if (p.isSmoke) sin(timeSec * 2.8f + p.life * 4f) * 0.012f * dt else 0f
                         p.ny += p.vy * dt
-                        if (!p.isSmoke) p.vy += 0.06f * dt
+                        if (!p.isSmoke) p.vy += 0.045f * dt
                     }
                 }
             }
@@ -529,9 +572,9 @@ fun CampfireGameBody(
             .fillMaxSize()
             .imePadding()
             .verticalScroll(scrollState),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Compact HUD: Fire level meter + Rain status + Word progress
+        // Slim HUD: Fire level meter + Rain badge + Progress
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -545,12 +588,12 @@ fun CampfireGameBody(
             }
             Surface(
                 shape = CircleShape,
-                color = fireBadgeColor.copy(alpha = 0.16f),
-                border = BorderStroke(1.dp, fireBadgeColor.copy(alpha = 0.45f)),
+                color = fireBadgeColor.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, fireBadgeColor.copy(alpha = 0.4f)),
                 modifier = Modifier.weight(1f)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -558,30 +601,30 @@ fun CampfireGameBody(
                         imageVector = Icons.Rounded.LocalFireDepartment,
                         contentDescription = "Độ lớn lửa",
                         tint = fireBadgeColor,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(7.dp)
+                            .height(6.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(fraction = (fireLevel / 100f).coerceIn(0f, 1f))
-                                .height(7.dp)
+                                .height(6.dp)
                                 .clip(CircleShape)
                                 .background(
                                     Brush.horizontalGradient(
-                                        listOf(Color(0xFFEF4444), Color(0xFFF97316), Color(0xFFFACC15))
+                                        listOf(Color(0xFFDC2626), Color(0xFFF97316), Color(0xFFFACC15))
                                     )
                                 )
                         )
                     }
                     Text(
                         text = "$firePct%",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = fireBadgeColor
                     )
@@ -591,11 +634,11 @@ fun CampfireGameBody(
             if (hasStartedRain && phase == CampfirePhase.PLAYING) {
                 Surface(
                     shape = CircleShape,
-                    color = Color(0xFF38BDF8).copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.45f))
+                    color = Color(0xFF38BDF8).copy(alpha = 0.15f),
+                    border = BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.42f))
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
@@ -603,7 +646,7 @@ fun CampfireGameBody(
                             imageVector = Icons.Rounded.WaterDrop,
                             contentDescription = "Đang mưa",
                             tint = Color(0xFF38BDF8),
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(13.dp)
                         )
                         Text(
                             text = "Mưa",
@@ -620,32 +663,32 @@ fun CampfireGameBody(
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
             ) {
                 Text(
-                    text = "$solvedCount / $targetTotal từ",
-                    style = MaterialTheme.typography.labelMedium,
+                    text = "$solvedCount/$targetTotal",
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                 )
             }
         }
 
-        // Starry Night Stage: Campfire (Left) + Wood Catapult & Word Prompt Banner (Right)
+        // Compact, Atmospheric Realistic Starry Night Stage
         Card(
-            shape = MaterialTheme.shapes.extraLarge,
-            border = BorderStroke(1.25.dp, Color(0xFF283E6B)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+            shape = MaterialTheme.shapes.large,
+            border = BorderStroke(1.dp, Color(0xFF22365E)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(258.dp)
+                .height(196.dp)
                 .testTag("campfire_game_stage")
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val shakeX = if (screenShake > 0f) sin(timeSec * 65f) * 7f * screenShake else 0f
-                    val shakeY = if (screenShake > 0f) cos(timeSec * 58f) * 4f * screenShake else 0f
+                    val shakeX = if (screenShake > 0f) sin(timeSec * 68f) * 5.5f * screenShake else 0f
+                    val shakeY = if (screenShake > 0f) cos(timeSec * 60f) * 3.2f * screenShake else 0f
 
                     translate(left = shakeX, top = shakeY) {
-                        drawStarryNightBackdrop(
+                        drawRealisticStarryBackdrop(
                             timeSec = timeSec,
                             stars = stars,
                             rainIntensity = rainIntensity,
@@ -654,45 +697,48 @@ fun CampfireGameBody(
                             fireSurge = fireSurge
                         )
 
-                        // Left: Realistic scaling campfire + crossed logs
-                        drawGameCampfire(
-                            centerX = size.width * 0.22f,
-                            groundY = size.height * 0.84f,
+                        // Left: Compact photorealistic stone-ringed campfire
+                        drawRealisticGameCampfire(
+                            centerX = size.width * 0.21f,
+                            groundY = size.height * 0.86f,
                             fireLevel = fireLevel,
                             fireSurge = fireSurge,
                             timeSec = timeSec
                         )
 
-                        // Right: Wood Catapult / Launcher
-                        drawWoodCatapult(
-                            baseX = size.width * 0.79f,
-                            groundY = size.height * 0.85f,
+                        // Right: Compact detailed wooden catapult with iron & rope
+                        val fireLightOnCatapult = ((fireLevel / 100f) + fireSurge * 0.25f).coerceIn(0f, 1f)
+                        drawRealisticWoodCatapult(
+                            baseX = size.width * 0.80f,
+                            groundY = size.height * 0.87f,
                             kick = catapultKick,
-                            hasLoadedLog = phase == CampfirePhase.PLAYING && catapultKick < 0.25f
+                            hasLoadedLog = phase == CampfirePhase.PLAYING && catapultKick < 0.25f,
+                            fireGlow = fireLightOnCatapult
                         )
 
-                        // Parabolic Flying Logs from Right Catapult -> Left Campfire
+                        // Parabolic Flying Split-Wood Log from Right Catapult -> Left Campfire
                         flyingLogs.forEach { log ->
-                            drawFlyingLog(
+                            drawRealisticFlyingLog(
                                 progress = log.progress.coerceIn(0f, 1f),
-                                start = Offset(size.width * 0.77f, size.height * 0.70f),
-                                control = Offset(size.width * 0.50f, size.height * 0.14f),
-                                end = Offset(size.width * 0.22f, size.height * 0.76f)
+                                start = Offset(size.width * 0.78f, size.height * 0.74f),
+                                control = Offset(size.width * 0.50f, size.height * 0.16f),
+                                end = Offset(size.width * 0.21f, size.height * 0.79f)
                             )
                         }
 
-                        // Embers & Steam/Smoke particles
+                        // Rising glowing embers & soft curling smoke plumes
                         sparks.forEach { p ->
                             val frac = (p.life / p.maxLife).coerceIn(0f, 1f)
                             val alpha = (1f - frac).coerceIn(0f, 1f)
                             val px = size.width * p.nx
                             val py = size.height * p.ny
                             if (p.isSmoke) {
-                                val r = p.radius * (1f + frac * 1.3f)
+                                val r = p.radius * (1f + frac * 1.45f)
                                 drawCircle(
                                     brush = Brush.radialGradient(
                                         colors = listOf(
-                                            Color(0xFFCBD5E1).copy(alpha = alpha * 0.42f),
+                                            Color(0xFFCBD5E1).copy(alpha = alpha * 0.34f),
+                                            Color(0xFF94A3B8).copy(alpha = alpha * 0.12f),
                                             Color.Transparent
                                         ),
                                         center = Offset(px, py),
@@ -703,60 +749,79 @@ fun CampfireGameBody(
                                 )
                             } else {
                                 drawCircle(
-                                    color = if (frac < 0.4f) GameFireCore.copy(alpha = alpha)
-                                    else GameFireGold.copy(alpha = alpha * 0.9f),
-                                    radius = p.radius * (1f - frac * 0.4f),
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(
+                                            GameFireCore.copy(alpha = alpha),
+                                            GameFireGold.copy(alpha = alpha * 0.55f),
+                                            Color.Transparent
+                                        ),
+                                        center = Offset(px, py),
+                                        radius = p.radius * 2.2f
+                                    ),
+                                    radius = p.radius * 2.2f,
                                     center = Offset(px, py)
                                 )
                             }
                         }
 
-                        // Diagonal Night Rain
+                        // Multi-depth Diagonal Night Rain + Ground Splashes
                         if (rainIntensity > 0.02f) {
                             rainDrops.forEach { d ->
                                 val x1 = size.width * d.nx
                                 val y1 = size.height * d.ny
-                                val x2 = x1 - d.len * 0.24f
+                                val x2 = x1 - d.len * 0.23f
                                 val y2 = y1 + d.len
                                 drawLine(
                                     color = Color(0xFFBAE6FD).copy(alpha = d.alpha * rainIntensity),
                                     start = Offset(x1, y1),
                                     end = Offset(x2, y2),
-                                    strokeWidth = 1.4f,
+                                    strokeWidth = if (d.near) 1.25f else 0.8f,
                                     cap = StrokeCap.Round
+                                )
+                            }
+                            splashes.forEach { s ->
+                                val f = (s.life / s.maxLife).coerceIn(0f, 1f)
+                                val sx = size.width * s.nx
+                                val sy = size.height * s.ny
+                                val al = (1f - f) * 0.45f * rainIntensity
+                                drawOval(
+                                    color = Color(0xFFBAE6FD).copy(alpha = al),
+                                    topLeft = Offset(sx - 2f - f * 5f, sy - 1f - f * 1.4f),
+                                    size = Size(4f + f * 10f, 2f + f * 2.8f),
+                                    style = Stroke(width = 0.9f)
                                 )
                             }
                         }
 
-                        // Jagged Lightning Strike onto Campfire
+                        // Multi-branched Realistic Forked Lightning
                         activeLightning?.let { bolt ->
-                            drawLightningBolt(bolt)
+                            drawRealisticLightningBolt(bolt)
                         }
                     }
                 }
 
-                // Word Prompt Banner mounted right above the Wood Launcher on the right
+                // Compact Illuminated Word Prompt Banner above Right Wood Catapult
                 if (phase == CampfirePhase.PLAYING && currentItem != null) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(top = 18.dp, end = 12.dp)
-                            .widthIn(min = 136.dp, max = 210.dp)
+                            .padding(top = 10.dp, end = 10.dp)
+                            .widthIn(min = 112.dp, max = 180.dp)
                             .testTag("campfire_word_prompt_banner")
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xCC0D1B38),
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xCC09152E),
                             border = BorderStroke(
-                                1.25.dp,
-                                if (feedbackIsError) Color(0xFF38BDF8) else Color(0x99FBBF24)
+                                1.dp,
+                                if (feedbackIsError) Color(0xFF38BDF8) else Color(0x88FBBF24)
                             )
                         ) {
                             Column(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -764,14 +829,14 @@ fun CampfireGameBody(
                                 ) {
                                     Surface(
                                         shape = CircleShape,
-                                        color = Color(0x33FBBF24)
+                                        color = Color(0x2EFBBF24)
                                     ) {
                                         Text(
                                             text = if (currentItem.promptIsEnglish) "EN → VI" else "VI → EN",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                                             fontWeight = FontWeight.Bold,
                                             color = Color(0xFFFDE68A),
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                                         )
                                     }
                                     if (currentItem.promptIsEnglish) {
@@ -783,7 +848,7 @@ fun CampfireGameBody(
                                                 imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                                                 contentDescription = "Nghe phát âm",
                                                 tint = Color(0xFFBAE6FD),
-                                                modifier = Modifier.size(18.dp)
+                                                modifier = Modifier.size(16.dp)
                                             )
                                         }
                                     }
@@ -794,7 +859,7 @@ fun CampfireGameBody(
                                     } else {
                                         currentItem.word.vietnamese
                                     },
-                                    style = MaterialTheme.typography.titleMedium,
+                                    style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
                                     textAlign = TextAlign.Center,
@@ -804,7 +869,7 @@ fun CampfireGameBody(
                                 if (currentItem.promptIsEnglish && config.showIpa && currentItem.word.ipa.isNotBlank()) {
                                     Text(
                                         text = currentItem.word.ipa,
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                         color = Color(0xFF93C5FD),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -818,7 +883,7 @@ fun CampfireGameBody(
                                     }
                                     Text(
                                         text = buildHintMask(expected),
-                                        style = MaterialTheme.typography.labelSmall,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                         color = Color(0xFFFCD34D),
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
@@ -827,75 +892,73 @@ fun CampfireGameBody(
                                 }
                             }
                         }
-                        // Pointer notch linking the prompt banner down to the wood launcher
                         Box(
                             modifier = Modifier
-                                .width(2.dp)
-                                .height(10.dp)
-                                .background(Color(0x88FBBF24))
+                                .width(1.5.dp)
+                                .height(8.dp)
+                                .background(Color(0x77FBBF24))
                         )
                     }
                 }
 
-                // Combo badge top-left when on a streak
+                // Compact Combo Pill Top-Left
                 if (streak >= 2 && phase == CampfirePhase.PLAYING) {
                     Surface(
                         shape = CircleShape,
                         color = Color(0xCCF97316),
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(top = 12.dp, start = 12.dp)
+                            .padding(top = 8.dp, start = 8.dp)
                     ) {
                         Text(
-                            text = "Combo x$streak",
+                            text = "x$streak",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
                 }
             }
         }
 
-        // Playing Input Deck OR Win/Loss Summary Card
+        // Playing Input Deck OR Result Card
         if (phase == CampfirePhase.PLAYING && currentItem != null) {
-            // Subtle feedback / rain warning banner
             val statusMsg = feedbackText ?: if (!hasStartedRain) {
-                "Gõ ký tự đầu tiên — trời sẽ đổ mưa và lửa bắt đầu nhỏ dần"
+                "Gõ ký tự đầu tiên — trời sẽ đổ mưa làm lửa nhỏ dần"
             } else {
                 if (currentItem.promptIsEnglish) "Gõ nghĩa tiếng Việt rồi bấm Bắn gỗ"
                 else "Gõ từ tiếng Anh rồi bấm Bắn gỗ"
             }
 
             Surface(
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.small,
                 color = when {
-                    feedbackText != null && feedbackIsError -> Color(0xFF38BDF8).copy(alpha = 0.14f)
-                    feedbackText != null -> successColor.copy(alpha = 0.14f)
+                    feedbackText != null && feedbackIsError -> Color(0xFF38BDF8).copy(alpha = 0.13f)
+                    feedbackText != null -> successColor.copy(alpha = 0.13f)
                     else -> MaterialTheme.colorScheme.surfaceContainerLow
                 },
                 border = BorderStroke(
                     1.dp,
                     when {
-                        feedbackText != null && feedbackIsError -> Color(0xFF38BDF8).copy(alpha = 0.45f)
-                        feedbackText != null -> successColor.copy(alpha = 0.4f)
+                        feedbackText != null && feedbackIsError -> Color(0xFF38BDF8).copy(alpha = 0.42f)
+                        feedbackText != null -> successColor.copy(alpha = 0.38f)
                         else -> MaterialTheme.colorScheme.outlineVariant
                     }
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     if (feedbackText != null && feedbackIsError) {
                         Icon(
                             imageVector = Icons.Rounded.Bolt,
                             contentDescription = null,
                             tint = Color(0xFF38BDF8),
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                     Text(
@@ -946,7 +1009,7 @@ fun CampfireGameBody(
                 OutlinedButton(
                     onClick = { showHint = true },
                     shape = MaterialTheme.shapes.medium,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag("campfire_hint_button")
@@ -960,7 +1023,7 @@ fun CampfireGameBody(
                     OutlinedButton(
                         onClick = { handleSkipWord() },
                         shape = MaterialTheme.shapes.medium,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .testTag("campfire_skip_button")
@@ -977,7 +1040,7 @@ fun CampfireGameBody(
                         containerColor = Color(0xFFEA580C),
                         contentColor = Color.White
                     ),
-                    contentPadding = PaddingValues(vertical = 12.dp),
+                    contentPadding = PaddingValues(vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
@@ -986,7 +1049,7 @@ fun CampfireGameBody(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Send,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Bắn gỗ", fontWeight = FontWeight.Bold)
@@ -999,7 +1062,7 @@ fun CampfireGameBody(
 
             AnimatedVisibility(visible = true, enter = fadeIn(), exit = fadeOut()) {
                 Card(
-                    shape = MaterialTheme.shapes.extraLarge,
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(
                         1.25.dp,
@@ -1012,13 +1075,13 @@ fun CampfireGameBody(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(20.dp),
+                            .padding(18.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(56.dp)
+                                .size(50.dp)
                                 .clip(CircleShape)
                                 .background(
                                     if (isWon) Color(0xFFF97316).copy(alpha = 0.16f)
@@ -1030,21 +1093,21 @@ fun CampfireGameBody(
                                 imageVector = if (isWon) Icons.Rounded.EmojiEvents else Icons.Rounded.LocalFireDepartment,
                                 contentDescription = null,
                                 tint = if (isWon) Color(0xFFF97316) else Color(0xFF64748B),
-                                modifier = Modifier.size(30.dp)
+                                modifier = Modifier.size(26.dp)
                             )
                         }
                         Text(
                             text = if (isWon) "Giữ lửa thành công!" else "Ngọn lửa đã tắt",
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = if (isWon) {
-                                "Đã hoàn thành $solvedCount/$targetTotal từ • Chính xác $accuracy% • Combo tối đa x$bestStreak"
+                                "Hoàn thành $solvedCount/$targetTotal từ • Chính xác $accuracy% • Combo x$bestStreak"
                             } else {
                                 "Vượt qua $solvedCount/$targetTotal từ trước khi mưa dập tắt lửa"
                             },
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
@@ -1080,11 +1143,11 @@ fun CampfireGameBody(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
     }
 }
 
-private fun DrawScope.drawStarryNightBackdrop(
+private fun DrawScope.drawRealisticStarryBackdrop(
     timeSec: Float,
     stars: List<StarSpec>,
     rainIntensity: Float,
@@ -1092,125 +1155,202 @@ private fun DrawScope.drawStarryNightBackdrop(
     fireLevel: Float,
     fireSurge: Float
 ) {
-    // Deep starry night sky gradient
+    // Deep multi-stop astronomical night sky
     drawRect(
         brush = Brush.verticalGradient(
-            colors = listOf(NightSkyTop, NightSkyMid, NightSkyHorizon),
+            colors = listOf(NightSkyZenith, NightSkyUpper, NightSkyLower, NightSkyHorizon),
             startY = 0f,
-            endY = size.height * 0.85f
+            endY = size.height * 0.86f
         )
     )
 
-    // Subtle darkening overlay when storm clouds gather
-    if (rainIntensity > 0.02f) {
-        drawRect(color = StormSkyTint.copy(alpha = 0.42f * rainIntensity))
+    // Subtle Milky Way galactic band across the clear night sky
+    val clearSky = (1f - rainIntensity * 0.78f).coerceIn(0.15f, 1f)
+    rotate(degrees = -18f, pivot = Offset(size.width * 0.45f, size.height * 0.28f)) {
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color(0xFF60A5FA).copy(alpha = 0.085f * clearSky),
+                    Color(0xFF818CF8).copy(alpha = 0.04f * clearSky),
+                    Color.Transparent
+                ),
+                center = Offset(size.width * 0.45f, size.height * 0.28f),
+                radius = size.width * 0.48f
+            ),
+            topLeft = Offset(size.width * 0.02f, size.height * 0.06f),
+            size = Size(size.width * 0.86f, size.height * 0.44f)
+        )
     }
 
-    // Crescent Moon (upper left-center)
-    val moonCenter = Offset(size.width * 0.14f, size.height * 0.17f)
-    val moonVis = (1f - rainIntensity * 0.55f).coerceIn(0.3f, 1f)
+    if (rainIntensity > 0.02f) {
+        drawRect(color = StormSkyTint.copy(alpha = 0.46f * rainIntensity))
+    }
+
+    // Photorealistic Crescent Moon with lunar corona & earthshine
+    val moonCenter = Offset(size.width * 0.12f, size.height * 0.19f)
+    val moonVis = (1f - rainIntensity * 0.62f).coerceIn(0.24f, 1f)
     drawCircle(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x55FEF3C7).copy(alpha = 0.35f * moonVis), Color.Transparent),
+            colors = listOf(
+                Color(0xFFFEF3C7).copy(alpha = 0.26f * moonVis),
+                Color(0xFF93C5FD).copy(alpha = 0.08f * moonVis),
+                Color.Transparent
+            ),
             center = moonCenter,
-            radius = 36f
+            radius = 30f
         ),
-        radius = 36f,
+        radius = 30f,
         center = moonCenter
     )
     drawCircle(
-        color = Color(0xFFFEF9C3).copy(alpha = 0.92f * moonVis),
-        radius = 12f,
+        brush = Brush.radialGradient(
+            colors = listOf(
+                Color(0xFFFFFBEB).copy(alpha = 0.95f * moonVis),
+                Color(0xFFE2E8F0).copy(alpha = 0.85f * moonVis)
+            ),
+            center = Offset(moonCenter.x - 2f, moonCenter.y - 1f),
+            radius = 9.5f
+        ),
+        radius = 9.5f,
         center = moonCenter
     )
+    // Earthshine shadow limb
     drawCircle(
-        color = NightSkyTop,
-        radius = 10.5f,
-        center = Offset(moonCenter.x + 5.5f, moonCenter.y - 2.5f)
+        color = Color(0xFF060E21).copy(alpha = 0.92f),
+        radius = 8.4f,
+        center = Offset(moonCenter.x + 4.2f, moonCenter.y - 1.8f)
     )
 
-    // Twinkling stars
+    // Multi-temperature twinkling stars with delicate cross-diffraction glints on brightest
     stars.forEach { star ->
-        val twinkle = 0.45f + 0.55f * sin(timeSec * star.speed + star.phase)
-        val alpha = (twinkle * (1f - rainIntensity * 0.55f)).coerceIn(0.12f, 1f)
+        val twinkle = 0.42f + 0.58f * sin(timeSec * star.speed + star.phase)
+        val alpha = (twinkle * (1f - rainIntensity * 0.62f)).coerceIn(0.08f, 1f)
         val pos = Offset(size.width * star.nx, size.height * star.ny)
-        if (star.bright) {
-            drawCircle(
-                color = Color(0xFFDBEAFE).copy(alpha = alpha * 0.25f),
-                radius = star.radius * 2.8f,
-                center = pos
+        val starColor = when (star.tint) {
+            1 -> Color(0xFFFFFBEB)
+            2 -> Color(0xFFBFDBFE)
+            else -> Color(0xFFF8FAFC)
+        }
+        if (star.radius > 1.55f) {
+            val glintLen = star.radius * 2.9f * twinkle
+            drawLine(
+                color = starColor.copy(alpha = alpha * 0.45f),
+                start = Offset(pos.x - glintLen, pos.y),
+                end = Offset(pos.x + glintLen, pos.y),
+                strokeWidth = 0.7f
+            )
+            drawLine(
+                color = starColor.copy(alpha = alpha * 0.45f),
+                start = Offset(pos.x, pos.y - glintLen),
+                end = Offset(pos.x, pos.y + glintLen),
+                strokeWidth = 0.7f
             )
         }
         drawCircle(
-            color = if (star.bright) Color(0xFFFFFBEB).copy(alpha = alpha) else Color(0xFFCBD5E1).copy(alpha = alpha),
+            color = starColor.copy(alpha = alpha),
             radius = star.radius,
             center = pos
         )
     }
 
-    // Storm clouds along top when raining
+    // Volumetric layered storm clouds when raining (with lightning under-illumination)
     if (rainIntensity > 0.03f) {
-        val cloudAlpha = 0.72f * rainIntensity
-        val drift = sin(timeSec * 0.6f) * 8f
-        val cloudColor = Color(0xFF1E293B).copy(alpha = cloudAlpha)
+        val drift = sin(timeSec * 0.48f) * 9f
         val puffs = listOf(
-            Triple(0.14f, 0.07f, 44f),
-            Triple(0.28f, 0.05f, 52f),
-            Triple(0.45f, 0.08f, 48f),
-            Triple(0.65f, 0.06f, 50f),
-            Triple(0.84f, 0.08f, 46f)
+            Triple(0.10f, 0.06f, 44f),
+            Triple(0.24f, 0.04f, 52f),
+            Triple(0.41f, 0.07f, 48f),
+            Triple(0.60f, 0.05f, 52f),
+            Triple(0.79f, 0.07f, 46f),
+            Triple(0.94f, 0.05f, 42f)
         )
         puffs.forEach { (nx, ny, r) ->
+            val cc = Offset(size.width * nx + drift, size.height * ny)
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(cloudColor, Color.Transparent),
-                    center = Offset(size.width * nx + drift, size.height * ny),
-                    radius = r * 1.4f
+                    colors = listOf(
+                        Color(0xFF0F172A).copy(alpha = 0.84f * rainIntensity),
+                        Color(0xFF1E293B).copy(alpha = 0.55f * rainIntensity),
+                        Color.Transparent
+                    ),
+                    center = cc,
+                    radius = r * 1.45f
                 ),
-                radius = r * 1.4f,
-                center = Offset(size.width * nx + drift, size.height * ny)
+                radius = r * 1.45f,
+                center = cc
             )
+            if (skyFlash > 0.04f) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFF7DD3FC).copy(alpha = 0.35f * skyFlash),
+                            Color.Transparent
+                        ),
+                        center = Offset(cc.x, cc.y + r * 0.35f),
+                        radius = r * 1.0f
+                    ),
+                    radius = r * 1.0f,
+                    center = Offset(cc.x, cc.y + r * 0.35f)
+                )
+            }
         }
     }
 
-    // Lightning Sky Flash
     if (skyFlash > 0.01f) {
-        drawRect(color = Color(0xFFBAE6FD).copy(alpha = 0.28f * skyFlash))
+        drawRect(color = Color(0xFFBAE6FD).copy(alpha = 0.24f * skyFlash))
     }
 
-    // Distant dark mountain/hill silhouettes
-    val backHill = Path().apply {
+    // Distant mountain ridge
+    val ridge = Path().apply {
         moveTo(0f, size.height * 0.78f)
-        quadraticTo(size.width * 0.24f, size.height * 0.60f, size.width * 0.50f, size.height * 0.74f)
-        quadraticTo(size.width * 0.76f, size.height * 0.62f, size.width, size.height * 0.76f)
+        quadraticTo(size.width * 0.18f, size.height * 0.62f, size.width * 0.38f, size.height * 0.74f)
+        quadraticTo(size.width * 0.58f, size.height * 0.64f, size.width * 0.82f, size.height * 0.75f)
+        quadraticTo(size.width * 0.92f, size.height * 0.70f, size.width, size.height * 0.76f)
         lineTo(size.width, size.height)
         lineTo(0f, size.height)
         close()
     }
-    drawPath(backHill, color = HillBackColor)
+    drawPath(ridge, color = RidgeFarColor)
 
-    val frontHill = Path().apply {
-        moveTo(0f, size.height * 0.83f)
-        quadraticTo(size.width * 0.35f, size.height * 0.75f, size.width * 0.72f, size.height * 0.81f)
-        lineTo(size.width, size.height * 0.79f)
-        lineTo(size.width, size.height)
-        lineTo(0f, size.height)
-        close()
+    // Realistic pine-tree forest silhouettes along the distant horizon
+    val treePositions = listOf(
+        0.04f to 22f, 0.08f to 17f, 0.33f to 15f, 0.37f to 20f,
+        0.42f to 14f, 0.55f to 16f, 0.60f to 22f, 0.64f to 15f,
+        0.92f to 19f, 0.96f to 24f
+    )
+    val horizonBaseY = size.height * 0.84f
+    treePositions.forEach { (nx, h) ->
+        val tx = size.width * nx
+        val pine = Path().apply {
+            moveTo(tx, horizonBaseY - h)
+            lineTo(tx - h * 0.28f, horizonBaseY - h * 0.45f)
+            lineTo(tx - h * 0.14f, horizonBaseY - h * 0.48f)
+            lineTo(tx - h * 0.36f, horizonBaseY)
+            lineTo(tx + h * 0.36f, horizonBaseY)
+            lineTo(tx + h * 0.14f, horizonBaseY - h * 0.48f)
+            lineTo(tx + h * 0.28f, horizonBaseY - h * 0.45f)
+            close()
+        }
+        drawPath(pine, color = ForestColor)
     }
-    drawPath(frontHill, color = HillFrontColor)
 
-    // Campfire Night Ground Strip
+    // Textured Night Ground
     drawRect(
-        color = GroundColor,
+        brush = Brush.verticalGradient(
+            colors = listOf(GroundTopColor, GroundDeepColor),
+            startY = size.height * 0.83f,
+            endY = size.height
+        ),
         topLeft = Offset(0f, size.height * 0.83f),
         size = Size(size.width, size.height * 0.17f)
     )
 
-    // Warm orange firelight cast onto ground & sky around left campfire
-    val warmth = ((fireLevel / 100f) + fireSurge * 0.25f).coerceIn(0f, 1.15f)
-    if (warmth > 0.04f) {
-        val glowCenter = Offset(size.width * 0.22f, size.height * 0.76f)
-        val glowRadius = size.height * (0.28f + warmth * 0.34f)
+    // Realistic volumetric warm campfire light cast across sky, ground, and horizon
+    val warmth = ((fireLevel / 100f) + fireSurge * 0.22f).coerceIn(0f, 1.15f)
+    if (warmth > 0.03f) {
+        val flickerGlow = 0.92f + 0.08f * sin(timeSec * 12.4f)
+        val glowCenter = Offset(size.width * 0.21f, size.height * 0.79f)
+        val glowRadius = size.height * (0.30f + warmth * 0.42f) * flickerGlow
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
@@ -1224,10 +1364,24 @@ private fun DrawScope.drawStarryNightBackdrop(
             radius = glowRadius,
             center = glowCenter
         )
+        // Ground-reflected warm firelight pool
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    GameFireGold.copy(alpha = 0.26f * warmth.coerceAtMost(1f)),
+                    GameFireDeep.copy(alpha = 0.08f * warmth.coerceAtMost(1f)),
+                    Color.Transparent
+                ),
+                center = Offset(size.width * 0.21f, size.height * 0.88f),
+                radius = size.width * (0.20f + warmth * 0.14f)
+            ),
+            topLeft = Offset(size.width * 0.02f, size.height * 0.82f),
+            size = Size(size.width * 0.42f, size.height * 0.15f)
+        )
     }
 }
 
-private fun DrawScope.drawGameCampfire(
+private fun DrawScope.drawRealisticGameCampfire(
     centerX: Float,
     groundY: Float,
     fireLevel: Float,
@@ -1235,161 +1389,217 @@ private fun DrawScope.drawGameCampfire(
     timeSec: Float
 ) {
     val norm = (fireLevel / 100f).coerceIn(0f, 1f)
-    val scale = if (norm <= 0.01f) 0f else (0.32f + norm * 0.88f + fireSurge * 0.18f)
-    val sway = sin(timeSec * 8.5f) * 3.8f
-    val flicker = 0.94f + 0.06f * sin(timeSec * 14f)
+    // Smaller, natural campfire proportions (~0.70x of previous oversized version)
+    val scale = if (norm <= 0.01f) 0f else (0.26f + norm * 0.72f + fireSurge * 0.14f)
+    val sway = sin(timeSec * 7.8f) * 2.6f + sin(timeSec * 13.7f) * 1.1f
+    val flicker = 0.93f + 0.07f * sin(timeSec * 15.2f)
 
-    // Ash bed shadow
+    // Ash pit dark shadow
     drawOval(
-        color = Color(0xCC060911),
-        topLeft = Offset(centerX - 38f, groundY - 5f),
-        size = Size(76f, 14f)
+        color = Color(0xCC03050A),
+        topLeft = Offset(centerX - 30f, groundY - 4f),
+        size = Size(60f, 11f)
     )
 
-    // Glowing coal bed
-    if (norm > 0.03f) {
+    // Back hearth stones
+    listOf(-22f to -3f, -10f to -5f, 10f to -5f, 22f to -3f).forEach { (dx, dy) ->
+        drawCampfireStone(Offset(centerX + dx, groundY + dy), 7.5f, 4.5f, norm)
+    }
+
+    // Glowing red-orange charcoal ember bed with pulsing nuggets
+    if (norm > 0.02f) {
         drawOval(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    GameFireMid.copy(alpha = 0.8f * norm),
-                    GameFireDeep.copy(alpha = 0.35f * norm),
+                    GameFireGold.copy(alpha = 0.75f * norm),
+                    GameFireMid.copy(alpha = 0.65f * norm),
+                    GameFireDeep.copy(alpha = 0.30f * norm),
                     Color.Transparent
                 ),
-                center = Offset(centerX, groundY),
-                radius = 30f
+                center = Offset(centerX, groundY - 1f),
+                radius = 22f
             ),
-            topLeft = Offset(centerX - 30f, groundY - 8f),
-            size = Size(60f, 16f)
+            topLeft = Offset(centerX - 22f, groundY - 6f),
+            size = Size(44f, 11f)
         )
+        val coalPulse = 0.7f + 0.3f * sin(timeSec * 6.2f)
+        listOf(-8f to -1f, -2f to 1f, 5f to -1f, 10f to 1f).forEach { (dx, dy) ->
+            drawCircle(
+                color = GameFireGold.copy(alpha = 0.85f * norm * coalPulse),
+                radius = 2.0f,
+                center = Offset(centerX + dx, groundY + dy)
+            )
+        }
     }
 
-    // Back wooden log
-    drawGameLogPiece(center = Offset(centerX, groundY - 5f), length = 54f, thickness = 11f, angleDeg = 12f, lit = norm)
+    // Back charred wooden log
+    drawRealisticLog(center = Offset(centerX, groundY - 4f), length = 36f, thickness = 7.2f, angleDeg = 10f, lit = norm)
 
-    // Dynamic multi-layer flame emerging behind front crossed logs
+    // Organic multi-layered volumetric campfire flame
     if (scale > 0.01f) {
-        val baseY = groundY - 5f
-        val flameH = 82f * scale * flicker
-        val flameW = 32f * scale
+        val baseY = groundY - 4f
+        val flameH = 56f * scale * flicker
+        val flameW = 21f * scale
 
-        // Optional side tongues at higher fire levels
-        if (norm >= 0.48f) {
-            val sideScale = ((norm - 0.42f) / 0.58f).coerceIn(0.2f, 1f)
-            val leftTongue = Path().apply {
-                moveTo(centerX - flameW * 0.4f, baseY)
+        // Left & right dancing side tongues
+        if (norm >= 0.32f) {
+            val sideFactor = ((norm - 0.28f) / 0.72f).coerceIn(0.25f, 1f)
+            val leftWisp = sin(timeSec * 10.2f + 1.2f) * 2.2f
+            val rightWisp = sin(timeSec * 9.6f + 2.7f) * 2.2f
+
+            val leftPath = Path().apply {
+                moveTo(centerX - flameW * 0.35f, baseY)
                 cubicTo(
-                    centerX - flameW * 1.35f, baseY - flameH * 0.3f,
-                    centerX - flameW * 1.15f + sway * 0.5f, baseY - flameH * 0.65f * sideScale,
-                    centerX - flameW * 0.55f + sway * 0.8f, baseY - flameH * 0.72f * sideScale
+                    centerX - flameW * 1.30f, baseY - flameH * 0.25f,
+                    centerX - flameW * 1.05f + leftWisp, baseY - flameH * 0.62f * sideFactor,
+                    centerX - flameW * 0.45f + sway * 0.7f, baseY - flameH * 0.72f * sideFactor
                 )
-                quadraticTo(centerX - flameW * 0.2f, baseY - flameH * 0.32f, centerX - flameW * 0.08f, baseY)
+                quadraticTo(centerX - flameW * 0.14f, baseY - flameH * 0.32f, centerX - flameW * 0.05f, baseY)
                 close()
             }
             drawPath(
-                path = leftTongue,
+                path = leftPath,
                 brush = Brush.verticalGradient(
-                    colors = listOf(GameFireGold.copy(alpha = 0.85f), GameFireDeep),
+                    colors = listOf(GameFireGold.copy(alpha = 0.78f), GameFireMid, GameFireDeep),
                     startY = baseY - flameH * 0.75f,
                     endY = baseY
                 )
             )
 
-            val rightTongue = Path().apply {
-                moveTo(centerX + flameW * 0.4f, baseY)
+            val rightPath = Path().apply {
+                moveTo(centerX + flameW * 0.35f, baseY)
                 cubicTo(
-                    centerX + flameW * 1.35f, baseY - flameH * 0.28f,
-                    centerX + flameW * 1.12f + sway * 0.45f, baseY - flameH * 0.62f * sideScale,
-                    centerX + flameW * 0.52f + sway * 0.75f, baseY - flameH * 0.68f * sideScale
+                    centerX + flameW * 1.28f, baseY - flameH * 0.24f,
+                    centerX + flameW * 1.02f + rightWisp, baseY - flameH * 0.58f * sideFactor,
+                    centerX + flameW * 0.42f + sway * 0.65f, baseY - flameH * 0.68f * sideFactor
                 )
-                quadraticTo(centerX + flameW * 0.2f, baseY - flameH * 0.3f, centerX + flameW * 0.08f, baseY)
+                quadraticTo(centerX + flameW * 0.14f, baseY - flameH * 0.30f, centerX + flameW * 0.05f, baseY)
                 close()
             }
             drawPath(
-                path = rightTongue,
+                path = rightPath,
                 brush = Brush.verticalGradient(
-                    colors = listOf(GameFireGold.copy(alpha = 0.85f), GameFireDeep),
-                    startY = baseY - flameH * 0.7f,
+                    colors = listOf(GameFireGold.copy(alpha = 0.78f), GameFireMid, GameFireDeep),
+                    startY = baseY - flameH * 0.70f,
                     endY = baseY
                 )
             )
         }
 
-        // Main outer flame
+        // Main outer crimson-orange flame body (asymmetric organic curl)
         val outer = Path().apply {
-            moveTo(centerX, baseY + 2f)
+            moveTo(centerX, baseY + 1.5f)
             cubicTo(
-                centerX - flameW * 1.15f, baseY - flameH * 0.14f,
-                centerX - flameW * 0.88f, baseY - flameH * 0.62f,
+                centerX - flameW * 1.15f, baseY - flameH * 0.15f,
+                centerX - flameW * 0.80f - sway * 0.25f, baseY - flameH * 0.62f,
                 centerX + sway, baseY - flameH
             )
             cubicTo(
-                centerX + flameW * 0.88f, baseY - flameH * 0.62f,
-                centerX + flameW * 1.15f, baseY - flameH * 0.14f,
-                centerX, baseY + 2f
+                centerX + flameW * 0.82f + sway * 0.2f, baseY - flameH * 0.58f,
+                centerX + flameW * 1.12f, baseY - flameH * 0.14f,
+                centerX, baseY + 1.5f
             )
             close()
         }
         drawPath(
             path = outer,
             brush = Brush.verticalGradient(
-                colors = listOf(GameFireGold, GameFireMid, GameFireDeep),
+                colors = listOf(GameFireGold.copy(alpha = 0.92f), GameFireMid, GameFireDeep),
                 startY = baseY - flameH,
                 endY = baseY
             )
         )
 
-        // Bright inner flame
-        val inner = Path().apply {
+        // Molten gold middle layer
+        val mid = Path().apply {
             moveTo(centerX, baseY)
             cubicTo(
-                centerX - flameW * 0.65f, baseY - flameH * 0.12f,
-                centerX - flameW * 0.48f, baseY - flameH * 0.45f,
-                centerX + sway * 0.55f, baseY - flameH * 0.70f
+                centerX - flameW * 0.64f, baseY - flameH * 0.12f,
+                centerX - flameW * 0.45f, baseY - flameH * 0.46f,
+                centerX + sway * 0.58f, baseY - flameH * 0.72f
             )
             cubicTo(
-                centerX + flameW * 0.48f, baseY - flameH * 0.45f,
-                centerX + flameW * 0.65f, baseY - flameH * 0.12f,
+                centerX + flameW * 0.45f, baseY - flameH * 0.46f,
+                centerX + flameW * 0.64f, baseY - flameH * 0.12f,
                 centerX, baseY
             )
             close()
         }
         drawPath(
-            path = inner,
+            path = mid,
             brush = Brush.verticalGradient(
                 colors = listOf(GameFireCore, GameFireGold, GameFireMid),
-                startY = baseY - flameH * 0.7f,
+                startY = baseY - flameH * 0.72f,
                 endY = baseY
             )
         )
 
-        // White-hot core
+        // White-hot incandescent heart core
         val core = Path().apply {
             moveTo(centerX, baseY - 1f)
             cubicTo(
                 centerX - flameW * 0.30f, baseY - flameH * 0.10f,
-                centerX - flameW * 0.20f, baseY - flameH * 0.28f,
-                centerX + sway * 0.25f, baseY - flameH * 0.40f
+                centerX - flameW * 0.19f, baseY - flameH * 0.28f,
+                centerX + sway * 0.26f, baseY - flameH * 0.40f
             )
             cubicTo(
-                centerX + flameW * 0.20f, baseY - flameH * 0.28f,
+                centerX + flameW * 0.19f, baseY - flameH * 0.28f,
                 centerX + flameW * 0.30f, baseY - flameH * 0.10f,
                 centerX, baseY - 1f
             )
             close()
         }
-        drawPath(path = core, color = GameFireCore.copy(alpha = 0.92f))
+        drawPath(path = core, color = GameFireCore.copy(alpha = 0.94f))
+
+        // Detached flickering tip wisp when roaring
+        if (norm > 0.55f) {
+            val wispY = baseY - flameH - 4f - (sin(timeSec * 12f) * 2.5f)
+            drawOval(
+                color = GameFireGold.copy(alpha = 0.65f * ((norm - 0.5f) * 2f).coerceAtMost(1f)),
+                topLeft = Offset(centerX + sway * 1.15f - 2.2f, wispY),
+                size = Size(4.4f, 6.5f)
+            )
+        }
     } else {
-        // Extinguished glowing ember specks fading out
-        drawCircle(color = GameFireDeep.copy(alpha = 0.35f), radius = 3.5f, center = Offset(centerX - 6f, groundY - 4f))
-        drawCircle(color = GameFireMid.copy(alpha = 0.25f), radius = 2.5f, center = Offset(centerX + 5f, groundY - 3f))
+        // Smoldering residual embers when extinguished
+        drawCircle(color = GameFireDeep.copy(alpha = 0.35f), radius = 2.4f, center = Offset(centerX - 4f, groundY - 2f))
+        drawCircle(color = GameFireMid.copy(alpha = 0.22f), radius = 1.8f, center = Offset(centerX + 4f, groundY - 2f))
     }
 
-    // Two front crossed wooden logs
-    drawGameLogPiece(center = Offset(centerX - 4f, groundY + 1f), length = 60f, thickness = 11.5f, angleDeg = 17f, lit = norm)
-    drawGameLogPiece(center = Offset(centerX + 4f, groundY + 1f), length = 60f, thickness = 11.5f, angleDeg = -18f, lit = norm)
+    // Two front crossed split-firewood logs
+    drawRealisticLog(center = Offset(centerX - 3f, groundY), length = 42f, thickness = 7.8f, angleDeg = 16f, lit = norm)
+    drawRealisticLog(center = Offset(centerX + 3f, groundY), length = 42f, thickness = 7.8f, angleDeg = -17f, lit = norm)
+
+    // Front hearth ring stones grounding the campfire naturally
+    listOf(-19f to 4f, -7f to 5.5f, 7f to 5.5f, 19f to 4f).forEach { (dx, dy) ->
+        drawCampfireStone(Offset(centerX + dx, groundY + dy), 8.2f, 4.6f, norm)
+    }
 }
 
-private fun DrawScope.drawGameLogPiece(
+private fun DrawScope.drawCampfireStone(center: Offset, w: Float, h: Float, fireLit: Float) {
+    drawOval(
+        brush = Brush.verticalGradient(
+            colors = listOf(StoneMid, StoneDark),
+            startY = center.y - h / 2f,
+            endY = center.y + h / 2f
+        ),
+        topLeft = Offset(center.x - w / 2f, center.y - h / 2f),
+        size = Size(w, h)
+    )
+    if (fireLit > 0.05f) {
+        drawArc(
+            color = GameFireMid.copy(alpha = 0.38f * fireLit),
+            startAngle = 200f,
+            sweepAngle = 140f,
+            useCenter = false,
+            topLeft = Offset(center.x - w / 2f + 0.8f, center.y - h / 2f + 0.5f),
+            size = Size(w - 1.6f, h - 1f),
+            style = Stroke(width = 1.1f, cap = StrokeCap.Round)
+        )
+    }
+}
+
+private fun DrawScope.drawRealisticLog(
     center: Offset,
     length: Float,
     thickness: Float,
@@ -1401,7 +1611,7 @@ private fun DrawScope.drawGameLogPiece(
         val top = center.y - thickness / 2f
         drawRoundRect(
             brush = Brush.verticalGradient(
-                colors = listOf(GameWoodLight, GameWoodMid, GameWoodDark),
+                colors = listOf(GameWoodLight, GameWoodMid, GameWoodDark, GameWoodChar),
                 startY = top,
                 endY = top + thickness
             ),
@@ -1409,111 +1619,177 @@ private fun DrawScope.drawGameLogPiece(
             size = Size(length, thickness),
             cornerRadius = CornerRadius(thickness * 0.45f, thickness * 0.45f)
         )
-        // Firelight rim highlight along top edge
+        // Bark striation lines
+        drawLine(
+            color = GameWoodChar.copy(alpha = 0.55f),
+            start = Offset(left + 4f, top + thickness * 0.42f),
+            end = Offset(left + length * 0.65f, top + thickness * 0.46f),
+            strokeWidth = 0.9f
+        )
+        drawLine(
+            color = GameWoodChar.copy(alpha = 0.45f),
+            start = Offset(left + length * 0.25f, top + thickness * 0.72f),
+            end = Offset(left + length - 6f, top + thickness * 0.68f),
+            strokeWidth = 0.8f
+        )
+        // Warm firelight top highlight
         if (lit > 0.05f) {
             drawLine(
-                color = GameFireGold.copy(alpha = 0.5f * lit),
-                start = Offset(left + 6f, top + 1.4f),
-                end = Offset(left + length - 6f, top + 1.4f),
-                strokeWidth = 1.6f,
+                color = GameFireGold.copy(alpha = 0.52f * lit),
+                start = Offset(left + 4f, top + 1.0f),
+                end = Offset(left + length - 5f, top + 1.0f),
+                strokeWidth = 1.2f,
                 cap = StrokeCap.Round
             )
         }
-        // Cut wood cross-section end
+        // Cut wood cross-section with growth ring
+        val endLeft = left + length - thickness * 0.68f
         drawOval(
             color = GameWoodCut,
-            topLeft = Offset(left + length - thickness * 0.72f, top + 1f),
-            size = Size(thickness * 0.68f, thickness - 2f)
+            topLeft = Offset(endLeft, top + 0.7f),
+            size = Size(thickness * 0.64f, thickness - 1.4f)
+        )
+        drawOval(
+            color = GameWoodMid.copy(alpha = 0.55f),
+            topLeft = Offset(endLeft + thickness * 0.16f, top + thickness * 0.24f),
+            size = Size(thickness * 0.32f, thickness * 0.52f),
+            style = Stroke(width = 0.7f)
         )
     }
 }
 
-private fun DrawScope.drawWoodCatapult(
+private fun DrawScope.drawRealisticWoodCatapult(
     baseX: Float,
     groundY: Float,
     kick: Float,
-    hasLoadedLog: Boolean
+    hasLoadedLog: Boolean,
+    fireGlow: Float
 ) {
-    // Ground shadow under catapult
+    // Compact realistic proportions (~0.70x)
     drawOval(
-        color = Color(0xBB050811),
-        topLeft = Offset(baseX - 44f, groundY - 4f),
-        size = Size(88f, 12f)
+        color = Color(0xBB03050A),
+        topLeft = Offset(baseX - 30f, groundY - 3f),
+        size = Size(60f, 8.5f)
     )
 
-    // Catapult arm rotating forward when launching wood to the left
-    // Rest angle: tilted right (+36 deg from vertical), launch angle: whips left (-46 deg)
-    val armAngleDeg = 36f - (82f * sin(kick * PI.toFloat()).coerceIn(0f, 1f))
-    val pivot = Offset(baseX - 6f, groundY - 12f)
+    val armAngleDeg = 35f - (84f * sin(kick * PI.toFloat()).coerceIn(0f, 1f))
+    val pivot = Offset(baseX - 4f, groundY - 9f)
 
+    // Throwing arm + rope lashings + spoon cup + loaded split log
     rotate(degrees = armAngleDeg, pivot = pivot) {
-        // Long timber throwing beam
         drawRoundRect(
             brush = Brush.horizontalGradient(
                 colors = listOf(GameWoodDark, GameWoodLight, GameWoodMid),
-                startX = pivot.x - 4f,
-                endX = pivot.x + 4f
+                startX = pivot.x - 3f,
+                endX = pivot.x + 3f
             ),
-            topLeft = Offset(pivot.x - 4f, pivot.y - 54f),
-            size = Size(8f, 58f),
-            cornerRadius = CornerRadius(3f, 3f)
+            topLeft = Offset(pivot.x - 2.6f, pivot.y - 38f),
+            size = Size(5.2f, 41f),
+            cornerRadius = CornerRadius(2f, 2f)
         )
-        // Launcher bucket/cradle at top of arm
-        drawRoundRect(
-            color = GameWoodDark,
-            topLeft = Offset(pivot.x - 13f, pivot.y - 60f),
-            size = Size(26f, 10f),
-            cornerRadius = CornerRadius(4f, 4f)
-        )
-        // Loaded wood log resting inside the cradle
+        // Firelight rim on left edge of arm
+        if (fireGlow > 0.05f) {
+            drawLine(
+                color = GameFireGold.copy(alpha = 0.32f * fireGlow),
+                start = Offset(pivot.x - 2.4f, pivot.y - 36f),
+                end = Offset(pivot.x - 2.4f, pivot.y - 6f),
+                strokeWidth = 1.0f
+            )
+        }
+        // Rope lashing wraps near spoon
+        drawLine(color = RopeColor, start = Offset(pivot.x - 3.2f, pivot.y - 34f), end = Offset(pivot.x + 3.2f, pivot.y - 34f), strokeWidth = 1.5f)
+        drawLine(color = RopeColor, start = Offset(pivot.x - 3.2f, pivot.y - 31.5f), end = Offset(pivot.x + 3.2f, pivot.y - 31.5f), strokeWidth = 1.5f)
+
+        // Curved wooden throwing cradle
+        val cup = Path().apply {
+            moveTo(pivot.x - 9.5f, pivot.y - 42f)
+            quadraticTo(pivot.x, pivot.y - 36f, pivot.x + 9.5f, pivot.y - 42f)
+            lineTo(pivot.x + 7.5f, pivot.y - 37.5f)
+            quadraticTo(pivot.x, pivot.y - 33f, pivot.x - 7.5f, pivot.y - 37.5f)
+            close()
+        }
+        drawPath(cup, color = GameWoodDark)
+
         if (hasLoadedLog) {
-            drawGameLogPiece(
-                center = Offset(pivot.x, pivot.y - 62f),
-                length = 28f,
-                thickness = 8.5f,
+            drawRealisticLog(
+                center = Offset(pivot.x, pivot.y - 43.5f),
+                length = 19f,
+                thickness = 5.6f,
                 angleDeg = -8f,
-                lit = 0.25f
+                lit = 0.25f + fireGlow * 0.2f
             )
         }
     }
 
-    // Timber A-frame support structure
+    // Timber A-frame + diagonal reinforcement brace
     val framePath = Path().apply {
-        moveTo(baseX - 24f, groundY - 6f)
-        lineTo(baseX - 8f, groundY - 34f)
-        lineTo(baseX + 18f, groundY - 6f)
+        moveTo(baseX - 17f, groundY - 4f)
+        lineTo(baseX - 6f, groundY - 24f)
+        lineTo(baseX + 12f, groundY - 4f)
     }
     drawPath(
         path = framePath,
         color = GameWoodMid,
-        style = Stroke(width = 6.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        style = Stroke(width = 4.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    )
+    // Left-edge firelight glint on frame
+    if (fireGlow > 0.05f) {
+        drawLine(
+            color = GameFireGold.copy(alpha = 0.35f * fireGlow),
+            start = Offset(baseX - 17.5f, groundY - 5f),
+            end = Offset(baseX - 6.5f, groundY - 24f),
+            strokeWidth = 1.1f
+        )
+    }
+    // Crossbar stopper pad
+    drawLine(
+        color = RopeColor,
+        start = Offset(baseX - 10f, groundY - 22f),
+        end = Offset(baseX - 2f, groundY - 22f),
+        strokeWidth = 3.2f,
+        cap = StrokeCap.Round
     )
 
-    // Horizontal heavy wooden chassis beam
+    // Heavy timber chassis beam with iron end-brackets
     drawRoundRect(
         brush = Brush.verticalGradient(
             colors = listOf(GameWoodLight, GameWoodDark),
-            startY = groundY - 11f,
+            startY = groundY - 8f,
             endY = groundY - 1f
         ),
-        topLeft = Offset(baseX - 36f, groundY - 11f),
-        size = Size(72f, 10f),
-        cornerRadius = CornerRadius(4f, 4f)
+        topLeft = Offset(baseX - 25f, groundY - 8f),
+        size = Size(50f, 6.8f),
+        cornerRadius = CornerRadius(2.5f, 2.5f)
     )
+    drawRect(color = IronDark, topLeft = Offset(baseX - 25f, groundY - 8f), size = Size(4f, 6.8f))
+    drawRect(color = IronDark, topLeft = Offset(baseX + 21f, groundY - 8f), size = Size(4f, 6.8f))
 
-    // Two wooden wheels with iron hubs
-    listOf(baseX - 24f, baseX + 22f).forEach { wx ->
-        val wy = groundY - 2f
-        drawCircle(color = GameWoodDark, radius = 9.5f, center = Offset(wx, wy))
-        drawCircle(color = GameWoodCut, radius = 6.2f, center = Offset(wx, wy), style = Stroke(width = 1.6f))
-        drawCircle(color = Color(0xFF94A3B8), radius = 2.6f, center = Offset(wx, wy))
+    // Twisted torsion rope coil at axle
+    drawCircle(color = RopeColor, radius = 4.2f, center = pivot)
+    drawCircle(color = IronDark, radius = 2.1f, center = pivot)
+    drawCircle(color = IronHighlight, radius = 0.9f, center = Offset(pivot.x - 0.5f, pivot.y - 0.5f))
+
+    // Two detailed spoked wooden wheels with iron rims
+    listOf(baseX - 16.5f, baseX + 15.5f).forEach { wx ->
+        val wy = groundY - 1.5f
+        val r = 6.6f
+        drawCircle(color = IronDark, radius = r, center = Offset(wx, wy))
+        drawCircle(color = GameWoodMid, radius = r - 1.1f, center = Offset(wx, wy))
+        drawCircle(color = GroundDeepColor, radius = r - 2.6f, center = Offset(wx, wy))
+        for (a in 0 until 6) {
+            val rad = (a * 60.0) * PI / 180.0
+            drawLine(
+                color = GameWoodCut,
+                start = Offset(wx, wy),
+                end = Offset(wx + cos(rad).toFloat() * (r - 2.2f), wy + sin(rad).toFloat() * (r - 2.2f)),
+                strokeWidth = 1.0f
+            )
+        }
+        drawCircle(color = IronHighlight, radius = 1.8f, center = Offset(wx, wy))
     }
-
-    // Axle bolt on pivot
-    drawCircle(color = Color(0xFFCBD5E1), radius = 3.2f, center = pivot)
 }
 
-private fun DrawScope.drawFlyingLog(
+private fun DrawScope.drawRealisticFlyingLog(
     progress: Float,
     start: Offset,
     control: Offset,
@@ -1523,29 +1799,32 @@ private fun DrawScope.drawFlyingLog(
     val x = inv * inv * start.x + 2f * inv * progress * control.x + progress * progress * end.x
     val y = inv * inv * start.y + 2f * inv * progress * control.y + progress * progress * end.y
 
-    // Subtle warm motion trail behind flying log
-    val prevP = (progress - 0.08f).coerceAtLeast(0f)
+    val prevP = (progress - 0.07f).coerceAtLeast(0f)
     val prevInv = 1f - prevP
     val px = prevInv * prevInv * start.x + 2f * prevInv * prevP * control.x + prevP * prevP * end.x
     val py = prevInv * prevInv * start.y + 2f * prevInv * prevP * control.y + prevP * prevP * end.y
     drawLine(
-        color = GameFireGold.copy(alpha = 0.45f * (1f - progress * 0.3f)),
+        brush = Brush.linearGradient(
+            colors = listOf(Color.Transparent, GameFireGold.copy(alpha = 0.42f)),
+            start = Offset(px, py),
+            end = Offset(x, y)
+        ),
         start = Offset(px, py),
         end = Offset(x, y),
-        strokeWidth = 4f,
+        strokeWidth = 2.6f,
         cap = StrokeCap.Round
     )
 
-    drawGameLogPiece(
+    drawRealisticLog(
         center = Offset(x, y),
-        length = 32f,
-        thickness = 9.5f,
-        angleDeg = -progress * 420f,
-        lit = 0.65f
+        length = 20f,
+        thickness = 6.0f,
+        angleDeg = -progress * 440f,
+        lit = 0.70f
     )
 }
 
-private fun DrawScope.drawLightningBolt(bolt: LightningState) {
+private fun DrawScope.drawRealisticLightningBolt(bolt: LightningState) {
     if (bolt.points.size < 2 || bolt.alpha <= 0.01f) return
     val mainPath = Path().apply {
         val first = bolt.points.first()
@@ -1554,53 +1833,56 @@ private fun DrawScope.drawLightningBolt(bolt: LightningState) {
             lineTo(size.width * pt.x, size.height * pt.y)
         }
     }
-    // Outer electric blue glow
+    // Atmospheric blue-cyan halo + electric glow + sharp white plasma core
     drawPath(
         path = mainPath,
-        color = GameBoltGlow.copy(alpha = bolt.alpha * 0.55f),
-        style = Stroke(width = 11f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        color = GameBoltGlow.copy(alpha = bolt.alpha * 0.25f),
+        style = Stroke(width = 16f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     )
-    // Crisp incandescent white core
+    drawPath(
+        path = mainPath,
+        color = GameBoltGlow.copy(alpha = bolt.alpha * 0.62f),
+        style = Stroke(width = 7f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    )
     drawPath(
         path = mainPath,
         color = GameBoltCore.copy(alpha = bolt.alpha),
-        style = Stroke(width = 3.4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        style = Stroke(width = 2.4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     )
 
-    if (bolt.branch.size >= 2) {
-        val bPath = Path().apply {
-            val first = bolt.branch.first()
-            moveTo(size.width * first.x, size.height * first.y)
-            bolt.branch.drop(1).forEach { pt ->
-                lineTo(size.width * pt.x, size.height * pt.y)
+    bolt.branches.forEach { br ->
+        if (br.size >= 2) {
+            val bPath = Path().apply {
+                moveTo(size.width * br.first().x, size.height * br.first().y)
+                br.drop(1).forEach { pt -> lineTo(size.width * pt.x, size.height * pt.y) }
             }
+            drawPath(
+                path = bPath,
+                color = GameBoltGlow.copy(alpha = bolt.alpha * 0.40f),
+                style = Stroke(width = 4.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            )
+            drawPath(
+                path = bPath,
+                color = GameBoltCore.copy(alpha = bolt.alpha * 0.85f),
+                style = Stroke(width = 1.3f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            )
         }
-        drawPath(
-            path = bPath,
-            color = GameBoltGlow.copy(alpha = bolt.alpha * 0.45f),
-            style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
-        drawPath(
-            path = bPath,
-            color = GameBoltCore.copy(alpha = bolt.alpha * 0.85f),
-            style = Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
     }
 
-    // Impact flash circle at campfire
+    // Impact plasma flash at the campfire
     val impact = bolt.points.last()
     val impactPos = Offset(size.width * impact.x, size.height * impact.y)
     drawCircle(
         brush = Brush.radialGradient(
             colors = listOf(
-                GameBoltCore.copy(alpha = bolt.alpha * 0.85f),
+                GameBoltCore.copy(alpha = bolt.alpha * 0.90f),
                 GameBoltGlow.copy(alpha = bolt.alpha * 0.35f),
                 Color.Transparent
             ),
             center = impactPos,
-            radius = 36f
+            radius = 28f
         ),
-        radius = 36f,
+        radius = 28f,
         center = impactPos
     )
 }
