@@ -971,7 +971,7 @@
       inset: 0;
       backface-visibility: hidden;
       background: var(--surface);
-      border: 1.5px solid var(--border);
+      border: 2.5px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 28px 22px;
       display: flex;
@@ -981,6 +981,7 @@
       text-align: center;
       gap: 10px;
       box-shadow: var(--shadow-md);
+      box-sizing: border-box;
     }
     .flashcard-back {
       transform: rotateY(180deg);
@@ -1303,21 +1304,43 @@
 
     .quiz-opt {
       width: 100%;
-      min-height: 52px;
+      min-height: 54px;
       padding: 12px 16px;
       border-radius: 14px;
-      border: 1.5px solid var(--border);
+      border: 2px solid var(--border);
       background: var(--surface);
       text-align: left;
       font-weight: 600;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      justify-content: flex-start;
+      gap: 12px;
+      box-sizing: border-box;
     }
     .quiz-opt:hover:not(:disabled) { border-color: var(--primary); background: var(--surface-2); }
-    .quiz-opt.correct { border: 2px solid var(--success); background: var(--success-bg); color: var(--success); }
-    .quiz-opt.wrong { border: 2px solid var(--danger); background: var(--danger-bg); color: var(--danger); }
+    .quiz-opt-letter {
+      width: 28px;
+      height: 28px;
+      flex: 0 0 28px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .quiz-opt-text {
+      flex: 1;
+      min-width: 0;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .quiz-opt.correct { border-color: var(--success); background: var(--success-bg); color: var(--success); }
+    .quiz-opt.correct .quiz-opt-letter { background: var(--success); color: #fff; }
+    .quiz-opt.wrong { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+    .quiz-opt.wrong .quiz-opt-letter { background: var(--danger); color: #fff; }
 
     .ps-tap-stage {
       min-height: calc(100svh - 150px);
@@ -1327,11 +1350,11 @@
       touch-action: manipulation;
     }
     .ps-card-correct {
-      border: 2.5px solid var(--success) !important;
+      border: 2px solid var(--success) !important;
       box-shadow: 0 0 0 2px var(--success-bg);
     }
     .ps-card-wrong {
-      border: 2.5px solid var(--danger) !important;
+      border: 2px solid var(--danger) !important;
       box-shadow: 0 0 0 2px var(--danger-bg);
     }
     .input.is-correct {
@@ -1343,10 +1366,12 @@
       background: var(--danger-bg);
     }
     .flashcard-face.is-correct {
-      border: 2.5px solid var(--success) !important;
+      border-color: var(--success) !important;
+      box-shadow: 0 0 0 2px var(--success-bg);
     }
     .flashcard-face.is-wrong {
-      border: 2.5px solid var(--danger) !important;
+      border-color: var(--danger) !important;
+      box-shadow: 0 0 0 2px var(--danger-bg);
     }
     .ps-feedback-box {
       width: 100%;
@@ -1599,7 +1624,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.31</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.32</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1627,7 +1652,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.31';
+      const APP_VERSION = 'p1.0.32';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -5454,14 +5479,17 @@ function doPost(e) {
         if (cfg.mode === 'flashcard') {
           const frontMain = cfg.target === 'en_to_vi' ? w.english : w.vietnamese;
           const backMain = cfg.target === 'en_to_vi' ? w.vietnamese : w.english;
-          const currentMark = (ps.flashcardMarksByIdx || {})[ps.index];
-          const faceFeedbackCls = currentMark === true ? 'is-correct' : (currentMark === false ? 'is-wrong' : '');
+          const sessionMark = (ps.flashcardMarksByIdx || {})[ps.index];
+          const savedMark = (w.masteryStatus === 1 || w.isKnown) ? true : (w.masteryStatus === 2 ? false : null);
+          const effectiveMark = sessionMark !== undefined ? sessionMark : savedMark;
+          const faceFeedbackCls = effectiveMark === true ? 'is-correct' : (effectiveMark === false ? 'is-wrong' : '');
+          const markBadgeStyle = effectiveMark === false ? 'background: var(--danger-bg); color: var(--danger);' : '';
           body = `
             <div class="flashcard-stage" id="fc-stage">
               <div class="flashcard-inner ${ps.flipped ? 'flipped' : ''}">
                 <div class="flashcard-face ${faceFeedbackCls}">
-                  <span class="badge ${currentMark === true ? 'success' : ''}">
-                    ${currentMark === true ? 'Đã đánh dấu: Thuộc' : (currentMark === false ? 'Đã đánh dấu: Chưa thuộc' : 'Mặt trước • Chạm để lật')}
+                  <span class="badge ${effectiveMark === true ? 'success' : ''}" style="${markBadgeStyle}">
+                    ${effectiveMark === true ? 'Đã thuộc' : (effectiveMark === false ? 'Chưa thuộc' : 'Mặt trước • Chạm để lật')}
                   </span>
                   <div style="font-size: 1.85rem; font-weight: 800;">${esc(frontMain)}</div>
                   ${cfg.target === 'en_to_vi' && cfg.showIpa && w.ipa ? `<div style="color: var(--primary); font-weight: 600;">${esc(w.ipa)}</div>` : ''}
@@ -5469,7 +5497,9 @@ function doPost(e) {
                   <button type="button" class="icon-btn tonal" id="fc-speak" style="margin-top: 8px;">${ICONS.volume}</button>
                 </div>
                 <div class="flashcard-face flashcard-back ${faceFeedbackCls}">
-                  <span class="badge primary">Đáp án</span>
+                  <span class="badge ${effectiveMark === true ? 'success' : (effectiveMark === false ? '' : 'primary')}" style="${markBadgeStyle}">
+                    ${effectiveMark === true ? 'Đã thuộc' : (effectiveMark === false ? 'Chưa thuộc' : 'Đáp án')}
+                  </span>
                   <div style="font-size: 1.65rem; font-weight: 800;">${esc(backMain)}</div>
                   ${cfg.showIpa && w.ipa ? `<div style="color: var(--primary);">${esc(w.ipa)}</div>` : ''}
                   ${cfg.showExample && w.example ? `<div class="small muted" style="max-width: 420px; font-style: italic;">"${esc(w.example)}"</div>` : ''}
@@ -5478,7 +5508,7 @@ function doPost(e) {
               </div>
             </div>
             <div class="grid-2" style="margin-top: 16px;">
-              <button class="btn btn-danger" id="fc-no">Chưa nhớ</button>
+              <button class="btn btn-danger" id="fc-no">Chưa thuộc</button>
               <button class="btn btn-primary" id="fc-yes">Đã thuộc</button>
             </div>
           `;
@@ -5490,15 +5520,16 @@ function doPost(e) {
           const isRight = picked === w.id;
           const promptCls = isAnswered ? (isRight ? 'ps-card-correct' : 'ps-card-wrong') : '';
           body = `
-            <div class="card col ps-card-block ${promptCls}" style="align-items: center; text-align: center; padding: 22px 18px; margin-bottom: 14px;">
+            <div class="card col ps-card-block ${promptCls}" style="align-items: center; text-align: center; padding: 22px 18px; margin-bottom: 14px; border-width: 2px;">
               <span class="badge">${cfg.target === 'en_to_vi' ? 'Chọn nghĩa tiếng Việt đúng' : 'Chọn từ tiếng Anh đúng'}</span>
               <div style="font-size: 1.65rem; font-weight: 800;">${esc(promptText)}</div>
               ${cfg.target === 'en_to_vi' && cfg.showIpa && w.ipa ? `<div style="color: var(--primary);">${esc(w.ipa)}</div>` : ''}
               ${cfg.target === 'en_to_vi' || isAnswered ? `<button class="icon-btn tonal" id="qz-speak">${ICONS.volume}</button>` : ''}
             </div>
             <div class="col" style="gap: 10px;">
-              ${opts.map(opt => {
+              ${opts.map((opt, idx) => {
                 const label = cfg.target === 'en_to_vi' ? opt.vietnamese : opt.english;
+                const letter = String.fromCharCode(65 + idx);
                 let cls = '';
                 if (isAnswered) {
                   if (opt.id === w.id) cls = 'correct';
@@ -5506,16 +5537,18 @@ function doPost(e) {
                 }
                 return `
                   <button class="quiz-opt ${cls}" data-qz-opt="${opt.id}" ${isAnswered ? 'disabled' : ''}>
-                    <span>${esc(label)}</span>
-                    ${cls === 'correct' ? ICONS.check : ''}
+                    <span class="quiz-opt-letter">${letter}</span>
+                    <span class="quiz-opt-text">${esc(label)}</span>
                   </button>
                 `;
               }).join('')}
             </div>
             ${isAnswered ? `
-              <div class="row-between ps-card-block" style="margin-top: 14px;">
-                <span class="small muted">${isRight ? 'Chính xác!' : `Đáp án đúng: ${esc(cfg.target === 'en_to_vi' ? w.vietnamese : w.english)}`}</span>
-                <button class="btn btn-primary" id="qz-next">${ps.index + 1 >= words.length ? 'Xem kết quả' : 'Câu tiếp theo'}</button>
+              <div class="col ps-card-block" style="gap: 10px; margin-top: 14px;">
+                <div class="ps-feedback-box ${isRight ? 'ok' : 'bad'}">
+                  ${isRight ? 'Chính xác!' : `Đáp án đúng: ${esc(cfg.target === 'en_to_vi' ? w.vietnamese : w.english)}`}
+                </div>
+                <button class="btn btn-primary" id="qz-next" style="width: 100%;">${ps.index + 1 >= words.length ? 'Xem kết quả' : 'Câu tiếp theo'}</button>
               </div>
             ` : ''}
           `;
@@ -5595,7 +5628,15 @@ function doPost(e) {
           ? `${header}<div class="ps-tap-stage" id="ps-tap-stage">${body}</div>`
           : `${header}${body}`;
 
+        const clearPendingFcAdvance = () => {
+          if (window.__fcAdvanceTimer) {
+            clearTimeout(window.__fcAdvanceTimer);
+            window.__fcAdvanceTimer = null;
+          }
+        };
+
         document.getElementById('ps-exit').onclick = () => {
+          clearPendingFcAdvance();
           window.speechSynthesis?.cancel();
           if (!ps.done && !ps.clozeGraded && !ps.isRetryRun) Store.savePracticeDraft();
           state.practiceSession = null;
@@ -5603,6 +5644,7 @@ function doPost(e) {
         };
 
         const goPrev = () => {
+          clearPendingFcAdvance();
           if (ps.index <= 0) return;
           ps.index--;
           ps.flipped = false;
@@ -5613,6 +5655,7 @@ function doPost(e) {
         };
 
         const goNext = async () => {
+          clearPendingFcAdvance();
           if (ps.index + 1 < words.length) {
             ps.index++;
             ps.flipped = false;
@@ -5658,19 +5701,25 @@ function doPost(e) {
         }
 
         if (cfg.mode === 'flashcard') {
+          const markAndAdvance = (known) => {
+            const fromIdx = ps.index;
+            ps.flashcardMarksByIdx[fromIdx] = known;
+            clearPendingFcAdvance();
+            render();
+            window.__fcAdvanceTimer = setTimeout(() => {
+              window.__fcAdvanceTimer = null;
+              if (state.practiceSession === ps && !ps.done && ps.index === fromIdx) {
+                goNext();
+              }
+            }, 260);
+          };
           document.getElementById('fc-stage').onclick = (e) => {
             if (e.target.closest('#fc-speak')) return;
             ps.flipped = !ps.flipped; render();
           };
           document.getElementById('fc-speak').onclick = (e) => { e.stopPropagation(); speakText(w.english, cfg); };
-          document.getElementById('fc-no').onclick = () => {
-            ps.flashcardMarksByIdx[ps.index] = false;
-            goNext();
-          };
-          document.getElementById('fc-yes').onclick = () => {
-            ps.flashcardMarksByIdx[ps.index] = true;
-            goNext();
-          };
+          document.getElementById('fc-no').onclick = () => markAndAdvance(false);
+          document.getElementById('fc-yes').onclick = () => markAndAdvance(true);
         } else if (cfg.mode === 'quiz') {
           document.getElementById('qz-speak')?.addEventListener('click', () => speakText(w.english, cfg));
           root.querySelectorAll('[data-qz-opt]').forEach(btn => {

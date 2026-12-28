@@ -40,7 +40,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Flip
@@ -73,6 +72,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -95,10 +95,14 @@ import com.example.data.local.PracticeType
 import com.example.data.local.TestTarget
 import com.example.data.local.TtsAccent
 import com.example.data.local.WordEntity
+import com.example.data.local.WordMastery
 import com.example.ui.ClozeUiState
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.SuccessGreenDark
 import com.example.ui.theme.SuccessGreenLight
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 private fun rememberPassiveTapBlocker(): Modifier {
@@ -362,20 +366,30 @@ private fun FlashcardPracticeBody(
     var currentIndex by remember(keyNonce) { mutableIntStateOf(initialIndex) }
     var isFlipped by remember(keyNonce) { mutableStateOf(false) }
     val marksByIndex = remember(keyNonce) { mutableStateMapOf<Int, Boolean>() }
+    val coroutineScope = rememberCoroutineScope()
+    var pendingAdvanceJob by remember(keyNonce) { mutableStateOf<Job?>(null) }
 
     val currentWord = words.getOrNull(currentIndex) ?: return
-    val currentMark = marksByIndex[currentIndex]
+    val sessionMark = marksByIndex[currentIndex]
+    val effectiveMark: Boolean? = sessionMark ?: when {
+        currentWord.masteryStatus == WordMastery.KNOWN || currentWord.isKnown -> true
+        currentWord.masteryStatus == WordMastery.UNKNOWN -> false
+        else -> null
+    }
     val knownCount = marksByIndex.values.count { it }
 
     fun completeAll() {
+        pendingAdvanceJob?.cancel()
         val wordResults = words.mapIndexed { idx, w ->
-            w.id to (marksByIndex[idx] == true)
+            val mark = marksByIndex[idx] ?: (w.masteryStatus == WordMastery.KNOWN || w.isKnown)
+            w.id to mark
         }.toMap()
         val totalKnown = wordResults.values.count { it }
         onFinished(totalKnown, words.size, wordResults)
     }
 
     fun goPrev() {
+        pendingAdvanceJob?.cancel()
         if (currentIndex > 0) {
             val prev = currentIndex - 1
             currentIndex = prev
@@ -384,12 +398,32 @@ private fun FlashcardPracticeBody(
     }
 
     fun goNext() {
+        pendingAdvanceJob?.cancel()
         if (currentIndex + 1 < words.size) {
             val next = currentIndex + 1
             currentIndex = next
             onProgressChange(next, knownCount)
         } else if (marksByIndex.containsKey(currentIndex)) {
             completeAll()
+        }
+    }
+
+    fun markAndAdvance(known: Boolean) {
+        val fromIdx = currentIndex
+        marksByIndex[fromIdx] = known
+        val updatedKnown = marksByIndex.values.count { it }
+        pendingAdvanceJob?.cancel()
+        pendingAdvanceJob = coroutineScope.launch {
+            delay(260L)
+            if (currentIndex == fromIdx) {
+                if (fromIdx + 1 < words.size) {
+                    val nextIdx = fromIdx + 1
+                    currentIndex = nextIdx
+                    onProgressChange(nextIdx, updatedKnown)
+                } else {
+                    completeAll()
+                }
+            }
         }
     }
 
@@ -411,12 +445,12 @@ private fun FlashcardPracticeBody(
         label = "flashcard_progress"
     )
 
-    val cardBorderColor = when (currentMark) {
+    val cardBorderColor = when (effectiveMark) {
         true -> successColor
         false -> MaterialTheme.colorScheme.error
         null -> MaterialTheme.colorScheme.outlineVariant
     }
-    val cardBorderWidth = if (currentMark != null) 2.5.dp else 1.5.dp
+    val cardBorderWidth = 2.5.dp
 
     val latestGoPrev by rememberUpdatedState(::goPrev)
     val latestGoNext by rememberUpdatedState(::goNext)
@@ -523,7 +557,7 @@ private fun FlashcardPracticeBody(
                             ) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = when (currentMark) {
+                                    color = when (effectiveMark) {
                                         true -> successColor.copy(alpha = 0.16f)
                                         false -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f)
                                         null -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
@@ -531,13 +565,13 @@ private fun FlashcardPracticeBody(
                                 ) {
                                     Text(
                                         text = when {
-                                            currentMark == true -> "Đã đánh dấu: Thuộc"
-                                            currentMark == false -> "Đã đánh dấu: Chưa thuộc"
+                                            effectiveMark == true -> "Đã thuộc"
+                                            effectiveMark == false -> "Chưa thuộc"
                                             showFront -> "Mặt trước • Chạm để lật"
                                             else -> "Đáp án"
                                         },
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = when (currentMark) {
+                                        color = when (effectiveMark) {
                                             true -> successColor
                                             false -> MaterialTheme.colorScheme.error
                                             null -> MaterialTheme.colorScheme.primary
@@ -665,20 +699,10 @@ private fun FlashcardPracticeBody(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedButton(
-                    onClick = {
-                        marksByIndex[currentIndex] = false
-                        val updatedKnown = marksByIndex.values.count { it }
-                        if (currentIndex + 1 < words.size) {
-                            val nextIdx = currentIndex + 1
-                            currentIndex = nextIdx
-                            onProgressChange(nextIdx, updatedKnown)
-                        } else {
-                            completeAll()
-                        }
-                    },
+                    onClick = { markAndAdvance(false) },
                     shape = MaterialTheme.shapes.medium,
                     border = BorderStroke(
-                        if (currentMark == false) 2.dp else 1.dp,
+                        if (effectiveMark == false) 2.dp else 1.5.dp,
                         MaterialTheme.colorScheme.error
                     ),
                     contentPadding = PaddingValues(vertical = 14.dp),
@@ -688,20 +712,10 @@ private fun FlashcardPracticeBody(
                 ) {
                     Icon(Icons.Rounded.Close, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Chưa biết", color = MaterialTheme.colorScheme.error)
+                    Text("Chưa thuộc", color = MaterialTheme.colorScheme.error)
                 }
                 Button(
-                    onClick = {
-                        marksByIndex[currentIndex] = true
-                        val updatedKnown = marksByIndex.values.count { it }
-                        if (currentIndex + 1 < words.size) {
-                            val nextIdx = currentIndex + 1
-                            currentIndex = nextIdx
-                            onProgressChange(nextIdx, updatedKnown)
-                        } else {
-                            completeAll()
-                        }
-                    },
+                    onClick = { markAndAdvance(true) },
                     shape = MaterialTheme.shapes.medium,
                     colors = ButtonDefaults.buttonColors(containerColor = successColor),
                     contentPadding = PaddingValues(vertical = 14.dp),
@@ -711,7 +725,7 @@ private fun FlashcardPracticeBody(
                 ) {
                     Icon(Icons.Rounded.Check, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Đã biết")
+                    Text("Đã thuộc")
                 }
             }
         }
@@ -812,7 +826,7 @@ private fun MultipleChoicePracticeBody(
         isCurrentCorrect -> successColor
         else -> MaterialTheme.colorScheme.error
     }
-    val promptBorderWidth = if (answered) 2.5.dp else 1.dp
+    val promptBorderWidth = 2.dp
     val passiveTapBlocker = rememberPassiveTapBlocker()
 
     val latestGoPrev by rememberUpdatedState(::goPrev)
@@ -905,21 +919,36 @@ private fun MultipleChoicePracticeBody(
                 }
             }
 
-            // 4 Options
+            // 4 Options — fixed border width & no dynamic trailing icons so box size never shifts or wraps
+            val errorColor = MaterialTheme.colorScheme.error
             options.forEachIndexed { idx, opt ->
                 val isCorrectOpt = opt == correctAnswer
                 val isChosen = opt == selectedOption
                 val borderColor = when {
                     !answered -> MaterialTheme.colorScheme.outlineVariant
                     isCorrectOpt -> successColor
-                    isChosen -> MaterialTheme.colorScheme.error
-                    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    isChosen -> errorColor
+                    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                 }
                 val bgColor = when {
                     !answered -> MaterialTheme.colorScheme.surface
-                    isCorrectOpt -> successColor.copy(alpha = 0.14f)
-                    isChosen -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+                    isCorrectOpt -> successColor.copy(alpha = 0.16f)
+                    isChosen -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
                     else -> MaterialTheme.colorScheme.surface
+                }
+                val badgeBgColor = when {
+                    answered && isCorrectOpt -> successColor
+                    answered && isChosen -> errorColor
+                    else -> MaterialTheme.colorScheme.surfaceVariant
+                }
+                val badgeTextColor = when {
+                    answered && (isCorrectOpt || isChosen) -> Color.White
+                    else -> MaterialTheme.colorScheme.primary
+                }
+                val optionTextColor = when {
+                    answered && isCorrectOpt -> successColor
+                    answered && isChosen -> errorColor
+                    else -> MaterialTheme.colorScheme.onSurface
                 }
 
                 Surface(
@@ -933,9 +962,10 @@ private fun MultipleChoicePracticeBody(
                     },
                     shape = MaterialTheme.shapes.medium,
                     color = bgColor,
-                    border = BorderStroke(if (answered && (isCorrectOpt || isChosen)) 2.dp else 1.dp, borderColor),
+                    border = BorderStroke(2.dp, borderColor),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 56.dp)
                         .testTag("mc_option_$idx")
                 ) {
                     Row(
@@ -946,14 +976,14 @@ private fun MultipleChoicePracticeBody(
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            color = badgeBgColor,
                             modifier = Modifier.size(28.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = "${'A' + idx}",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = badgeTextColor
                                 )
                             }
                         }
@@ -961,18 +991,37 @@ private fun MultipleChoicePracticeBody(
                         Text(
                             text = opt,
                             style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            color = optionTextColor,
                             modifier = Modifier.weight(1f)
                         )
-                        if (answered && isCorrectOpt) {
-                            Icon(Icons.Rounded.CheckCircle, contentDescription = "Đúng", tint = successColor)
-                        } else if (answered && isChosen) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Sai", tint = MaterialTheme.colorScheme.error)
-                        }
                     }
                 }
             }
 
             if (answered) {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (isCurrentCorrect) {
+                        successColor.copy(alpha = 0.14f)
+                    } else {
+                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
+                    },
+                    border = BorderStroke(1.5.dp, if (isCurrentCorrect) successColor else errorColor),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(passiveTapBlocker)
+                ) {
+                    Text(
+                        text = if (isCurrentCorrect) "Chính xác!" else "Đáp án đúng: $correctAnswer",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isCurrentCorrect) successColor else errorColor,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    )
+                }
                 if (config.showExample && currentWord.example.isNotBlank()) {
                     Surface(
                         shape = MaterialTheme.shapes.small,
