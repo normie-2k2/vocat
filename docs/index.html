@@ -955,14 +955,14 @@
     .flashcard-stage {
       perspective: 1100px;
       width: 100%;
-      min-height: 280px;
+      min-height: 300px;
       cursor: pointer;
     }
     .flashcard-inner {
       position: relative;
       width: 100%;
-      min-height: 280px;
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      min-height: 300px;
+      transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
       transform-style: preserve-3d;
     }
     .flashcard-inner.flipped { transform: rotateY(180deg); }
@@ -970,24 +970,138 @@
       position: absolute;
       inset: 0;
       backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
       background: var(--surface);
       border: 2.5px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 28px 22px;
+      padding: 18px 20px 22px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
       text-align: center;
       gap: 10px;
       box-shadow: var(--shadow-md);
       box-sizing: border-box;
+      transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
     }
     .flashcard-back {
       transform: rotateY(180deg);
       background: var(--surface-2);
-      border-color: var(--primary);
     }
+    .fc-top-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .fc-center-body {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 4px 0;
+    }
+    .fc-paw-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+      flex-shrink: 0;
+    }
+    .fc-paw-btn:active { transform: scale(0.9); }
+    .fc-paw-btn svg { width: 22px; height: 22px; }
+    .fc-paw-btn.known {
+      border-color: var(--success);
+      background: var(--success-bg);
+      color: var(--success);
+    }
+    .fc-paw-btn.unknown {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    /* Cloze 3D Flip Passage Card */
+    .cloze-flip-stage {
+      perspective: 1200px;
+      width: 100%;
+    }
+    .cloze-flip-inner {
+      position: relative;
+      width: 100%;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .cloze-flip-inner.flipped {
+      transform: rotateY(180deg);
+    }
+    .cloze-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      width: 100%;
+      box-sizing: border-box;
+      border: 1.5px solid var(--border);
+      transition: border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .cloze-front {
+      position: relative;
+      z-index: 2;
+    }
+    .cloze-flip-inner.flipped .cloze-front {
+      pointer-events: none;
+    }
+    .cloze-back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg);
+      background: var(--surface-2);
+      border-color: var(--primary);
+      overflow-y: auto;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .cloze-flip-inner.flipped .cloze-back {
+      pointer-events: auto;
+      z-index: 3;
+    }
+    .cloze-flip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--primary);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.16s ease, background-color 0.18s ease;
+    }
+    .cloze-flip-btn:active { transform: scale(0.95); }
+    .cloze-vn-blank {
+      font-weight: 700;
+      color: var(--primary);
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--primary-container);
+    }
+    .cloze-vn-blank.ok { color: var(--success); background: var(--success-bg); }
+    .cloze-vn-blank.bad { color: var(--danger); background: var(--danger-bg); }
 
     /* Realistic Campfire Progression: Smoldering Woodpile + Smoke -> Small Flame -> Roaring Fire */
     @keyframes flameOuterSway {
@@ -1349,36 +1463,63 @@
       justify-content: flex-start;
       touch-action: manipulation;
     }
+    @keyframes psSlideNext {
+      from { opacity: 0; transform: translateX(26px) scale(0.985); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes psSlidePrev {
+      from { opacity: 0; transform: translateX(-26px) scale(0.985); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes psPopIn {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .ps-anim-next { animation: psSlideNext 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .ps-anim-prev { animation: psSlidePrev 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .ps-anim-pop { animation: psPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    .ps-card-block {
+      border-width: 2px;
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
     .ps-card-correct {
-      border: 2px solid var(--success) !important;
+      border: 2.5px solid var(--success) !important;
+      background: color-mix(in srgb, var(--success-bg) 42%, var(--surface)) !important;
       box-shadow: 0 0 0 2px var(--success-bg);
     }
     .ps-card-wrong {
-      border: 2px solid var(--danger) !important;
+      border: 2.5px solid var(--danger) !important;
+      background: color-mix(in srgb, var(--danger-bg) 42%, var(--surface)) !important;
       box-shadow: 0 0 0 2px var(--danger-bg);
     }
     .input.is-correct {
       border: 2px solid var(--success) !important;
       background: var(--success-bg);
+      color: var(--success);
     }
     .input.is-wrong {
       border: 2px solid var(--danger) !important;
       background: var(--danger-bg);
+      color: var(--danger);
     }
     .flashcard-face.is-correct {
       border-color: var(--success) !important;
-      box-shadow: 0 0 0 2px var(--success-bg);
+      background: color-mix(in srgb, var(--success-bg) 35%, var(--surface));
+      box-shadow: 0 0 0 2px var(--success-bg), var(--shadow-md);
     }
     .flashcard-face.is-wrong {
       border-color: var(--danger) !important;
-      box-shadow: 0 0 0 2px var(--danger-bg);
+      background: color-mix(in srgb, var(--danger-bg) 35%, var(--surface));
+      box-shadow: 0 0 0 2px var(--danger-bg), var(--shadow-md);
     }
     .ps-feedback-box {
       width: 100%;
-      padding: 10px 14px;
+      padding: 11px 14px;
       border-radius: 12px;
       font-weight: 700;
       font-size: 0.9rem;
+      box-sizing: border-box;
     }
     .ps-feedback-box.ok {
       border: 2px solid var(--success);
@@ -1390,6 +1531,28 @@
       background: var(--danger-bg);
       color: var(--danger);
     }
+    .ps-summary-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 4px 0;
+    }
+    .ps-stat-pill {
+      padding: 10px 8px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .ps-stat-pill strong { font-size: 1.3rem; line-height: 1.1; }
+    .ps-stat-pill span { font-size: 0.74rem; font-weight: 600; }
+    .ps-stat-pill.ok { border-color: var(--success); background: var(--success-bg); color: var(--success); }
+    .ps-stat-pill.bad { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+    .ps-stat-pill.acc { border-color: var(--primary); background: var(--primary-container); color: var(--on-primary-container); }
 
     .spinner {
       width: 16px; height: 16px;
@@ -1624,7 +1787,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.32</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.33</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1652,7 +1815,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.32';
+      const APP_VERSION = 'p1.0.33';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -4206,15 +4369,23 @@ function doPost(e) {
         drawModal();
       }
 
-      async function startPracticeSession(cfg, words, resume = null, isRetryRun = false) {
+      async function startPracticeSession(cfg, words, resume = null, retryMode = 'initial', originalWords = null) {
+        const normalizedMode = retryMode === true
+          ? 'retry_all'
+          : (retryMode === false || !retryMode ? 'initial' : retryMode);
         const startIdx = resume ? Math.max(0, Math.min(resume.index || 0, words.length - 1)) : 0;
         state.practiceSession = {
           cfg,
           words,
+          originalWords: originalWords ? [...originalWords] : [...words],
           index: startIdx,
           correct: resume ? (resume.correct || 0) : 0,
           done: false,
-          isRetryRun: !!isRetryRun,
+          runMode: normalizedMode,
+          isRetryRun: normalizedMode !== 'initial',
+          lastWrongWords: [],
+          lastRecoveredCount: 0,
+          navDir: 'none',
           flipped: false,
           flashcardMarksByIdx: {},
           quizOptionsByIdx: {},
@@ -4223,11 +4394,12 @@ function doPost(e) {
           dictCheckedByIdx: {},
           cloze: null,
           clozeAnswers: resume && resume.clozeAnswers ? { ...resume.clozeAnswers } : {},
-          clozeGraded: false
+          clozeGraded: false,
+          clozeFlipped: false
         };
         if (cfg.mode === 'quiz') prepareQuizOptions(startIdx);
         if (cfg.mode === 'cloze') await prepareClozePassage();
-        if (cfg.mode !== 'campfire' && !isRetryRun) Store.savePracticeDraft();
+        if (cfg.mode !== 'campfire' && normalizedMode === 'initial') Store.savePracticeDraft();
         render();
         if (cfg.autoPlay && cfg.mode !== 'cloze' && cfg.mode !== 'campfire' && words[startIdx]) {
           speakText(words[startIdx].english, cfg);
@@ -4260,19 +4432,36 @@ function doPost(e) {
           ['Whenever she feels unsure about ', ', she checks the pronunciation and says it aloud.'],
           ['By the end of the week, mastering ', ' boosted her confidence in reading and speaking.']
         ];
+        const vnTemplates = [
+          ['Mỗi buổi sáng, Linh ôn lại ghi chú tiếng Anh và tập trung vào ', ' trước khi bắt đầu ngày mới.'],
+          ['Trong một cuộc trò chuyện sôi nổi, cô ấy nhận thấy ', ' nghe tự nhiên đến mức nào trong ngữ cảnh.'],
+          ['Khi đọc một bài báo trực tuyến, cô ấy bắt gặp từ ', ' ngay trong đoạn mở đầu.'],
+          ['Cô giáo khuyên nên gắn kết ', ' với một câu chuyện đời thực dễ nhớ.'],
+          ['Vào buổi chiều, cô ấy viết một câu nhật ký ngắn dùng ', ' để diễn đạt ý tưởng rõ ràng.'],
+          ['Trước bữa tối, cô ấy nghe một podcast nhấn mạnh ', ' trong giao tiếp hằng ngày.'],
+          ['Mỗi khi chưa chắc chắn về ', ', cô ấy kiểm tra phát âm và đọc to câu ví dụ.'],
+          ['Đến cuối tuần, việc nắm vững ', ' đã giúp cô ấy tự tin hơn khi đọc và nói tiếng Anh.']
+        ];
         const segments = [];
+        const vietnameseSegments = [];
         const blanks = [];
         let carry = '';
+        let vnCarry = '';
         sel.forEach((w, i) => {
           const [pre, suf] = templates[i % templates.length];
+          const [vPre, vSuf] = vnTemplates[i % vnTemplates.length];
           segments.push(i === 0 ? pre : `${carry} ${pre}`);
+          vietnameseSegments.push(i === 0 ? vPre : `${vnCarry} ${vPre}`);
           carry = suf;
+          vnCarry = vSuf;
           blanks.push({ index: i + 1, wordId: w.id, answerEnglish: w.english, hintVietnamese: w.vietnamese, ipa: w.ipa });
         });
         segments.push(carry);
+        vietnameseSegments.push(vnCarry);
         ps.cloze = {
           title: `Đoạn văn luyện tập (${sel.length} chỗ trống)`,
           segments,
+          vietnameseSegments,
           blanks,
           wordBank: sel.map(w => w.english).sort(() => Math.random() - 0.5),
           vietnameseSummary: blanks.map(b => `(${b.index}) ${b.hintVietnamese}`).join(' · ')
@@ -5382,14 +5571,27 @@ function doPost(e) {
       function renderPracticeSession(root) {
         const ps = state.practiceSession;
         const { cfg, words } = ps;
+        const runMode = ps.runMode || (ps.isRetryRun ? 'retry_all' : 'initial');
+        const originalWords = ps.originalWords || words;
 
         if (cfg.mode === 'campfire') {
           return renderCampfireGameSession(root);
         }
 
+        const getEffectiveFlashcardMark = (idx) => {
+          const item = words[idx];
+          if (!item) return null;
+          if (Object.prototype.hasOwnProperty.call(ps.flashcardMarksByIdx || {}, idx)) {
+            return ps.flashcardMarksByIdx[idx];
+          }
+          if (item.masteryStatus === 1 || item.isKnown) return true;
+          if (item.masteryStatus === 2) return false;
+          return null;
+        };
+
         const computeCorrectCount = () => {
           if (cfg.mode === 'flashcard') {
-            return Object.values(ps.flashcardMarksByIdx || {}).filter(Boolean).length;
+            return words.reduce((acc, _, idx) => acc + (getEffectiveFlashcardMark(idx) === true ? 1 : 0), 0);
           }
           if (cfg.mode === 'quiz') {
             return words.reduce((acc, item, idx) => acc + ((ps.quizPickedByIdx || {})[idx] === item.id ? 1 : 0), 0);
@@ -5406,20 +5608,32 @@ function doPost(e) {
           if (!entries) {
             entries = words.map((item, idx) => {
               let ok = false;
-              if (cfg.mode === 'flashcard') ok = (ps.flashcardMarksByIdx || {})[idx] === true;
+              if (cfg.mode === 'flashcard') ok = getEffectiveFlashcardMark(idx) === true;
               else if (cfg.mode === 'quiz') ok = (ps.quizPickedByIdx || {})[idx] === item.id;
               else if (cfg.mode === 'dictation') ok = (ps.dictCheckedByIdx || {})[idx] === true;
               return [item.id, ok];
             });
           }
           const correctTotal = entries.filter(([, ok]) => ok).length;
+          const wrongIdSet = new Set(entries.filter(([, ok]) => !ok).map(([id]) => id));
+          ps.lastWrongWords = words.filter(item => wrongIdSet.has(item.id));
           ps.correct = correctTotal;
           ps.done = true;
-          if (!ps.isRetryRun) {
+
+          if (runMode === 'initial') {
+            ps.lastRecoveredCount = 0;
             for (const [wordId, ok] of entries) {
               await Store.recordPracticeResult(wordId, ok, true);
             }
             await Store.completePractice(cfg.title, correctTotal, total);
+          } else if (runMode === 'retry_wrong') {
+            const recovered = entries.filter(([, ok]) => ok);
+            ps.lastRecoveredCount = recovered.length;
+            for (const [wordId] of recovered) {
+              await Store.recordPracticeResult(wordId, true, true);
+            }
+          } else {
+            ps.lastRecoveredCount = 0;
           }
           render();
         };
@@ -5427,30 +5641,66 @@ function doPost(e) {
         if (ps.done) {
           const total = cfg.mode === 'cloze' ? (ps.cloze?.blanks?.length || words.length) : words.length;
           const pct = total ? Math.round(ps.correct * 100 / total) : 0;
-          const unknownCount = Math.max(0, total - ps.correct);
+          const wrongList = ps.lastWrongWords || [];
+          const wrongCount = wrongList.length;
+          const statusNote = runMode === 'initial'
+            ? `Đã tự động cập nhật <strong>${ps.correct}</strong> từ thuộc và <strong>${wrongCount}</strong> từ chưa thuộc.`
+            : runMode === 'retry_wrong'
+              ? (ps.lastRecoveredCount > 0
+                ? `Đã cập nhật thêm <strong>${ps.lastRecoveredCount}</strong> từ sang trạng thái Đã thuộc.`
+                : 'Chưa có từ mới nào chuyển sang Đã thuộc trong lượt ôn này.')
+              : 'Chế độ làm lại toàn bộ — không ghi đè trạng thái thuộc/chưa thuộc.';
+          const summaryBorder = wrongCount === 0
+            ? 'border: 2px solid var(--success);'
+            : (pct >= 60 ? 'border: 2px solid var(--primary);' : 'border: 2px solid var(--danger);');
+
           root.innerHTML = `
-            <div class="card col" style="text-align: center; padding: 34px 22px; align-items: center;">
-              <span class="badge success">Hoàn thành bài tập</span>
-              <h1 style="font-size: 2.2rem; font-weight: 800; color: var(--primary);">${pct}%</h1>
-              <div class="section-title">${esc(cfg.title)}</div>
-              <div class="muted">
-                Bạn trả lời đúng <strong>${ps.correct} / ${total}</strong> câu.
-                ${ps.isRetryRun
-                  ? 'Chế độ làm lại — không ghi nhận trạng thái thuộc/chưa thuộc.'
-                  : `Đã tự động cập nhật <strong>${ps.correct}</strong> từ thuộc và <strong>${unknownCount}</strong> từ chưa thuộc.`}
+            <div class="card col ps-anim-pop" style="text-align: center; padding: 28px 20px; align-items: center; gap: 14px; ${summaryBorder}">
+              <span class="badge ${wrongCount === 0 ? 'success' : 'primary'}">${wrongCount === 0 ? 'Xuất sắc!' : 'Hoàn thành bài tập'}</span>
+              <div class="section-title" style="font-size: 1.2rem;">${esc(cfg.title)}</div>
+              <div class="ps-summary-grid">
+                <div class="ps-stat-pill ok">
+                  <strong>${ps.correct}</strong>
+                  <span>Câu đúng</span>
+                </div>
+                <div class="ps-stat-pill ${wrongCount > 0 ? 'bad' : ''}">
+                  <strong>${wrongCount}</strong>
+                  <span>Câu sai</span>
+                </div>
+                <div class="ps-stat-pill acc">
+                  <strong>${pct}%</strong>
+                  <span>Chính xác</span>
+                </div>
               </div>
-              <div class="row" style="margin-top: 12px;">
-                <button class="btn btn-outline" id="ps-exit-done">Quay lại Bài tập</button>
-                <button class="btn btn-primary" id="ps-retry-done">Làm lại</button>
+              <div class="small muted">${statusNote}</div>
+              <div class="col" style="width: 100%; gap: 10px; margin-top: 6px;">
+                ${wrongCount > 0 ? `
+                  <button class="btn btn-danger" id="ps-retry-wrong" style="width: 100%; font-weight: 700;">
+                    Làm lại ${wrongCount} câu sai
+                  </button>
+                ` : ''}
+                <div class="grid-2" style="width: 100%; gap: 10px;">
+                  <button class="btn btn-outline" id="ps-retry-done">Làm lại tất cả</button>
+                  <button class="btn btn-primary" id="ps-exit-done">Hoàn tất</button>
+                </div>
               </div>
             </div>
           `;
           document.getElementById('ps-exit-done').onclick = () => { state.practiceSession = null; render(); };
-          document.getElementById('ps-retry-done').onclick = () => startPracticeSession(cfg, [...words].sort(() => Math.random() - 0.5), null, true);
+          document.getElementById('ps-retry-done').onclick = () => startPracticeSession(cfg, [...originalWords].sort(() => Math.random() - 0.5), null, 'retry_all', originalWords);
+          document.getElementById('ps-retry-wrong')?.addEventListener('click', () => {
+            if (wrongList.length) {
+              startPracticeSession(cfg, [...wrongList], null, 'retry_wrong', originalWords);
+            }
+          });
           return;
         }
 
         ps.correct = computeCorrectCount();
+
+        const runBadge = runMode === 'retry_wrong'
+          ? `<span class="badge" style="background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger);">Ôn ${words.length} câu sai</span>`
+          : (runMode === 'retry_all' ? '<span class="badge">Làm lại • Không lưu</span>' : '');
 
         const header = `
           <div class="row-between" style="margin-bottom: 10px;">
@@ -5462,7 +5712,7 @@ function doPost(e) {
               </div>
             </div>
             <div class="row" style="gap: 6px;">
-              ${ps.isRetryRun ? '<span class="badge">Làm lại • Không lưu</span>' : ''}
+              ${runBadge}
               <span class="badge primary">Đúng ${ps.correct}</span>
             </div>
           </div>
@@ -5473,37 +5723,57 @@ function doPost(e) {
           ` : ''}
         `;
 
+        const animCls = ps.navDir === 'next' ? 'ps-anim-next' : (ps.navDir === 'prev' ? 'ps-anim-prev' : '');
+        ps.navDir = 'none';
+
         const w = words[ps.index];
         let body = '';
 
         if (cfg.mode === 'flashcard') {
           const frontMain = cfg.target === 'en_to_vi' ? w.english : w.vietnamese;
           const backMain = cfg.target === 'en_to_vi' ? w.vietnamese : w.english;
-          const sessionMark = (ps.flashcardMarksByIdx || {})[ps.index];
-          const savedMark = (w.masteryStatus === 1 || w.isKnown) ? true : (w.masteryStatus === 2 ? false : null);
-          const effectiveMark = sessionMark !== undefined ? sessionMark : savedMark;
+          const effectiveMark = getEffectiveFlashcardMark(ps.index);
           const faceFeedbackCls = effectiveMark === true ? 'is-correct' : (effectiveMark === false ? 'is-wrong' : '');
           const markBadgeStyle = effectiveMark === false ? 'background: var(--danger-bg); color: var(--danger);' : '';
+          const pawCls = effectiveMark === true ? 'known' : (effectiveMark === false ? 'unknown' : '');
+          const pawSvg = effectiveMark === null ? ICONS.pawOutline : ICONS.pawFilled;
+          const pawButtonHtml = `
+            <button type="button" class="fc-paw-btn ${pawCls}" data-fc-paw="1" aria-label="Đổi trạng thái thuộc hoặc chưa thuộc">
+              ${pawSvg}
+            </button>
+          `;
           body = `
-            <div class="flashcard-stage" id="fc-stage">
+            <div class="flashcard-stage ${animCls}" id="fc-stage">
               <div class="flashcard-inner ${ps.flipped ? 'flipped' : ''}">
                 <div class="flashcard-face ${faceFeedbackCls}">
-                  <span class="badge ${effectiveMark === true ? 'success' : ''}" style="${markBadgeStyle}">
-                    ${effectiveMark === true ? 'Đã thuộc' : (effectiveMark === false ? 'Chưa thuộc' : 'Mặt trước • Chạm để lật')}
-                  </span>
-                  <div style="font-size: 1.85rem; font-weight: 800;">${esc(frontMain)}</div>
-                  ${cfg.target === 'en_to_vi' && cfg.showIpa && w.ipa ? `<div style="color: var(--primary); font-weight: 600;">${esc(w.ipa)}</div>` : ''}
-                  ${cfg.showPos && w.partOfSpeech ? `<span class="badge primary">${esc(w.partOfSpeech)}</span>` : ''}
-                  <button type="button" class="icon-btn tonal" id="fc-speak" style="margin-top: 8px;">${ICONS.volume}</button>
+                  <div class="fc-top-bar">
+                    <span class="badge ${effectiveMark === true ? 'success' : ''}" style="${markBadgeStyle}">
+                      ${effectiveMark === true ? 'Đã thuộc' : (effectiveMark === false ? 'Chưa thuộc' : 'Mặt trước')}
+                    </span>
+                    ${pawButtonHtml}
+                  </div>
+                  <div class="fc-center-body">
+                    <div style="font-size: 1.85rem; font-weight: 800;">${esc(frontMain)}</div>
+                    ${cfg.target === 'en_to_vi' && cfg.showIpa && w.ipa ? `<div style="color: var(--primary); font-weight: 600;">${esc(w.ipa)}</div>` : ''}
+                    ${cfg.showPos && w.partOfSpeech ? `<span class="badge primary">${esc(w.partOfSpeech)}</span>` : ''}
+                    <button type="button" class="icon-btn tonal" id="fc-speak" style="margin-top: 6px;">${ICONS.volume}</button>
+                  </div>
+                  <div class="xs muted">Chạm vào thẻ để lật</div>
                 </div>
                 <div class="flashcard-face flashcard-back ${faceFeedbackCls}">
-                  <span class="badge ${effectiveMark === true ? 'success' : (effectiveMark === false ? '' : 'primary')}" style="${markBadgeStyle}">
-                    ${effectiveMark === true ? 'Đã thuộc' : (effectiveMark === false ? 'Chưa thuộc' : 'Đáp án')}
-                  </span>
-                  <div style="font-size: 1.65rem; font-weight: 800;">${esc(backMain)}</div>
-                  ${cfg.showIpa && w.ipa ? `<div style="color: var(--primary);">${esc(w.ipa)}</div>` : ''}
-                  ${cfg.showExample && w.example ? `<div class="small muted" style="max-width: 420px; font-style: italic;">"${esc(w.example)}"</div>` : ''}
-                  ${cfg.showExample && w.exampleTranslation ? `<div class="xs" style="max-width: 420px; color: var(--primary);">↳ ${esc(w.exampleTranslation)}</div>` : ''}
+                  <div class="fc-top-bar">
+                    <span class="badge ${effectiveMark === true ? 'success' : (effectiveMark === false ? '' : 'primary')}" style="${markBadgeStyle}">
+                      ${effectiveMark === true ? 'Đã thuộc' : (effectiveMark === false ? 'Chưa thuộc' : 'Đáp án')}
+                    </span>
+                    ${pawButtonHtml}
+                  </div>
+                  <div class="fc-center-body">
+                    <div style="font-size: 1.65rem; font-weight: 800;">${esc(backMain)}</div>
+                    ${cfg.showIpa && w.ipa ? `<div style="color: var(--primary);">${esc(w.ipa)}</div>` : ''}
+                    ${cfg.showExample && w.example ? `<div class="small muted" style="max-width: 420px; font-style: italic;">"${esc(w.example)}"</div>` : ''}
+                    ${cfg.showExample && w.exampleTranslation ? `<div class="xs" style="max-width: 420px; color: var(--primary);">↳ ${esc(w.exampleTranslation)}</div>` : ''}
+                  </div>
+                  <div class="xs muted">Chạm vào thẻ để lật</div>
                 </div>
               </div>
             </div>
@@ -5520,37 +5790,38 @@ function doPost(e) {
           const isRight = picked === w.id;
           const promptCls = isAnswered ? (isRight ? 'ps-card-correct' : 'ps-card-wrong') : '';
           body = `
-            <div class="card col ps-card-block ${promptCls}" style="align-items: center; text-align: center; padding: 22px 18px; margin-bottom: 14px; border-width: 2px;">
-              <span class="badge">${cfg.target === 'en_to_vi' ? 'Chọn nghĩa tiếng Việt đúng' : 'Chọn từ tiếng Anh đúng'}</span>
-              <div style="font-size: 1.65rem; font-weight: 800;">${esc(promptText)}</div>
-              ${cfg.target === 'en_to_vi' && cfg.showIpa && w.ipa ? `<div style="color: var(--primary);">${esc(w.ipa)}</div>` : ''}
-              ${cfg.target === 'en_to_vi' || isAnswered ? `<button class="icon-btn tonal" id="qz-speak">${ICONS.volume}</button>` : ''}
-            </div>
-            <div class="col" style="gap: 10px;">
-              ${opts.map((opt, idx) => {
-                const label = cfg.target === 'en_to_vi' ? opt.vietnamese : opt.english;
-                const letter = String.fromCharCode(65 + idx);
-                let cls = '';
-                if (isAnswered) {
-                  if (opt.id === w.id) cls = 'correct';
-                  else if (opt.id === picked) cls = 'wrong';
-                }
-                return `
-                  <button class="quiz-opt ${cls}" data-qz-opt="${opt.id}" ${isAnswered ? 'disabled' : ''}>
-                    <span class="quiz-opt-letter">${letter}</span>
-                    <span class="quiz-opt-text">${esc(label)}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-            ${isAnswered ? `
-              <div class="col ps-card-block" style="gap: 10px; margin-top: 14px;">
-                <div class="ps-feedback-box ${isRight ? 'ok' : 'bad'}">
-                  ${isRight ? 'Chính xác!' : `Đáp án đúng: ${esc(cfg.target === 'en_to_vi' ? w.vietnamese : w.english)}`}
-                </div>
-                <button class="btn btn-primary" id="qz-next" style="width: 100%;">${ps.index + 1 >= words.length ? 'Xem kết quả' : 'Câu tiếp theo'}</button>
+            <div class="col ${animCls}" style="gap: 12px;">
+              <div class="card col ps-card-block ${promptCls}" style="align-items: center; text-align: center; padding: 24px 18px; border-width: 2px;">
+                <div style="font-size: 1.7rem; font-weight: 800;">${esc(promptText)}</div>
+                ${cfg.target === 'en_to_vi' && cfg.showIpa && w.ipa ? `<div style="color: var(--primary); font-weight: 600;">${esc(w.ipa)}</div>` : ''}
+                ${cfg.target === 'en_to_vi' || isAnswered ? `<button class="icon-btn tonal" id="qz-speak">${ICONS.volume}</button>` : ''}
               </div>
-            ` : ''}
+              <div class="col" style="gap: 10px;">
+                ${opts.map((opt, idx) => {
+                  const label = cfg.target === 'en_to_vi' ? opt.vietnamese : opt.english;
+                  const letter = String.fromCharCode(65 + idx);
+                  let cls = '';
+                  if (isAnswered) {
+                    if (opt.id === w.id) cls = 'correct';
+                    else if (opt.id === picked) cls = 'wrong';
+                  }
+                  return `
+                    <button class="quiz-opt ${cls}" data-qz-opt="${opt.id}" ${isAnswered ? 'disabled' : ''}>
+                      <span class="quiz-opt-letter">${letter}</span>
+                      <span class="quiz-opt-text">${esc(label)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              ${isAnswered ? `
+                <div class="col ps-card-block" style="gap: 10px;">
+                  <div class="ps-feedback-box ${isRight ? 'ok' : 'bad'}">
+                    ${isRight ? 'Chính xác!' : `Đáp án đúng: ${esc(cfg.target === 'en_to_vi' ? w.vietnamese : w.english)}`}
+                  </div>
+                  <button class="btn btn-primary" id="qz-next" style="width: 100%;">${ps.index + 1 >= words.length ? 'Xem kết quả' : 'Câu tiếp theo'}</button>
+                </div>
+              ` : ''}
+            </div>
           `;
         } else if (cfg.mode === 'dictation') {
           const dictVal = (ps.dictInputsByIdx || {})[ps.index] || '';
@@ -5558,27 +5829,29 @@ function doPost(e) {
           const isChecked = dictChecked !== null;
           const cardCls = isChecked ? (dictChecked ? 'ps-card-correct' : 'ps-card-wrong') : '';
           const inputCls = isChecked ? (dictChecked ? 'is-correct' : 'is-wrong') : '';
+          const promptColor = isChecked ? (dictChecked ? 'color: var(--success);' : 'color: var(--danger);') : '';
           body = `
-            <div class="card col ps-card-block ${cardCls}" style="align-items: center; text-align: center; padding: 16px 14px; gap: 8px;">
-              <span class="badge primary">Nghe và gõ lại từ tiếng Anh</span>
-              <div class="row" style="margin: 2px 0;">
-                <button class="btn btn-primary" id="dc-play">${ICONS.volume} Nghe phát âm</button>
-                <button class="btn btn-outline" id="dc-slow">Chậm (0.7x)</button>
+            <div class="col ${animCls}" style="gap: 11px;">
+              <div class="card col ps-card-block ${cardCls}" style="align-items: center; text-align: center; padding: 20px 16px; gap: 10px;">
+                <div style="font-size: 1.5rem; font-weight: 800; line-height: 1.3; ${promptColor}">${esc(w.vietnamese || w.english)}</div>
+                ${cfg.showIpa && w.ipa ? `<div class="small" style="color: var(--primary); font-weight: 600;">${esc(w.ipa)}</div>` : ''}
+                <div class="row" style="margin: 2px 0; gap: 10px;">
+                  <button class="btn btn-primary" id="dc-play">${ICONS.volume} Nghe từ</button>
+                  <button class="btn btn-outline" id="dc-slow">Chậm</button>
+                </div>
+                <input class="input ${inputCls}" id="dc-input" style="max-width: 420px; text-align: center; font-size: 1.08rem; font-weight: 700; margin-top: 4px;" value="${esc(dictVal)}" ${isChecked ? 'readonly' : ''} autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Đáp án nghe chép" />
+                ${isChecked ? `
+                  <div class="ps-feedback-box ${dictChecked ? 'ok' : 'bad'}">
+                    ${dictChecked ? 'Chính xác!' : `Chưa đúng — Đáp án đúng: ${esc(w.english)}`}
+                  </div>
+                  <button class="btn btn-primary" id="dc-next" style="width: 100%;">${ps.index + 1 >= words.length ? 'Hoàn thành' : 'Từ tiếp theo'}</button>
+                ` : `
+                  <div class="row" style="width: 100%; justify-content: center; gap: 10px;">
+                    <button class="btn btn-outline" id="dc-hint">Gợi ý chữ</button>
+                    <button class="btn btn-primary" id="dc-check">Kiểm tra</button>
+                  </div>
+                `}
               </div>
-              ${cfg.showHint ? `<div class="small muted">Gợi ý nghĩa: <strong>${esc(w.vietnamese)}</strong></div>` : ''}
-              ${cfg.showIpa && w.ipa ? `<div class="xs" style="color: var(--primary);">${esc(w.ipa)}</div>` : ''}
-              <input class="input ${inputCls}" id="dc-input" style="max-width: 420px; text-align: center; font-size: 1.08rem; font-weight: 700; margin-top: 4px;" value="${esc(dictVal)}" ${isChecked ? 'readonly' : ''} autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Đáp án nghe chép" />
-              ${isChecked ? `
-                <div class="ps-feedback-box ${dictChecked ? 'ok' : 'bad'}">
-                  ${dictChecked ? 'Chính xác tuyệt đối!' : `Chưa đúng — Đáp án: ${esc(w.english)}`}
-                </div>
-                <button class="btn btn-primary" id="dc-next" style="width: 100%;">${ps.index + 1 >= words.length ? 'Hoàn thành' : 'Từ tiếp theo'}</button>
-              ` : `
-                <div class="row" style="width: 100%; justify-content: center;">
-                  <button class="btn btn-outline" id="dc-hint">Gợi ý chữ cái</button>
-                  <button class="btn btn-primary" id="dc-check">Kiểm tra</button>
-                </div>
-              `}
             </div>
           `;
         } else if (cfg.mode === 'cloze' && ps.cloze) {
@@ -5596,28 +5869,62 @@ function doPost(e) {
             }
             return `<span>${esc(seg)}</span><input class="cloze-blank ${cls}" data-cloze-idx="${b.index}" value="${esc(val)}" aria-label="Chỗ trống ${b.index}" ${ps.clozeGraded ? 'readonly' : ''} />`;
           }).join('');
+          const vnSegments = Array.isArray(c.vietnameseSegments) && c.vietnameseSegments.length === c.blanks.length + 1
+            ? c.vietnameseSegments
+            : null;
+          const vnPassageHtml = vnSegments
+            ? vnSegments.map((seg, i) => {
+                const b = c.blanks[i];
+                if (!b) return `<span>${esc(seg)}</span>`;
+                const val = ps.clozeAnswers[b.index] || '';
+                let vnCls = '';
+                if (ps.clozeGraded) {
+                  vnCls = val.trim().toLowerCase() === b.answerEnglish.trim().toLowerCase() ? 'ok' : 'bad';
+                }
+                return `<span>${esc(seg)}</span><span class="cloze-vn-blank ${vnCls}">(${b.index}) ${esc(b.hintVietnamese)}</span>`;
+              }).join('')
+            : `<span>${esc(c.vietnameseSummary || '')}</span>`;
           const clozeCardCls = ps.clozeGraded
             ? (clozeOkCount === c.blanks.length ? 'ps-card-correct' : 'ps-card-wrong')
             : '';
           body = `
-            <div class="card col ${clozeCardCls}">
-              <div class="section-title">${esc(c.title)}</div>
-              <div style="line-height: 2.2; font-size: 1.02rem;">${passageHtml}</div>
-              ${cfg.showHint && c.vietnameseSummary ? `<div class="small muted" style="padding: 10px 12px; background: var(--surface-2); border-radius: 10px;">${esc(c.vietnameseSummary)}</div>` : ''}
-              <div>
-                <div class="xs muted" style="font-weight: 700; margin-bottom: 6px;">Kho từ gợi ý (chạm để điền vào chỗ trống tiếp theo):</div>
-                <div class="row wrap" style="gap: 6px;">
-                  ${c.wordBank.map(wb => `<button type="button" class="chip" data-cloze-bank="${esc(wb)}">${esc(wb)}</button>`).join('')}
+            <div class="col" style="gap: 12px;">
+              <div class="cloze-flip-stage">
+                <div class="cloze-flip-inner ${ps.clozeFlipped ? 'flipped' : ''}">
+                  <div class="card col cloze-face cloze-front ${clozeCardCls}" style="gap: 12px;">
+                    <div class="row-between" style="gap: 8px; align-items: center;">
+                      <div class="section-title" style="flex: 1;">${esc(c.title)}</div>
+                      <button type="button" class="cloze-flip-btn" id="cl-flip-to-vn">Lật dịch nghĩa</button>
+                    </div>
+                    <div style="line-height: 2.25; font-size: 1.02rem;">${passageHtml}</div>
+                  </div>
+                  <div class="card col cloze-face cloze-back ${clozeCardCls}" style="gap: 12px;">
+                    <div class="row-between" style="gap: 8px; align-items: center;">
+                      <div class="section-title" style="color: var(--primary); flex: 1;">Bản dịch đoạn văn</div>
+                      <button type="button" class="cloze-flip-btn" id="cl-flip-to-en">Đoạn gốc</button>
+                    </div>
+                    <div style="line-height: 2.0; font-size: 1rem;">${vnPassageHtml}</div>
+                    ${c.vietnameseSummary ? `<div class="small muted" style="padding-top: 8px; border-top: 1px solid var(--border);">${esc(c.vietnameseSummary)}</div>` : ''}
+                  </div>
                 </div>
               </div>
-              <div class="row-between" style="padding-top: 8px;">
-                ${ps.clozeGraded ? `
-                  <div class="small muted">Đáp án: ${c.blanks.map(b => `(${b.index}) <strong>${esc(b.answerEnglish)}</strong>`).join(' • ')}</div>
-                  <button class="btn btn-primary" id="cl-finish">Hoàn thành</button>
-                ` : `
-                  <button class="btn btn-outline" id="cl-clear">Xóa điền lại</button>
-                  <button class="btn btn-primary" id="cl-grade">Chấm bài</button>
-                `}
+
+              <div class="card col" style="gap: 10px;">
+                <div>
+                  <div class="xs muted" style="font-weight: 700; margin-bottom: 6px;">Kho từ gợi ý (chạm để điền vào chỗ trống tiếp theo):</div>
+                  <div class="row wrap" style="gap: 6px;">
+                    ${c.wordBank.map(wb => `<button type="button" class="chip" data-cloze-bank="${esc(wb)}">${esc(wb)}</button>`).join('')}
+                  </div>
+                </div>
+                <div class="row-between" style="padding-top: 6px;">
+                  ${ps.clozeGraded ? `
+                    <div class="small muted">Đáp án: ${c.blanks.map(b => `(${b.index}) <strong>${esc(b.answerEnglish)}</strong>`).join(' • ')}</div>
+                    <button class="btn btn-primary" id="cl-finish">Hoàn thành</button>
+                  ` : `
+                    <button class="btn btn-outline" id="cl-clear">Xóa điền lại</button>
+                    <button class="btn btn-primary" id="cl-grade">Chấm bài</button>
+                  `}
+                </div>
               </div>
             </div>
           `;
@@ -5638,7 +5945,7 @@ function doPost(e) {
         document.getElementById('ps-exit').onclick = () => {
           clearPendingFcAdvance();
           window.speechSynthesis?.cancel();
-          if (!ps.done && !ps.clozeGraded && !ps.isRetryRun) Store.savePracticeDraft();
+          if (!ps.done && !ps.clozeGraded && runMode === 'initial') Store.savePracticeDraft();
           state.practiceSession = null;
           render();
         };
@@ -5647,9 +5954,10 @@ function doPost(e) {
           clearPendingFcAdvance();
           if (ps.index <= 0) return;
           ps.index--;
+          ps.navDir = 'prev';
           ps.flipped = false;
           if (cfg.mode === 'quiz') prepareQuizOptions(ps.index);
-          if (!ps.isRetryRun) Store.savePracticeDraft();
+          if (runMode === 'initial') Store.savePracticeDraft();
           render();
           if (cfg.autoPlay && words[ps.index]) speakText(words[ps.index].english, cfg);
         };
@@ -5658,13 +5966,14 @@ function doPost(e) {
           clearPendingFcAdvance();
           if (ps.index + 1 < words.length) {
             ps.index++;
+            ps.navDir = 'next';
             ps.flipped = false;
             if (cfg.mode === 'quiz') prepareQuizOptions(ps.index);
-            if (!ps.isRetryRun) Store.savePracticeDraft();
+            if (runMode === 'initial') Store.savePracticeDraft();
             render();
             if (cfg.autoPlay && words[ps.index]) speakText(words[ps.index].english, cfg);
           } else {
-            const currentAnswered = (cfg.mode === 'flashcard' && (ps.index in ps.flashcardMarksByIdx))
+            const currentAnswered = (cfg.mode === 'flashcard' && (getEffectiveFlashcardMark(ps.index) !== null))
               || (cfg.mode === 'quiz' && ps.quizPickedByIdx[ps.index] != null)
               || (cfg.mode === 'dictation' && ps.dictCheckedByIdx[ps.index] != null);
             if (currentAnswered) {
@@ -5714,9 +6023,18 @@ function doPost(e) {
             }, 260);
           };
           document.getElementById('fc-stage').onclick = (e) => {
-            if (e.target.closest('#fc-speak')) return;
+            if (e.target.closest('#fc-speak, [data-fc-paw]')) return;
             ps.flipped = !ps.flipped; render();
           };
+          root.querySelectorAll('[data-fc-paw]').forEach(btn => {
+            btn.onclick = (e) => {
+              e.stopPropagation();
+              clearPendingFcAdvance();
+              const cur = getEffectiveFlashcardMark(ps.index);
+              ps.flashcardMarksByIdx[ps.index] = cur !== true;
+              render();
+            };
+          });
           document.getElementById('fc-speak').onclick = (e) => { e.stopPropagation(); speakText(w.english, cfg); };
           document.getElementById('fc-no').onclick = () => markAndAdvance(false);
           document.getElementById('fc-yes').onclick = () => markAndAdvance(true);
@@ -5766,11 +6084,19 @@ function doPost(e) {
           document.getElementById('dc-check')?.addEventListener('click', doCheck);
           document.getElementById('dc-next')?.addEventListener('click', () => goNext());
         } else if (cfg.mode === 'cloze' && ps.cloze) {
+          document.getElementById('cl-flip-to-vn')?.addEventListener('click', () => {
+            ps.clozeFlipped = true;
+            render();
+          });
+          document.getElementById('cl-flip-to-en')?.addEventListener('click', () => {
+            ps.clozeFlipped = false;
+            render();
+          });
           root.querySelectorAll('[data-cloze-idx]').forEach(inp => {
             inp.oninput = () => {
               if (ps.clozeGraded) return;
               ps.clozeAnswers[Number(inp.dataset.clozeIdx)] = inp.value;
-              if (!ps.isRetryRun) Store.savePracticeDraft();
+              if (runMode === 'initial') Store.savePracticeDraft();
             };
           });
           root.querySelectorAll('[data-cloze-bank]').forEach(btn => {
@@ -5779,14 +6105,14 @@ function doPost(e) {
               const nextEmpty = ps.cloze.blanks.find(b => !(ps.clozeAnswers[b.index] || '').trim());
               if (nextEmpty) {
                 ps.clozeAnswers[nextEmpty.index] = btn.dataset.clozeBank;
-                if (!ps.isRetryRun) Store.savePracticeDraft();
+                if (runMode === 'initial') Store.savePracticeDraft();
                 render();
               }
             };
           });
           document.getElementById('cl-clear')?.addEventListener('click', () => {
             ps.clozeAnswers = {};
-            if (!ps.isRetryRun) Store.savePracticeDraft();
+            if (runMode === 'initial') Store.savePracticeDraft();
             render();
           });
           document.getElementById('cl-grade')?.addEventListener('click', () => {

@@ -28,6 +28,7 @@ data class ClozePassageResult(
     val segments: List<String>, // segments.size == blanks.size + 1
     val blanks: List<ClozeBlank>,
     val vietnameseSummary: String,
+    val vietnameseSegments: List<String> = emptyList(), // mirrors segments for full passage translation
     val wordBank: List<String>,
     val notice: String? = null
 )
@@ -200,17 +201,33 @@ class LocalSampleAiVocabularyRepository(
             "Whenever she feels unsure about " to ", she checks the pronunciation and repeats the sentence aloud.",
             "By the end of the week, mastering " to " gave her much more confidence in reading and speaking."
         )
+        val vnSentenceTemplates = listOf(
+            "Mỗi buổi sáng, Linh ôn lại ghi chú tiếng Anh mới và tập trung vào ý nghĩa của " to " trước khi đến lớp.",
+            "Trong một buổi thảo luận sôi nổi cùng bạn bè, cô ấy nhớ ra " to " hữu ích đến mức nào trong giao tiếp thực tế.",
+            "Khi đọc một bài báo trực tuyến, cô ấy nhận thấy từ " to " xuất hiện ngay trong đoạn văn chính.",
+            "Cô giáo khuyến khích mọi người gắn kết " to " với một câu chuyện cá nhân rõ ràng để ghi nhớ lâu hơn.",
+            "Vào buổi chiều, cô ấy viết một đoạn nhật ký ngắn dùng " to " để mô tả mục tiêu hằng ngày của mình.",
+            "Trước bữa tối, cô ấy chăm chú nghe một podcast tiếng Anh nhấn mạnh " to " trong ngữ cảnh tự nhiên.",
+            "Mỗi khi chưa chắc chắn về " to ", cô ấy kiểm tra lại phát âm và đọc to câu ví dụ nhiều lần.",
+            "Đến cuối tuần, việc nắm vững " to " đã giúp cô ấy tự tin hơn rất nhiều khi đọc và nói tiếng Anh."
+        )
 
         val segments = mutableListOf<String>()
+        val vietnameseSegments = mutableListOf<String>()
         val blanks = mutableListOf<ClozeBlank>()
         val vnHints = mutableListOf<String>()
 
         var carry = ""
+        var vnCarry = ""
         selected.forEachIndexed { idx, word ->
             val (prefix, suffix) = sentenceTemplates[idx % sentenceTemplates.size]
+            val (vnPrefix, vnSuffix) = vnSentenceTemplates[idx % vnSentenceTemplates.size]
             val segBefore = if (idx == 0) prefix else "$carry $prefix"
+            val vnSegBefore = if (idx == 0) vnPrefix else "$vnCarry $vnPrefix"
             segments.add(segBefore)
+            vietnameseSegments.add(vnSegBefore)
             carry = suffix
+            vnCarry = vnSuffix
             blanks.add(
                 ClozeBlank(
                     index = idx + 1,
@@ -223,12 +240,14 @@ class LocalSampleAiVocabularyRepository(
             vnHints.add("(${idx + 1}) ${word.vietnamese.trim()}")
         }
         segments.add(carry)
+        vietnameseSegments.add(vnCarry)
 
         return ClozePassageResult(
             title = "Daily Study Journal (${selected.size} từ cần điền)",
             segments = segments,
             blanks = blanks,
             vietnameseSummary = "Gợi ý nghĩa theo thứ tự chỗ trống: ${vnHints.joinToString(" · ")}",
+            vietnameseSegments = vietnameseSegments,
             wordBank = selected.map { it.english.trim() }.shuffled(),
             notice = "Đoạn văn mẫu tạo cục bộ (không kết nối Gemini). Bật Firebase nếu bạn muốn tạo đoạn văn sáng tạo bằng Gemini AI."
         )

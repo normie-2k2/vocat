@@ -2,12 +2,15 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -46,7 +49,9 @@ import androidx.compose.material.icons.rounded.Flip
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.SlowMotionVideo
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -97,12 +102,19 @@ import com.example.data.local.TtsAccent
 import com.example.data.local.WordEntity
 import com.example.data.local.WordMastery
 import com.example.ui.ClozeUiState
+import com.example.ui.theme.CatIcons
 import com.example.ui.theme.LocalIsDarkTheme
 import com.example.ui.theme.SuccessGreenDark
 import com.example.ui.theme.SuccessGreenLight
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private enum class PracticeRunMode {
+    INITIAL,
+    RETRY_WRONG,
+    RETRY_ALL
+}
 
 @Composable
 private fun rememberPassiveTapBlocker(): Modifier {
@@ -138,8 +150,11 @@ fun PracticeSessionScreen(
     var finalCorrect by remember { mutableIntStateOf(0) }
     var finalTotal by remember { mutableIntStateOf(sessionWords.size) }
     var sessionNonce by remember { mutableIntStateOf(0) }
-    var isRetryRun by remember { mutableStateOf(false) }
-    var lastRunWasRetry by remember { mutableStateOf(false) }
+    var runMode by remember { mutableStateOf(PracticeRunMode.INITIAL) }
+    var lastRunMode by remember { mutableStateOf(PracticeRunMode.INITIAL) }
+    var activeWords by remember(sessionWords) { mutableStateOf(sessionWords) }
+    var lastWrongWords by remember { mutableStateOf<List<WordEntity>>(emptyList()) }
+    var lastRecoveredCount by remember { mutableIntStateOf(0) }
 
     var trackedIndex by remember { mutableIntStateOf(initialIndex.coerceIn(0, (sessionWords.size - 1).coerceAtLeast(0))) }
     var trackedCorrect by remember { mutableIntStateOf(initialCorrectCount.coerceAtLeast(0)) }
@@ -151,13 +166,13 @@ fun PracticeSessionScreen(
         trackedIndex = index
         trackedCorrect = correct
         trackedClozeAnswers = clozeMap
-        if (supportsDraft && !isFinished && !isRetryRun && sessionWords.isNotEmpty()) {
+        if (supportsDraft && !isFinished && runMode == PracticeRunMode.INITIAL && activeWords.isNotEmpty()) {
             onSaveProgress(index, correct, clozeMap)
         }
     }
 
     fun exitWithSave() {
-        if (supportsDraft && !isFinished && !isRetryRun && sessionWords.isNotEmpty()) {
+        if (supportsDraft && !isFinished && runMode == PracticeRunMode.INITIAL && activeWords.isNotEmpty()) {
             onSaveProgress(trackedIndex, trackedCorrect, trackedClozeAnswers)
         }
         onExit()
@@ -166,7 +181,7 @@ fun PracticeSessionScreen(
     BackHandler { exitWithSave() }
 
     LaunchedEffect(sessionNonce) {
-        if (supportsDraft && !isFinished && !isRetryRun && sessionWords.isNotEmpty()) {
+        if (supportsDraft && !isFinished && runMode == PracticeRunMode.INITIAL && activeWords.isNotEmpty()) {
             onSaveProgress(trackedIndex, trackedCorrect, trackedClozeAnswers)
         }
     }
@@ -174,11 +189,26 @@ fun PracticeSessionScreen(
     fun finish(correct: Int, total: Int, wordResults: Map<Long, Boolean>) {
         finalCorrect = correct
         finalTotal = total
-        lastRunWasRetry = isRetryRun
+        lastRunMode = runMode
+        val wrongIds = wordResults.filterValues { !it }.keys
+        lastWrongWords = activeWords.filter { it.id in wrongIds }
         isFinished = true
-        if (!isRetryRun) {
-            onRecordBatchResults(wordResults)
-            onCompleteSession(config.practiceType.title, correct, total)
+        when (runMode) {
+            PracticeRunMode.INITIAL -> {
+                lastRecoveredCount = 0
+                onRecordBatchResults(wordResults)
+                onCompleteSession(config.practiceType.title, correct, total)
+            }
+            PracticeRunMode.RETRY_WRONG -> {
+                val recovered = wordResults.filterValues { it }
+                lastRecoveredCount = recovered.size
+                if (recovered.isNotEmpty()) {
+                    onRecordBatchResults(recovered)
+                }
+            }
+            PracticeRunMode.RETRY_ALL -> {
+                lastRecoveredCount = 0
+            }
         }
     }
 
@@ -192,7 +222,7 @@ fun PracticeSessionScreen(
                 .widthIn(max = 720.dp)
                 .padding(vertical = 8.dp)
         ) {
-            // Top Bar
+            // Crisp Top Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -211,25 +241,35 @@ fun PracticeSessionScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = config.practiceType.title,
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "${sessionWords.size} từ • ${config.ttsAccent.displayName}",
+                        text = "${activeWords.size} từ • ${config.ttsAccent.displayName}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                if (isRetryRun && !isFinished) {
+                if (runMode != PracticeRunMode.INITIAL && !isFinished) {
+                    val isWrongRetry = runMode == PracticeRunMode.RETRY_WRONG
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        color = if (isWrongRetry) {
+                            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f)
+                        } else {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        },
+                        border = BorderStroke(
+                            1.2.dp,
+                            if (isWrongRetry) MaterialTheme.colorScheme.error.copy(alpha = 0.65f)
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                        )
                     ) {
                         Text(
-                            text = "Làm lại • Không lưu",
+                            text = if (isWrongRetry) "Ôn ${activeWords.size} câu sai" else "Làm lại • Không lưu",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            color = if (isWrongRetry) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
@@ -238,113 +278,142 @@ fun PracticeSessionScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            if (isFinished) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    PracticeSummaryView(
-                        exerciseTitle = config.practiceType.title,
-                        correctCount = finalCorrect,
-                        totalCount = finalTotal,
-                        wasRetryRun = lastRunWasRetry,
-                        successColor = successColor,
-                        onRestart = {
-                            isRetryRun = true
-                            isFinished = false
-                            trackedIndex = 0
-                            trackedCorrect = 0
-                            trackedClozeAnswers = emptyMap()
-                            sessionNonce++
-                            if (config.practiceType == PracticeType.READING_CLOZE) {
-                                onGenerateCloze(sessionWords)
-                            }
-                        },
-                        onDone = onExit
-                    )
-                }
-            } else {
-                val startIdx = if (sessionNonce == 0) initialIndex.coerceIn(0, (sessionWords.size - 1).coerceAtLeast(0)) else 0
-                val startCloze = if (sessionNonce == 0) initialClozeAnswers else emptyMap()
-
-                when (config.practiceType) {
-                    PracticeType.FLASHCARD -> FlashcardPracticeBody(
-                        keyNonce = sessionNonce,
-                        initialIndex = startIdx,
-                        config = config,
-                        words = sessionWords,
-                        successColor = successColor,
-                        onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
-                        onProgressChange = { idx, known -> persistProgress(idx, known) },
-                        onFinished = { correct, total, results -> finish(correct, total, results) }
-                    )
-
-                    PracticeType.MULTIPLE_CHOICE -> MultipleChoicePracticeBody(
-                        keyNonce = sessionNonce,
-                        initialIndex = startIdx,
-                        config = config,
-                        words = sessionWords,
-                        pool = allWordsPool,
-                        successColor = successColor,
-                        onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
-                        onProgressChange = { idx, corr -> persistProgress(idx, corr) },
-                        onFinished = { correct, total, results -> finish(correct, total, results) }
-                    )
-
-                    PracticeType.DICTATION -> DictationPracticeBody(
-                        keyNonce = sessionNonce,
-                        initialIndex = startIdx,
-                        config = config,
-                        words = sessionWords,
-                        successColor = successColor,
-                        onSpeak = { text, rate -> onSpeak(text, config.ttsAccent, rate, config.pitch) },
-                        onProgressChange = { idx, corr -> persistProgress(idx, corr) },
-                        onFinished = { correct, total, results -> finish(correct, total, results) }
-                    )
-
-                    PracticeType.READING_CLOZE -> Box(
+            AnimatedContent(
+                targetState = isFinished,
+                transitionSpec = {
+                    (fadeIn(tween(260)) + scaleIn(initialScale = 0.96f, animationSpec = spring(dampingRatio = 0.85f, stiffness = 360f))) togetherWith
+                        (fadeOut(tween(180)) + scaleOut(targetScale = 0.97f, animationSpec = tween(180)))
+                },
+                label = "practice_stage_transition",
+                modifier = Modifier.fillMaxSize()
+            ) { finishedState ->
+                if (finishedState) {
+                    Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(horizontal = 16.dp)
                     ) {
-                        ReadingClozePracticeBody(
-                            keyNonce = sessionNonce,
-                            initialClozeAnswers = startCloze,
-                            config = config,
-                            clozeState = clozeState,
+                        PracticeSummaryView(
+                            exerciseTitle = config.practiceType.title,
+                            correctCount = finalCorrect,
+                            totalCount = finalTotal,
+                            wrongCount = lastWrongWords.size,
+                            recoveredCount = lastRecoveredCount,
+                            lastRunMode = lastRunMode,
                             successColor = successColor,
-                            onGenerateCloze = { onGenerateCloze(sessionWords) },
-                            onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
-                            onAnswersChange = { map -> persistProgress(0, 0, map) },
-                            onFinished = { correct, total, results -> finish(correct, total, results) }
-                        )
-                    }
-
-                    PracticeType.CAMPFIRE_GAME -> Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 16.dp)
-                    ) {
-                        CampfireGameBody(
-                            keyNonce = sessionNonce,
-                            config = config,
-                            words = sessionWords,
-                            successColor = successColor,
-                            isRetryRun = isRetryRun,
-                            onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
-                            onGameFinished = { _, correct, total, results ->
-                                if (!isRetryRun) {
-                                    onRecordBatchResults(results)
-                                    onCompleteSession(config.practiceType.title, correct, total)
+                            onRetryWrong = {
+                                if (lastWrongWords.isNotEmpty()) {
+                                    val nextWrongPool = lastWrongWords
+                                    activeWords = nextWrongPool
+                                    runMode = PracticeRunMode.RETRY_WRONG
+                                    isFinished = false
+                                    trackedIndex = 0
+                                    trackedCorrect = 0
+                                    trackedClozeAnswers = emptyMap()
+                                    sessionNonce++
+                                    if (config.practiceType == PracticeType.READING_CLOZE) {
+                                        onGenerateCloze(nextWrongPool)
+                                    }
                                 }
                             },
-                            onRestart = {
-                                isRetryRun = true
+                            onRestartAll = {
+                                activeWords = sessionWords
+                                runMode = PracticeRunMode.RETRY_ALL
+                                isFinished = false
+                                trackedIndex = 0
+                                trackedCorrect = 0
+                                trackedClozeAnswers = emptyMap()
                                 sessionNonce++
+                                if (config.practiceType == PracticeType.READING_CLOZE) {
+                                    onGenerateCloze(sessionWords)
+                                }
                             },
                             onDone = onExit
                         )
+                    }
+                } else {
+                    val startIdx = if (sessionNonce == 0) initialIndex.coerceIn(0, (activeWords.size - 1).coerceAtLeast(0)) else 0
+                    val startCloze = if (sessionNonce == 0) initialClozeAnswers else emptyMap()
+
+                    when (config.practiceType) {
+                        PracticeType.FLASHCARD -> FlashcardPracticeBody(
+                            keyNonce = sessionNonce,
+                            initialIndex = startIdx,
+                            config = config,
+                            words = activeWords,
+                            successColor = successColor,
+                            onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
+                            onProgressChange = { idx, known -> persistProgress(idx, known) },
+                            onFinished = { correct, total, results -> finish(correct, total, results) }
+                        )
+
+                        PracticeType.MULTIPLE_CHOICE -> MultipleChoicePracticeBody(
+                            keyNonce = sessionNonce,
+                            initialIndex = startIdx,
+                            config = config,
+                            words = activeWords,
+                            pool = allWordsPool,
+                            successColor = successColor,
+                            onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
+                            onProgressChange = { idx, corr -> persistProgress(idx, corr) },
+                            onFinished = { correct, total, results -> finish(correct, total, results) }
+                        )
+
+                        PracticeType.DICTATION -> DictationPracticeBody(
+                            keyNonce = sessionNonce,
+                            initialIndex = startIdx,
+                            config = config,
+                            words = activeWords,
+                            successColor = successColor,
+                            onSpeak = { text, rate -> onSpeak(text, config.ttsAccent, rate, config.pitch) },
+                            onProgressChange = { idx, corr -> persistProgress(idx, corr) },
+                            onFinished = { correct, total, results -> finish(correct, total, results) }
+                        )
+
+                        PracticeType.READING_CLOZE -> Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp)
+                        ) {
+                            ReadingClozePracticeBody(
+                                keyNonce = sessionNonce,
+                                initialClozeAnswers = startCloze,
+                                config = config,
+                                clozeState = clozeState,
+                                successColor = successColor,
+                                onGenerateCloze = { onGenerateCloze(activeWords) },
+                                onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
+                                onAnswersChange = { map -> persistProgress(0, 0, map) },
+                                onFinished = { correct, total, results -> finish(correct, total, results) }
+                            )
+                        }
+
+                        PracticeType.CAMPFIRE_GAME -> Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp)
+                        ) {
+                            CampfireGameBody(
+                                keyNonce = sessionNonce,
+                                config = config,
+                                words = activeWords,
+                                successColor = successColor,
+                                isRetryRun = runMode == PracticeRunMode.RETRY_ALL,
+                                onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
+                                onGameFinished = { _, correct, total, results ->
+                                    if (runMode == PracticeRunMode.INITIAL) {
+                                        onRecordBatchResults(results)
+                                        onCompleteSession(config.practiceType.title, correct, total)
+                                    }
+                                },
+                                onRestart = {
+                                    activeWords = sessionWords
+                                    runMode = PracticeRunMode.RETRY_ALL
+                                    sessionNonce++
+                                },
+                                onDone = onExit
+                            )
+                        }
                     }
                 }
             }
@@ -370,13 +439,18 @@ private fun FlashcardPracticeBody(
     var pendingAdvanceJob by remember(keyNonce) { mutableStateOf<Job?>(null) }
 
     val currentWord = words.getOrNull(currentIndex) ?: return
-    val sessionMark = marksByIndex[currentIndex]
-    val effectiveMark: Boolean? = sessionMark ?: when {
-        currentWord.masteryStatus == WordMastery.KNOWN || currentWord.isKnown -> true
-        currentWord.masteryStatus == WordMastery.UNKNOWN -> false
-        else -> null
+
+    fun effectiveMarkFor(idx: Int): Boolean? {
+        val w = words.getOrNull(idx) ?: return null
+        return marksByIndex[idx] ?: when {
+            w.masteryStatus == WordMastery.KNOWN || w.isKnown -> true
+            w.masteryStatus == WordMastery.UNKNOWN -> false
+            else -> null
+        }
     }
-    val knownCount = marksByIndex.values.count { it }
+
+    val effectiveMark = effectiveMarkFor(currentIndex)
+    val knownCount = words.indices.count { effectiveMarkFor(it) == true }
 
     fun completeAll() {
         pendingAdvanceJob?.cancel()
@@ -403,15 +477,24 @@ private fun FlashcardPracticeBody(
             val next = currentIndex + 1
             currentIndex = next
             onProgressChange(next, knownCount)
-        } else if (marksByIndex.containsKey(currentIndex)) {
+        } else if (marksByIndex.containsKey(currentIndex) || effectiveMark != null) {
             completeAll()
         }
+    }
+
+    fun togglePawMark(idx: Int) {
+        pendingAdvanceJob?.cancel()
+        val current = effectiveMarkFor(idx)
+        val nextMark = current != true
+        marksByIndex[idx] = nextMark
+        val updatedKnown = words.indices.count { effectiveMarkFor(it) == true }
+        onProgressChange(idx, updatedKnown)
     }
 
     fun markAndAdvance(known: Boolean) {
         val fromIdx = currentIndex
         marksByIndex[fromIdx] = known
-        val updatedKnown = marksByIndex.values.count { it }
+        val updatedKnown = words.indices.count { effectiveMarkFor(it) == true }
         pendingAdvanceJob?.cancel()
         pendingAdvanceJob = coroutineScope.launch {
             delay(260L)
@@ -445,15 +528,9 @@ private fun FlashcardPracticeBody(
         label = "flashcard_progress"
     )
 
-    val cardBorderColor = when (effectiveMark) {
-        true -> successColor
-        false -> MaterialTheme.colorScheme.error
-        null -> MaterialTheme.colorScheme.outlineVariant
-    }
-    val cardBorderWidth = 2.5.dp
-
     val latestGoPrev by rememberUpdatedState(::goPrev)
     val latestGoNext by rememberUpdatedState(::goNext)
+    val errorColor = MaterialTheme.colorScheme.error
 
     Box(
         modifier = Modifier
@@ -474,26 +551,30 @@ private fun FlashcardPracticeBody(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Progress Bar
+            // Crisp Progress Bar
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "Thẻ ${currentIndex + 1} / ${words.size}",
                         style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "Đã biết: $knownCount",
+                        text = "Đã thuộc: $knownCount",
                         style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
                         color = successColor
                     )
                 }
                 LinearProgressIndicator(
                     progress = { animatedProgress },
                     strokeCap = StrokeCap.Round,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(7.dp)
@@ -511,101 +592,182 @@ private fun FlashcardPracticeBody(
                     targetState = currentIndex,
                     transitionSpec = {
                         val forward = targetState >= initialState
-                        if (forward) {
-                            (slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180))) togetherWith
-                                (slideOutHorizontally(tween(180)) { -it / 4 } + fadeOut(tween(130)))
-                        } else {
-                            (slideInHorizontally(tween(220)) { -it / 4 } + fadeIn(tween(180))) togetherWith
-                                (slideOutHorizontally(tween(180)) { it / 4 } + fadeOut(tween(130)))
-                        }
+                        val enterOffset: (Int) -> Int = { if (forward) it / 3 else -it / 3 }
+                        val exitOffset: (Int) -> Int = { if (forward) -it / 3 else it / 3 }
+                        (slideInHorizontally(spring(dampingRatio = 0.86f, stiffness = 420f), enterOffset) +
+                            fadeIn(tween(200)) +
+                            scaleIn(initialScale = 0.96f, animationSpec = tween(220))) togetherWith
+                            (slideOutHorizontally(tween(180), exitOffset) +
+                                fadeOut(tween(140)) +
+                                scaleOut(targetScale = 0.96f, animationSpec = tween(160)))
                     },
                     label = "flashcard_slide",
                     modifier = Modifier.fillMaxWidth()
-                ) { _ ->
+                ) { targetIdx ->
+                    val cardWord = words.getOrNull(targetIdx) ?: currentWord
+                    val cardMark = effectiveMarkFor(targetIdx)
+                    val targetBorderColor = when (cardMark) {
+                        true -> successColor
+                        false -> errorColor
+                        null -> MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                    }
+                    val animatedBorderColor by animateColorAsState(
+                        targetValue = targetBorderColor,
+                        animationSpec = tween(220),
+                        label = "flashcard_border_color"
+                    )
+                    val cardContainerColor by animateColorAsState(
+                        targetValue = when (cardMark) {
+                            true -> successColor.copy(alpha = 0.045f)
+                            false -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.18f)
+                            null -> MaterialTheme.colorScheme.surface
+                        },
+                        animationSpec = tween(220),
+                        label = "flashcard_container_tint"
+                    )
+                    val pawColor by animateColorAsState(
+                        targetValue = when (cardMark) {
+                            true -> successColor
+                            false -> errorColor
+                            null -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        animationSpec = tween(200),
+                        label = "flashcard_paw_color"
+                    )
+                    val pawBgColor = when (cardMark) {
+                        true -> successColor.copy(alpha = 0.14f)
+                        false -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
+                        null -> MaterialTheme.colorScheme.surfaceContainerHigh
+                    }
+                    val showFront = rotation <= 90f
+                    val frontIsEnglish = config.testTarget == TestTarget.WORD_TO_MEANING
+                    val displayEnglishSide = if (showFront) frontIsEnglish else !frontIsEnglish
+
                     Card(
                         onClick = { isFlipped = !isFlipped },
                         shape = MaterialTheme.shapes.extraLarge,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(cardBorderWidth, cardBorderColor),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                        border = BorderStroke(2.5.dp, animatedBorderColor),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 280.dp, max = 380.dp)
+                            .heightIn(min = 296.dp, max = 396.dp)
                             .graphicsLayer {
                                 rotationY = rotation
-                                cameraDistance = 16f * density
+                                cameraDistance = 18f * density
                             }
                             .testTag("flashcard_surface")
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 280.dp, max = 380.dp)
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center
+                                .heightIn(min = 296.dp, max = 396.dp)
+                                .background(cardContainerColor)
+                                .graphicsLayer { rotationY = if (showFront) 0f else 180f }
+                                .padding(horizontal = 20.dp, vertical = 18.dp)
                         ) {
-                            val showFront = rotation <= 90f
-                            val frontIsEnglish = config.testTarget == TestTarget.WORD_TO_MEANING
-                            val displayEnglishSide = if (showFront) frontIsEnglish else !frontIsEnglish
-
-                            Column(
+                            // Top row: Status pill + Interactive Cat Paw toggle button on EVERY card
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .graphicsLayer { rotationY = if (showFront) 0f else 180f },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    .align(Alignment.TopCenter),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = when (effectiveMark) {
-                                        true -> successColor.copy(alpha = 0.16f)
-                                        false -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f)
+                                    color = when (cardMark) {
+                                        true -> successColor.copy(alpha = 0.15f)
+                                        false -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.72f)
                                         null -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                                    }
+                                    },
+                                    border = BorderStroke(
+                                        1.dp,
+                                        when (cardMark) {
+                                            true -> successColor.copy(alpha = 0.55f)
+                                            false -> errorColor.copy(alpha = 0.55f)
+                                            null -> MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                                        }
+                                    )
                                 ) {
                                     Text(
                                         text = when {
-                                            effectiveMark == true -> "Đã thuộc"
-                                            effectiveMark == false -> "Chưa thuộc"
-                                            showFront -> "Mặt trước • Chạm để lật"
+                                            cardMark == true -> "Đã thuộc"
+                                            cardMark == false -> "Chưa thuộc"
+                                            showFront -> "Mặt trước"
                                             else -> "Đáp án"
                                         },
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = when (effectiveMark) {
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = when (cardMark) {
                                             true -> successColor
-                                            false -> MaterialTheme.colorScheme.error
+                                            false -> errorColor
                                             null -> MaterialTheme.colorScheme.primary
                                         },
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(6.dp))
+                                IconButton(
+                                    onClick = { togglePawMark(targetIdx) },
+                                    modifier = Modifier.testTag("flashcard_paw_toggle")
+                                ) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = pawBgColor,
+                                        border = BorderStroke(1.5.dp, pawColor.copy(alpha = if (cardMark != null) 0.85f else 0.4f)),
+                                        modifier = Modifier.size(40.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = if (cardMark == null) CatIcons.PawOutlined else CatIcons.PawFilled,
+                                                contentDescription = when (cardMark) {
+                                                    true -> "Đã thuộc — chạm để chuyển sang chưa thuộc"
+                                                    false -> "Chưa thuộc — chạm để chuyển sang đã thuộc"
+                                                    null -> "Chạm dấu chân mèo để đánh dấu đã thuộc"
+                                                },
+                                                tint = pawColor,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
 
+                            // Centered Card Content
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .align(Alignment.Center)
+                                    .padding(top = 36.dp, bottom = 26.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
                                 if (displayEnglishSide) {
                                     if (config.showEnglish || !showFront) {
                                         Text(
-                                            text = currentWord.english,
+                                            text = cardWord.english,
                                             style = MaterialTheme.typography.displaySmall,
+                                            fontWeight = FontWeight.Bold,
                                             textAlign = TextAlign.Center,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                     }
-                                    if (config.showIpa && currentWord.ipa.isNotBlank()) {
+                                    if (config.showIpa && cardWord.ipa.isNotBlank()) {
                                         Text(
-                                            text = currentWord.ipa,
+                                            text = cardWord.ipa,
                                             style = MaterialTheme.typography.titleMedium,
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                     }
-                                    if (currentWord.partOfSpeech.isNotBlank()) {
+                                    if (cardWord.partOfSpeech.isNotBlank()) {
                                         Text(
-                                            text = "(${currentWord.partOfSpeech})",
+                                            text = "(${cardWord.partOfSpeech})",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    FilledTonalIconButton(onClick = { onSpeak(currentWord.english) }) {
+                                    FilledTonalIconButton(onClick = { onSpeak(cardWord.english) }) {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                                             contentDescription = "Nghe phát âm"
@@ -614,35 +776,38 @@ private fun FlashcardPracticeBody(
                                 } else {
                                     if (config.showVietnamese || !showFront) {
                                         Text(
-                                            text = currentWord.vietnamese,
+                                            text = cardWord.vietnamese,
                                             style = MaterialTheme.typography.headlineMedium,
+                                            fontWeight = FontWeight.Bold,
                                             textAlign = TextAlign.Center,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                     if (!showFront && config.showEnglish) {
                                         Text(
-                                            text = currentWord.english,
+                                            text = cardWord.english,
                                             style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                     }
-                                    if (config.showIpa && currentWord.ipa.isNotBlank() && !showFront) {
+                                    if (config.showIpa && cardWord.ipa.isNotBlank() && !showFront) {
                                         Text(
-                                            text = currentWord.ipa,
+                                            text = cardWord.ipa,
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
 
-                                if (!showFront && config.showExample && currentWord.example.isNotBlank()) {
+                                if (!showFront && config.showExample && cardWord.example.isNotBlank()) {
                                     Surface(
                                         shape = MaterialTheme.shapes.small,
                                         color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(top = 6.dp)
+                                            .padding(top = 4.dp)
                                     ) {
                                         Column(
                                             modifier = Modifier
@@ -652,14 +817,14 @@ private fun FlashcardPracticeBody(
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Text(
-                                                text = "\"${currentWord.example}\"",
+                                                text = "\"${cardWord.example}\"",
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 textAlign = TextAlign.Center
                                             )
-                                            if (currentWord.exampleTranslation.isNotBlank()) {
+                                            if (cardWord.exampleTranslation.isNotBlank()) {
                                                 Text(
-                                                    text = "↳ ${currentWord.exampleTranslation}",
+                                                    text = "↳ ${cardWord.exampleTranslation}",
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.primary,
                                                     textAlign = TextAlign.Center
@@ -668,23 +833,25 @@ private fun FlashcardPracticeBody(
                                         }
                                     }
                                 }
+                            }
 
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Flip,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = "Chạm vào thẻ để lật",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                            // Subtle bottom flip cue
+                            Row(
+                                modifier = Modifier.align(Alignment.BottomCenter),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Flip,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = "Chạm vào thẻ để lật",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
@@ -702,17 +869,17 @@ private fun FlashcardPracticeBody(
                     onClick = { markAndAdvance(false) },
                     shape = MaterialTheme.shapes.medium,
                     border = BorderStroke(
-                        if (effectiveMark == false) 2.dp else 1.5.dp,
-                        MaterialTheme.colorScheme.error
+                        if (effectiveMark == false) 2.5.dp else 1.5.dp,
+                        errorColor
                     ),
                     contentPadding = PaddingValues(vertical = 14.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("flashcard_unknown_button")
                 ) {
-                    Icon(Icons.Rounded.Close, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                    Icon(Icons.Rounded.Close, contentDescription = null, tint = errorColor)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Chưa thuộc", color = MaterialTheme.colorScheme.error)
+                    Text("Chưa thuộc", fontWeight = FontWeight.SemiBold, color = errorColor)
                 }
                 Button(
                     onClick = { markAndAdvance(true) },
@@ -725,7 +892,7 @@ private fun FlashcardPracticeBody(
                 ) {
                     Icon(Icons.Rounded.Check, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Đã thuộc")
+                    Text("Đã thuộc", fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -821,13 +988,13 @@ private fun MultipleChoicePracticeBody(
         }
     }
 
-    val promptBorderColor = when {
-        !answered -> MaterialTheme.colorScheme.outlineVariant
-        isCurrentCorrect -> successColor
-        else -> MaterialTheme.colorScheme.error
-    }
-    val promptBorderWidth = 2.dp
+    val animatedProgress by animateFloatAsState(
+        targetValue = (currentIndex + 1).toFloat() / words.size.coerceAtLeast(1),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "mc_progress"
+    )
     val passiveTapBlocker = rememberPassiveTapBlocker()
+    val errorColor = MaterialTheme.colorScheme.error
 
     val latestGoPrev by rememberUpdatedState(::goPrev)
     val latestGoNext by rememberUpdatedState(::goNext)
@@ -855,217 +1022,264 @@ private fun MultipleChoicePracticeBody(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Câu ${currentIndex + 1} / ${words.size}",
                     style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = "Đúng: $correctCount",
                     style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
                     color = successColor
                 )
             }
             LinearProgressIndicator(
-                progress = { (currentIndex + 1).toFloat() / words.size.coerceAtLeast(1) },
+                progress = { animatedProgress },
                 strokeCap = StrokeCap.Round,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(6.dp)
             )
 
-            // Prompt Card with green/red answer border
-            Card(
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(promptBorderWidth, promptBorderColor),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(passiveTapBlocker)
-                    .testTag("mc_prompt_card")
-            ) {
+            AnimatedContent(
+                targetState = currentIndex,
+                transitionSpec = {
+                    val forward = targetState >= initialState
+                    val enterOffset: (Int) -> Int = { if (forward) it / 4 else -it / 4 }
+                    val exitOffset: (Int) -> Int = { if (forward) -it / 4 else it / 4 }
+                    (slideInHorizontally(spring(dampingRatio = 0.88f, stiffness = 420f), enterOffset) + fadeIn(tween(200))) togetherWith
+                        (slideOutHorizontally(tween(160), exitOffset) + fadeOut(tween(130)))
+                },
+                label = "mc_question_slide",
+                modifier = Modifier.fillMaxWidth()
+            ) { targetIdx ->
+                val qWord = words.getOrNull(targetIdx) ?: currentWord
+                val qCorrect = if (askMeaning) qWord.vietnamese else qWord.english
+                val qOptions = optionsByIndex[targetIdx].orEmpty()
+                val qSelected = selectedByIndex[targetIdx]
+                val qAnswered = qSelected != null
+                val qIsCorrect = qSelected == qCorrect
+                val promptBorderColor by animateColorAsState(
+                    targetValue = when {
+                        !qAnswered -> MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                        qIsCorrect -> successColor
+                        else -> errorColor
+                    },
+                    animationSpec = tween(200),
+                    label = "mc_prompt_border"
+                )
+
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = if (askMeaning) "Chọn nghĩa tiếng Việt đúng" else "Chọn từ tiếng Anh đúng",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = if (askMeaning) currentWord.english else currentWord.vietnamese,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                    if (askMeaning && config.showIpa && currentWord.ipa.isNotBlank()) {
-                        Text(
-                            text = currentWord.ipa,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    if (askMeaning || answered) {
-                        FilledTonalIconButton(onClick = { onSpeak(currentWord.english) }) {
-                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Nghe từ")
-                        }
-                    }
-                }
-            }
-
-            // 4 Options — fixed border width & no dynamic trailing icons so box size never shifts or wraps
-            val errorColor = MaterialTheme.colorScheme.error
-            options.forEachIndexed { idx, opt ->
-                val isCorrectOpt = opt == correctAnswer
-                val isChosen = opt == selectedOption
-                val borderColor = when {
-                    !answered -> MaterialTheme.colorScheme.outlineVariant
-                    isCorrectOpt -> successColor
-                    isChosen -> errorColor
-                    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-                }
-                val bgColor = when {
-                    !answered -> MaterialTheme.colorScheme.surface
-                    isCorrectOpt -> successColor.copy(alpha = 0.16f)
-                    isChosen -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
-                    else -> MaterialTheme.colorScheme.surface
-                }
-                val badgeBgColor = when {
-                    answered && isCorrectOpt -> successColor
-                    answered && isChosen -> errorColor
-                    else -> MaterialTheme.colorScheme.surfaceVariant
-                }
-                val badgeTextColor = when {
-                    answered && (isCorrectOpt || isChosen) -> Color.White
-                    else -> MaterialTheme.colorScheme.primary
-                }
-                val optionTextColor = when {
-                    answered && isCorrectOpt -> successColor
-                    answered && isChosen -> errorColor
-                    else -> MaterialTheme.colorScheme.onSurface
-                }
-
-                Surface(
-                    onClick = {
-                        if (!answered) {
-                            selectedByIndex[currentIndex] = opt
-                            if (config.autoPlayVoice && !askMeaning) {
-                                onSpeak(currentWord.english)
-                            }
-                        }
-                    },
-                    shape = MaterialTheme.shapes.medium,
-                    color = bgColor,
-                    border = BorderStroke(2.dp, borderColor),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .testTag("mc_option_$idx")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = badgeBgColor,
-                            modifier = Modifier.size(28.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = "${'A' + idx}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = badgeTextColor
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = opt,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                            color = optionTextColor,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-
-            if (answered) {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = if (isCurrentCorrect) {
-                        successColor.copy(alpha = 0.14f)
-                    } else {
-                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
-                    },
-                    border = BorderStroke(1.5.dp, if (isCurrentCorrect) successColor else errorColor),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(passiveTapBlocker)
-                ) {
-                    Text(
-                        text = if (isCurrentCorrect) "Chính xác!" else "Đáp án đúng: $correctAnswer",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isCurrentCorrect) successColor else errorColor,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
-                    )
-                }
-                if (config.showExample && currentWord.example.isNotBlank()) {
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    // Clean Prompt Card (no "Chọn nghĩa tiếng Việt đúng" filler line)
+                    Card(
+                        shape = MaterialTheme.shapes.large,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(2.dp, promptBorderColor),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(passiveTapBlocker)
+                            .testTag("mc_prompt_card")
                     ) {
                         Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 22.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "Ví dụ: \"${currentWord.example}\"",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = if (askMeaning) qWord.english else qWord.vietnamese,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
-                            if (currentWord.exampleTranslation.isNotBlank()) {
+                            if (askMeaning && config.showIpa && qWord.ipa.isNotBlank()) {
                                 Text(
-                                    text = "↳ ${currentWord.exampleTranslation}",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    text = qWord.ipa,
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            if (askMeaning || qAnswered) {
+                                FilledTonalIconButton(onClick = { onSpeak(qWord.english) }) {
+                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Nghe từ")
+                                }
+                            }
+                        }
+                    }
+
+                    // 4 Options — fixed 2dp border & no dynamic icons so box size never shifts
+                    qOptions.forEachIndexed { idx, opt ->
+                        val isCorrectOpt = opt == qCorrect
+                        val isChosen = opt == qSelected
+                        val borderColor by animateColorAsState(
+                            targetValue = when {
+                                !qAnswered -> MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                                isCorrectOpt -> successColor
+                                isChosen -> errorColor
+                                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            },
+                            animationSpec = tween(180),
+                            label = "mc_opt_border_$idx"
+                        )
+                        val bgColor by animateColorAsState(
+                            targetValue = when {
+                                !qAnswered -> MaterialTheme.colorScheme.surface
+                                isCorrectOpt -> successColor.copy(alpha = 0.14f)
+                                isChosen -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.62f)
+                                else -> MaterialTheme.colorScheme.surface
+                            },
+                            animationSpec = tween(180),
+                            label = "mc_opt_bg_$idx"
+                        )
+                        val badgeBgColor = when {
+                            qAnswered && isCorrectOpt -> successColor
+                            qAnswered && isChosen -> errorColor
+                            else -> MaterialTheme.colorScheme.surfaceVariant
+                        }
+                        val badgeTextColor = when {
+                            qAnswered && (isCorrectOpt || isChosen) -> Color.White
+                            else -> MaterialTheme.colorScheme.primary
+                        }
+                        val optionTextColor = when {
+                            qAnswered && isCorrectOpt -> successColor
+                            qAnswered && isChosen -> errorColor
+                            else -> MaterialTheme.colorScheme.onSurface
+                        }
+
+                        Surface(
+                            onClick = {
+                                if (!qAnswered) {
+                                    selectedByIndex[targetIdx] = opt
+                                    if (config.autoPlayVoice && !askMeaning) {
+                                        onSpeak(qWord.english)
+                                    }
+                                }
+                            },
+                            shape = MaterialTheme.shapes.medium,
+                            color = bgColor,
+                            border = BorderStroke(2.dp, borderColor),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 58.dp)
+                                .testTag("mc_option_$idx")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = badgeBgColor,
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = "${'A' + idx}",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = badgeTextColor
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    text = opt,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    color = optionTextColor,
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
                         }
                     }
-                }
-                Button(
-                    onClick = {
-                        if (currentIndex + 1 < words.size) {
-                            goNext()
-                        } else {
-                            completeAll()
+
+                    if (qAnswered) {
+                        Surface(
+                            shape = MaterialTheme.shapes.medium,
+                            color = if (qIsCorrect) {
+                                successColor.copy(alpha = 0.14f)
+                            } else {
+                                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
+                            },
+                            border = BorderStroke(2.dp, if (qIsCorrect) successColor else errorColor),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(passiveTapBlocker)
+                        ) {
+                            Text(
+                                text = if (qIsCorrect) "Chính xác!" else "Đáp án đúng: $qCorrect",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (qIsCorrect) successColor else errorColor,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                            )
                         }
-                    },
-                    shape = MaterialTheme.shapes.small,
-                    contentPadding = PaddingValues(vertical = 14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("mc_next_button")
-                ) {
-                    Text(if (currentIndex + 1 < words.size) "Câu tiếp theo" else "Xem kết quả")
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                        if (config.showExample && qWord.example.isNotBlank()) {
+                            Surface(
+                                shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .then(passiveTapBlocker)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text(
+                                        text = "Ví dụ: \"${qWord.example}\"",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (qWord.exampleTranslation.isNotBlank()) {
+                                        Text(
+                                            text = "↳ ${qWord.exampleTranslation}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                if (targetIdx + 1 < words.size) {
+                                    goNext()
+                                } else {
+                                    completeAll()
+                                }
+                            },
+                            shape = MaterialTheme.shapes.medium,
+                            contentPadding = PaddingValues(vertical = 14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("mc_next_button")
+                        ) {
+                            Text(
+                                if (targetIdx + 1 < words.size) "Câu tiếp theo" else "Xem kết quả",
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+                        }
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(24.dp))
@@ -1136,11 +1350,11 @@ private fun DictationPracticeBody(
     }
 
     val errorColor = MaterialTheme.colorScheme.error
-    val feedbackBorderColor = when {
-        !checked -> MaterialTheme.colorScheme.outlineVariant
-        isAnswerCorrect -> successColor
-        else -> errorColor
-    }
+    val animatedProgress by animateFloatAsState(
+        targetValue = (currentIndex + 1).toFloat() / words.size.coerceAtLeast(1),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "dictation_progress"
+    )
     val passiveTapBlocker = rememberPassiveTapBlocker()
 
     val latestGoPrev by rememberUpdatedState(::goPrev)
@@ -1164,124 +1378,185 @@ private fun DictationPracticeBody(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Từ ${currentIndex + 1} / ${words.size}",
                     style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = "Chính xác: $correctCount",
                     style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
                     color = successColor
                 )
             }
             LinearProgressIndicator(
-                progress = { (currentIndex + 1).toFloat() / words.size.coerceAtLeast(1) },
+                progress = { animatedProgress },
                 strokeCap = StrokeCap.Round,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(6.dp)
             )
 
-            // Compact top-anchored Audio Prompt Card with green/red feedback border
-            Card(
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(if (checked) 2.5.dp else 1.dp, feedbackBorderColor),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(passiveTapBlocker)
-                    .testTag("dictation_prompt_card")
-            ) {
-                Column(
+            AnimatedContent(
+                targetState = currentIndex,
+                transitionSpec = {
+                    val forward = targetState >= initialState
+                    val enterOffset: (Int) -> Int = { if (forward) it / 4 else -it / 4 }
+                    val exitOffset: (Int) -> Int = { if (forward) -it / 4 else it / 4 }
+                    (slideInHorizontally(spring(dampingRatio = 0.88f, stiffness = 420f), enterOffset) + fadeIn(tween(200))) togetherWith
+                        (slideOutHorizontally(tween(160), exitOffset) + fadeOut(tween(130)))
+                },
+                label = "dictation_card_slide",
+                modifier = Modifier.fillMaxWidth()
+            ) { targetIdx ->
+                val dWord = words.getOrNull(targetIdx) ?: currentWord
+                val dCheckedResult = checkedByIndex[targetIdx]
+                val dChecked = dCheckedResult != null
+                val dIsCorrect = dCheckedResult == true
+                val dShowHint = hintByIndex[targetIdx] == true
+                val dBorderColor by animateColorAsState(
+                    targetValue = when {
+                        !dChecked -> MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                        dIsCorrect -> successColor
+                        else -> errorColor
+                    },
+                    animationSpec = tween(200),
+                    label = "dictation_border"
+                )
+                val dTintColor by animateColorAsState(
+                    targetValue = when {
+                        !dChecked -> MaterialTheme.colorScheme.surface
+                        dIsCorrect -> successColor.copy(alpha = 0.08f)
+                        else -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.30f)
+                    },
+                    animationSpec = tween(200),
+                    label = "dictation_tint"
+                )
+
+                // Centerpiece Prompt Card: Prominent Vietnamese meaning + audio buttons, green on right / red on wrong
+                Card(
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(if (dChecked) 2.5.dp else 1.5.dp, dBorderColor),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .then(passiveTapBlocker)
+                        .testTag("dictation_prompt_card")
                 ) {
-                    Text(
-                        text = "Nghe phát âm và chép lại từ tiếng Anh",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(dTintColor)
+                            .padding(horizontal = 18.dp, vertical = 18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Button(
-                            onClick = { onSpeak(currentWord.english, config.speechRate) },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp),
-                            modifier = Modifier.testTag("dictation_play_button")
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Nghe phát âm")
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Nghe từ")
-                        }
-                        FilledTonalButton(
-                            onClick = { onSpeak(currentWord.english, (config.speechRate * 0.65f).coerceAtLeast(0.45f)) },
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp)
-                        ) {
-                            Icon(Icons.Rounded.SlowMotionVideo, contentDescription = "Nghe chậm")
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Chậm")
-                        }
-                    }
-
-                    if (config.showVietnamese) {
+                        // Prominent Centerpiece Prompt ("từ để hỏi")
                         Text(
-                            text = "Nghĩa: ${currentWord.vietnamese}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            text = dWord.vietnamese.ifBlank { dWord.english },
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = when {
+                                !dChecked -> MaterialTheme.colorScheme.onSurface
+                                dIsCorrect -> successColor
+                                else -> errorColor
+                            },
                             textAlign = TextAlign.Center
                         )
-                    }
-                    if (config.showIpa && currentWord.ipa.isNotBlank()) {
-                        Text(
-                            text = currentWord.ipa,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
 
-                    if (showHint && !checked) {
-                        val masked = currentWord.english.trim().mapIndexed { i, c ->
-                            if (i == 0 || c == ' ') c else '_'
-                        }.joinToString(" ")
-                        Text(
-                            text = "Gợi ý: $masked (${currentWord.english.trim().length} ký tự)",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
+                        if (config.showIpa && dWord.ipa.isNotBlank()) {
+                            Text(
+                                text = dWord.ipa,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Button(
+                                onClick = { onSpeak(dWord.english, config.speechRate) },
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 11.dp),
+                                modifier = Modifier.testTag("dictation_play_button")
+                            ) {
+                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Nghe phát âm")
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Nghe từ", fontWeight = FontWeight.SemiBold)
+                            }
+                            FilledTonalButton(
+                                onClick = { onSpeak(dWord.english, (config.speechRate * 0.65f).coerceAtLeast(0.45f)) },
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp)
+                            ) {
+                                Icon(Icons.Rounded.SlowMotionVideo, contentDescription = "Nghe chậm")
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Chậm")
+                            }
+                        }
+
+                        if (dShowHint && !dChecked) {
+                            val masked = dWord.english.trim().mapIndexed { i, c ->
+                                if (i == 0 || c == ' ') c else '_'
+                            }.joinToString(" ")
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+                            ) {
+                                Text(
+                                    text = "Gợi ý: $masked (${dWord.english.trim().length} ký tự)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
 
+            val inputFeedbackColor by animateColorAsState(
+                targetValue = when {
+                    !checked -> MaterialTheme.colorScheme.outline
+                    isAnswerCorrect -> successColor
+                    else -> errorColor
+                },
+                animationSpec = tween(180),
+                label = "dictation_input_border"
+            )
+
             OutlinedTextField(
                 value = typedInput,
                 onValueChange = { if (!checked) inputsByIndex[currentIndex] = it },
-                label = { Text("Gõ từ bạn nghe được") },
+                label = { Text("Gõ từ tiếng Anh tương ứng") },
                 singleLine = true,
                 readOnly = checked,
                 isError = checked && !isAnswerCorrect,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = if (checked) feedbackBorderColor else MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = if (checked) feedbackBorderColor else MaterialTheme.colorScheme.outline,
+                    focusedBorderColor = if (checked) inputFeedbackColor else MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = inputFeedbackColor,
                     errorBorderColor = errorColor,
-                    focusedLabelColor = if (checked) feedbackBorderColor else MaterialTheme.colorScheme.primary,
-                    unfocusedLabelColor = if (checked) feedbackBorderColor else MaterialTheme.colorScheme.onSurfaceVariant
+                    focusedLabelColor = if (checked) inputFeedbackColor else MaterialTheme.colorScheme.primary,
+                    unfocusedLabelColor = if (checked) inputFeedbackColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    focusedTextColor = if (checked && isAnswerCorrect) successColor else MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = if (checked && isAnswerCorrect) successColor else MaterialTheme.colorScheme.onSurface
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submitCheck() }),
-                shape = MaterialTheme.shapes.small,
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("dictation_input")
@@ -1294,6 +1569,7 @@ private fun DictationPracticeBody(
                 ) {
                     OutlinedButton(
                         onClick = { hintByIndex[currentIndex] = true },
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1303,11 +1579,12 @@ private fun DictationPracticeBody(
                     Button(
                         onClick = { submitCheck() },
                         enabled = typedInput.isNotBlank(),
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier
                             .weight(1.3f)
                             .testTag("dictation_check_button")
                     ) {
-                        Text("Kiểm tra")
+                        Text("Kiểm tra", fontWeight = FontWeight.SemiBold)
                     }
                 }
             } else {
@@ -1316,16 +1593,16 @@ private fun DictationPracticeBody(
                     color = if (isAnswerCorrect) {
                         successColor.copy(alpha = 0.14f)
                     } else {
-                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.58f)
                     },
-                    border = BorderStroke(2.dp, feedbackBorderColor),
+                    border = BorderStroke(2.dp, if (isAnswerCorrect) successColor else errorColor),
                     modifier = Modifier
                         .fillMaxWidth()
                         .then(passiveTapBlocker)
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             text = if (isAnswerCorrect) "Chính xác!" else "Chưa đúng chính tả",
@@ -1334,8 +1611,10 @@ private fun DictationPracticeBody(
                             color = if (isAnswerCorrect) successColor else errorColor
                         )
                         Text(
-                            text = "Đáp án đúng: ${currentWord.english} (${currentWord.vietnamese})",
-                            style = MaterialTheme.typography.bodyMedium
+                            text = "Đáp án đúng: ${currentWord.english}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         if (config.showExample && currentWord.example.isNotBlank()) {
                             Text(
@@ -1361,11 +1640,16 @@ private fun DictationPracticeBody(
                             completeAll()
                         }
                     },
+                    shape = MaterialTheme.shapes.medium,
+                    contentPadding = PaddingValues(vertical = 13.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("dictation_next_button")
                 ) {
-                    Text(if (currentIndex + 1 < words.size) "Từ tiếp theo" else "Hoàn thành")
+                    Text(
+                        if (currentIndex + 1 < words.size) "Từ tiếp theo" else "Hoàn thành",
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Spacer(modifier = Modifier.width(6.dp))
                     Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
                 }
@@ -1443,6 +1727,14 @@ private fun ReadingClozePracticeBody(
             }
             var activeBlankIndex by remember(passage, keyNonce) { mutableIntStateOf(1) }
             var checked by remember(passage, keyNonce) { mutableStateOf(false) }
+            var isPassageFlipped by remember(passage, keyNonce) { mutableStateOf(false) }
+
+            val passageRotation by animateFloatAsState(
+                targetValue = if (isPassageFlipped) 180f else 0f,
+                animationSpec = spring(dampingRatio = 0.80f, stiffness = 310f),
+                label = "cloze_passage_flip"
+            )
+            val showPassageFront = passageRotation <= 90f
 
             val primaryColor = MaterialTheme.colorScheme.primary
             val errorColor = MaterialTheme.colorScheme.error
@@ -1450,6 +1742,16 @@ private fun ReadingClozePracticeBody(
                 answers[blank.index].orEmpty().trim().equals(blank.answerEnglish, ignoreCase = true)
             }
             val allRight = checked && passage.blanks.isNotEmpty() && correctTotal == passage.blanks.size
+            val passageBorderColor by animateColorAsState(
+                targetValue = when {
+                    !checked && isPassageFlipped -> primaryColor.copy(alpha = 0.72f)
+                    !checked -> MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                    allRight -> successColor
+                    else -> errorColor
+                },
+                animationSpec = tween(200),
+                label = "cloze_passage_border"
+            )
 
             Column(
                 modifier = Modifier
@@ -1461,6 +1763,7 @@ private fun ReadingClozePracticeBody(
                     Surface(
                         shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -1483,23 +1786,32 @@ private fun ReadingClozePracticeBody(
                     }
                 }
 
-                // Passage Card with green/red feedback border once checked
+                // 3D Flippable Passage Card (Front: English Cloze, Back: Full Vietnamese Translation)
                 Card(
                     shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(
-                        if (checked) 2.5.dp else 1.dp,
-                        when {
-                            !checked -> MaterialTheme.colorScheme.outlineVariant
-                            allRight -> successColor
-                            else -> errorColor
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (showPassageFront) {
+                            MaterialTheme.colorScheme.surface
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerLow
                         }
                     ),
-                    modifier = Modifier.fillMaxWidth()
+                    border = BorderStroke(if (checked || !showPassageFront) 2.dp else 1.5.dp, passageBorderColor),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            rotationY = passageRotation
+                            cameraDistance = 18f * density
+                        }
+                        .testTag("cloze_passage_card")
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer { rotationY = if (showPassageFront) 0f else 180f }
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1507,72 +1819,140 @@ private fun ReadingClozePracticeBody(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = passage.title,
+                                text = if (showPassageFront) passage.title else "Bản dịch đoạn văn",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Bold,
+                                color = if (showPassageFront) MaterialTheme.colorScheme.onSurface else primaryColor,
                                 modifier = Modifier.weight(1f)
                             )
-                            IconButton(
-                                onClick = {
-                                    val spokenText = buildString {
-                                        passage.segments.forEachIndexed { idx, seg ->
-                                            append(seg)
-                                            passage.blanks.getOrNull(idx)?.let { b ->
-                                                append(if (checked) b.answerEnglish else " blank ")
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                if (showPassageFront) {
+                                    IconButton(
+                                        onClick = {
+                                            val spokenText = buildString {
+                                                passage.segments.forEachIndexed { idx, seg ->
+                                                    append(seg)
+                                                    passage.blanks.getOrNull(idx)?.let { b ->
+                                                        append(if (checked) b.answerEnglish else " blank ")
+                                                    }
+                                                }
+                                            }
+                                            onSpeak(spokenText)
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                            contentDescription = "Nghe đoạn văn",
+                                            tint = primaryColor
+                                        )
+                                    }
+                                }
+                                FilledTonalButton(
+                                    onClick = { isPassageFlipped = !isPassageFlipped },
+                                    shape = CircleShape,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag(if (showPassageFront) "cloze_flip_button" else "cloze_flip_back_button")
+                                ) {
+                                    Icon(
+                                        imageVector = if (showPassageFront) Icons.Rounded.Translate else Icons.Rounded.Flip,
+                                        contentDescription = if (showPassageFront) "Lật xem dịch nghĩa đoạn văn" else "Lật lại đoạn văn tiếng Anh",
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = if (showPassageFront) "Lật dịch nghĩa" else "Đoạn gốc",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
+
+                        if (showPassageFront) {
+                            val annotated = buildAnnotatedString {
+                                passage.segments.forEachIndexed { idx, seg ->
+                                    append(seg)
+                                    val blank = passage.blanks.getOrNull(idx)
+                                    if (blank != null) {
+                                        val userVal = answers[blank.index].orEmpty()
+                                        val displayToken = if (userVal.isNotBlank()) {
+                                            " (${blank.index}) $userVal "
+                                        } else {
+                                            " (${blank.index}) ______ "
+                                        }
+                                        val spanColor = when {
+                                            !checked && activeBlankIndex == blank.index -> primaryColor
+                                            !checked -> primaryColor.copy(alpha = 0.85f)
+                                            userVal.trim().equals(blank.answerEnglish, ignoreCase = true) -> successColor
+                                            else -> errorColor
+                                        }
+                                        withStyle(
+                                            SpanStyle(
+                                                color = spanColor,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        ) {
+                                            append(displayToken)
+                                        }
+                                    }
+                                }
+                            }
+                            Text(
+                                text = annotated,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        } else {
+                            // Full Vietnamese translation with highlighted blank meanings
+                            if (passage.vietnameseSegments.size == passage.blanks.size + 1) {
+                                val vnAnnotated = buildAnnotatedString {
+                                    passage.vietnameseSegments.forEachIndexed { idx, seg ->
+                                        append(seg)
+                                        val blank = passage.blanks.getOrNull(idx)
+                                        if (blank != null) {
+                                            val userVal = answers[blank.index].orEmpty()
+                                            val isRight = userVal.trim().equals(blank.answerEnglish, ignoreCase = true)
+                                            val tokenColor = when {
+                                                !checked -> primaryColor
+                                                isRight -> successColor
+                                                else -> errorColor
+                                            }
+                                            withStyle(
+                                                SpanStyle(
+                                                    color = tokenColor,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            ) {
+                                                append(" (${blank.index}) ${blank.hintVietnamese} ")
                                             }
                                         }
                                     }
-                                    onSpeak(spokenText)
                                 }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                    contentDescription = "Nghe đoạn văn",
-                                    tint = MaterialTheme.colorScheme.primary
+                                Text(
+                                    text = vnAnnotated,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            } else if (passage.vietnameseSummary.isNotBlank()) {
+                                Text(
+                                    text = passage.vietnameseSummary,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
-                        }
 
-                        val annotated = buildAnnotatedString {
-                            passage.segments.forEachIndexed { idx, seg ->
-                                append(seg)
-                                val blank = passage.blanks.getOrNull(idx)
-                                if (blank != null) {
-                                    val userVal = answers[blank.index].orEmpty()
-                                    val displayToken = if (userVal.isNotBlank()) {
-                                        " (${blank.index}) $userVal "
-                                    } else {
-                                        " (${blank.index}) ______ "
-                                    }
-                                    val spanColor = when {
-                                        !checked && activeBlankIndex == blank.index -> primaryColor
-                                        !checked -> primaryColor.copy(alpha = 0.85f)
-                                        userVal.trim().equals(blank.answerEnglish, ignoreCase = true) -> successColor
-                                        else -> errorColor
-                                    }
-                                    withStyle(
-                                        SpanStyle(
-                                            color = spanColor,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    ) {
-                                        append(displayToken)
-                                    }
-                                }
+                            if (passage.vietnameseSummary.isNotBlank()) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Text(
+                                    text = passage.vietnameseSummary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
-                        }
-                        Text(
-                            text = annotated,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-
-                        if (config.showVietnamese && passage.vietnameseSummary.isNotBlank()) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Text(
-                                text = passage.vietnameseSummary,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
                     }
                 }
@@ -1736,13 +2116,22 @@ private fun PracticeSummaryView(
     exerciseTitle: String,
     correctCount: Int,
     totalCount: Int,
-    wasRetryRun: Boolean,
+    wrongCount: Int,
+    recoveredCount: Int,
+    lastRunMode: PracticeRunMode,
     successColor: Color,
-    onRestart: () -> Unit,
+    onRetryWrong: () -> Unit,
+    onRestartAll: () -> Unit,
     onDone: () -> Unit
 ) {
     val accuracy = if (totalCount > 0) ((correctCount * 100f) / totalCount).toInt() else 0
-    val unknownCount = (totalCount - correctCount).coerceAtLeast(0)
+    val errorColor = MaterialTheme.colorScheme.error
+    val summaryBorderColor = when {
+        wrongCount == 0 -> successColor.copy(alpha = 0.8f)
+        accuracy >= 60 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+        else -> errorColor.copy(alpha = 0.65f)
+    }
+
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -1750,84 +2139,200 @@ private fun PracticeSummaryView(
         Card(
             shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            border = BorderStroke(2.dp, summaryBorderColor),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(28.dp),
+                    .padding(horizontal = 24.dp, vertical = 26.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
+                        .size(76.dp)
                         .clip(CircleShape)
-                        .background(successColor.copy(alpha = 0.16f)),
+                        .background(
+                            if (wrongCount == 0) successColor.copy(alpha = 0.16f)
+                            else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.EmojiEvents,
                         contentDescription = null,
-                        tint = successColor,
-                        modifier = Modifier.size(38.dp)
+                        tint = if (wrongCount == 0) successColor else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(40.dp)
                     )
                 }
-                Text(
-                    text = "Hoàn thành bài tập!",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = exerciseTitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "$correctCount / $totalCount câu đúng ($accuracy%)",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                        text = if (wrongCount == 0) "Xuất sắc!" else "Hoàn thành bài tập!",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = exerciseTitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+
+                // Crisp Green/Red breakdown pills
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = successColor.copy(alpha = 0.14f),
+                        border = BorderStroke(1.5.dp, successColor.copy(alpha = 0.6f)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "$correctCount",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = successColor
+                            )
+                            Text(
+                                text = "Câu đúng",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = successColor
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = if (wrongCount > 0) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+                        else MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(
+                            1.5.dp,
+                            if (wrongCount > 0) errorColor.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant
+                        ),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "$wrongCount",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = if (wrongCount > 0) errorColor else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "Câu sai",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (wrongCount > 0) errorColor else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "$accuracy%",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "Chính xác",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+
                 Text(
-                    text = if (wasRetryRun) {
-                        "Chế độ làm lại — không ghi nhận trạng thái thuộc/chưa thuộc."
-                    } else {
-                        "Đã tự động cập nhật $correctCount từ thuộc và $unknownCount từ chưa thuộc."
+                    text = when (lastRunMode) {
+                        PracticeRunMode.INITIAL ->
+                            "Đã tự động cập nhật $correctCount từ thuộc và $wrongCount từ chưa thuộc."
+                        PracticeRunMode.RETRY_WRONG ->
+                            if (recoveredCount > 0) {
+                                "Đã cập nhật thêm $recoveredCount từ sang trạng thái Đã thuộc."
+                            } else {
+                                "Chưa có từ mới nào chuyển sang Đã thuộc trong lượt ôn này."
+                            }
+                        PracticeRunMode.RETRY_ALL ->
+                            "Chế độ làm lại toàn bộ — không ghi đè trạng thái thuộc/chưa thuộc."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
+
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedButton(
-                        onClick = onRestart,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("practice_summary_retry_button")
-                    ) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Làm lại")
+                    if (wrongCount > 0) {
+                        Button(
+                            onClick = onRetryWrong,
+                            shape = MaterialTheme.shapes.medium,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = errorColor,
+                                contentColor = Color.White
+                            ),
+                            contentPadding = PaddingValues(vertical = 14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("practice_summary_retry_wrong_button")
+                        ) {
+                            Icon(Icons.Rounded.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Làm lại $wrongCount câu sai",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
-                    Button(
-                        onClick = onDone,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("practice_summary_done_button")
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("Xong")
+                        OutlinedButton(
+                            onClick = onRestartAll,
+                            shape = MaterialTheme.shapes.medium,
+                            contentPadding = PaddingValues(vertical = 13.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("practice_summary_retry_button")
+                        ) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Làm lại tất cả")
+                        }
+                        Button(
+                            onClick = onDone,
+                            shape = MaterialTheme.shapes.medium,
+                            contentPadding = PaddingValues(vertical = 13.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("practice_summary_done_button")
+                        ) {
+                            Text("Hoàn tất", fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
