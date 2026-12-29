@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.vocabook.qrmxkp"
     minSdk = 24
     targetSdk = 37
-    versionCode = 34
-    versionName = "p1.0.33"
+    versionCode = 35
+    versionName = "p1.0.34"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

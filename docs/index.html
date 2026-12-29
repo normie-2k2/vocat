@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#1D4ED8" />
+  <meta name="theme-color" content="#FFFFFF" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="VocaBook" />
@@ -98,12 +98,12 @@
       --border-strong: #8A8A8A;
       --hero-start: #111111;
       --hero-end: #333333;
-      --success: #171717;
-      --success-bg: #E5E5E5;
-      --warning: #404040;
-      --warning-bg: #EDEDED;
-      --danger: #171717;
-      --danger-bg: #E5E5E5;
+      --success: #059669;
+      --success-bg: #D1FAE5;
+      --warning: #D97706;
+      --warning-bg: #FEF3C7;
+      --danger: #DC2626;
+      --danger-bg: #FEE2E2;
       --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
       --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.12);
     }
@@ -126,12 +126,12 @@
       --border-strong: #525252;
       --hero-start: #262626;
       --hero-end: #141414;
-      --success: #F5F5F5;
-      --success-bg: #262626;
-      --warning: #D4D4D4;
-      --warning-bg: #242424;
-      --danger: #F5F5F5;
-      --danger-bg: #2B2B2B;
+      --success: #34D399;
+      --success-bg: rgba(5, 150, 105, 0.22);
+      --warning: #FBBF24;
+      --warning-bg: rgba(217, 119, 6, 0.22);
+      --danger: #F87171;
+      --danger-bg: rgba(220, 38, 38, 0.22);
       --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
       --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.6);
     }
@@ -1455,6 +1455,10 @@
     .quiz-opt.correct .quiz-opt-letter { background: var(--success); color: #fff; }
     .quiz-opt.wrong { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
     .quiz-opt.wrong .quiz-opt-letter { background: var(--danger); color: #fff; }
+    [data-theme="mono_dark"] .quiz-opt.correct .quiz-opt-letter,
+    [data-theme="mono_dark"] .quiz-opt.wrong .quiz-opt-letter { color: #09090B; }
+    .btn-success { background: var(--success); color: #fff; border: 1.5px solid var(--success); }
+    [data-theme="mono_dark"] .btn-success { color: #042F2E; }
 
     .ps-tap-stage {
       min-height: calc(100svh - 150px);
@@ -1787,7 +1791,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.33</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.34</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1815,7 +1819,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.33';
+      const APP_VERSION = 'p1.0.34';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -1946,9 +1950,6 @@ function doPost(e) {
 }`;
 
       const THEME_OPTIONS = [
-        { key: 'system', label: 'Theo máy' },
-        { key: 'light', label: 'Sáng' },
-        { key: 'dark', label: 'Tối' },
         { key: 'mono_light', label: 'Trắng Đen' },
         { key: 'mono_dark', label: 'Đen Trắng' }
       ];
@@ -2006,7 +2007,7 @@ function doPost(e) {
         words: [],
         activityLogs: [],
         preferences: {
-          themeMode: 'system',
+          themeMode: 'mono_light',
           fontOption: 'be_vietnam',
           fontScale: 'normal',
           uiScale: 1.0,
@@ -2104,16 +2105,16 @@ function doPost(e) {
         toastTimer = setTimeout(() => el.classList.remove('show'), undoAction ? 4500 : 2800);
       }
 
+      function normalizeThemeMode(m) {
+        return (m === 'mono_dark' || m === 'dark') ? 'mono_dark' : 'mono_light';
+      }
+
       function isMonoActive() {
-        const m = state.preferences.themeMode;
-        return m === 'mono_light' || m === 'mono_dark';
+        return true;
       }
 
       function isDarkActive() {
-        const m = state.preferences.themeMode;
-        if (m === 'dark' || m === 'mono_dark') return true;
-        if (m === 'light' || m === 'mono_light') return false;
-        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        return normalizeThemeMode(state.preferences.themeMode) === 'mono_dark';
       }
 
       function getEffectiveUiScale() {
@@ -2124,16 +2125,13 @@ function doPost(e) {
       }
 
       function applyThemeAndTypography() {
-        const m = state.preferences.themeMode;
-        let attr = 'light';
-        if (m === 'mono_light') attr = 'mono_light';
-        else if (m === 'mono_dark') attr = 'mono_dark';
-        else attr = isDarkActive() ? 'dark' : 'light';
+        const attr = normalizeThemeMode(state.preferences.themeMode);
+        state.preferences.themeMode = attr;
         document.documentElement.setAttribute('data-theme', attr);
 
         const themeMeta = document.querySelector('meta[name="theme-color"]');
         if (themeMeta) {
-          themeMeta.setAttribute('content', attr === 'mono_dark' ? '#050505' : attr === 'mono_light' ? '#FFFFFF' : attr === 'dark' ? '#060B16' : '#1D4ED8');
+          themeMeta.setAttribute('content', attr === 'mono_dark' ? '#050505' : '#FFFFFF');
         }
 
         const font = FONT_OPTIONS.find(f => f.key === state.preferences.fontOption) || FONT_OPTIONS[0];
@@ -5779,7 +5777,7 @@ function doPost(e) {
             </div>
             <div class="grid-2" style="margin-top: 16px;">
               <button class="btn btn-danger" id="fc-no">Chưa thuộc</button>
-              <button class="btn btn-primary" id="fc-yes">Đã thuộc</button>
+              <button class="btn btn-success" id="fc-yes">Đã thuộc</button>
             </div>
           `;
         } else if (cfg.mode === 'quiz') {
@@ -7611,8 +7609,7 @@ function doPost(e) {
 
       // Global Sidebar Quick Theme Control
       const toggleQuickTheme = () => {
-        const cur = state.preferences.themeMode;
-        const next = cur === 'mono_light' ? 'mono_dark' : cur === 'mono_dark' ? 'mono_light' : (isDarkActive() ? 'light' : 'dark');
+        const next = normalizeThemeMode(state.preferences.themeMode) === 'mono_dark' ? 'mono_light' : 'mono_dark';
         Store.updatePreferences({ themeMode: next });
       };
       document.getElementById('sb-theme-btn')?.addEventListener('click', toggleQuickTheme);

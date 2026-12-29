@@ -881,10 +881,14 @@ private fun FlashcardPracticeBody(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Chưa thuộc", fontWeight = FontWeight.SemiBold, color = errorColor)
                 }
+                val isDark = LocalIsDarkTheme.current
                 Button(
                     onClick = { markAndAdvance(true) },
                     shape = MaterialTheme.shapes.medium,
-                    colors = ButtonDefaults.buttonColors(containerColor = successColor),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = successColor,
+                        contentColor = if (isDark) Color(0xFF042F2E) else Color.White
+                    ),
                     contentPadding = PaddingValues(vertical = 14.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -1148,8 +1152,9 @@ private fun MultipleChoicePracticeBody(
                             qAnswered && isChosen -> errorColor
                             else -> MaterialTheme.colorScheme.surfaceVariant
                         }
+                        val isDark = LocalIsDarkTheme.current
                         val badgeTextColor = when {
-                            qAnswered && (isCorrectOpt || isChosen) -> Color.White
+                            qAnswered && (isCorrectOpt || isChosen) -> if (isDark) Color(0xFF09090B) else Color.White
                             else -> MaterialTheme.colorScheme.primary
                         }
                         val optionTextColor = when {
@@ -2291,7 +2296,7 @@ private fun PracticeSummaryView(
                             shape = MaterialTheme.shapes.medium,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = errorColor,
-                                contentColor = Color.White
+                                contentColor = MaterialTheme.colorScheme.onError
                             ),
                             contentPadding = PaddingValues(vertical = 14.dp),
                             modifier = Modifier

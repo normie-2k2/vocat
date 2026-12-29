@@ -16,18 +16,17 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 
 enum class AppThemeMode(val key: String, val displayName: String) {
-    SYSTEM("system", "Theo máy"),
-    LIGHT("light", "Sáng"),
-    DARK("dark", "Tối"),
     MONO_LIGHT("mono_light", "Trắng Đen"),
     MONO_DARK("mono_dark", "Đen Trắng");
 
     val isMonochrome: Boolean
-        get() = this == MONO_LIGHT || this == MONO_DARK
+        get() = true
 
     companion object {
-        fun fromKey(key: String?): AppThemeMode =
-            entries.find { it.key == key } ?: SYSTEM
+        fun fromKey(key: String?): AppThemeMode = when (key) {
+            "mono_dark", "dark" -> MONO_DARK
+            else -> MONO_LIGHT
+        }
     }
 }
 
@@ -121,10 +120,10 @@ private val MonochromeLightColorScheme = lightColorScheme(
     surfaceContainer = MonoSurfaceContainerLight,
     surfaceContainerHigh = MonoSurfaceContainerHighLight,
     surfaceContainerHighest = MonoSurfaceContainerHighestLight,
-    error = MonoPrimaryLight,
-    onError = OnMonoPrimaryLight,
-    errorContainer = MonoPrimaryContainerLight,
-    onErrorContainer = MonoPrimaryLight
+    error = ErrorLight,
+    onError = OnErrorLight,
+    errorContainer = ErrorContainerLight,
+    onErrorContainer = OnErrorContainerLight
 )
 
 private val MonochromeDarkColorScheme = darkColorScheme(
@@ -153,10 +152,10 @@ private val MonochromeDarkColorScheme = darkColorScheme(
     surfaceContainer = MonoSurfaceContainerDark,
     surfaceContainerHigh = MonoSurfaceContainerHighDark,
     surfaceContainerHighest = MonoSurfaceContainerHighestDark,
-    error = MonoPrimaryDark,
-    onError = OnMonoPrimaryDark,
-    errorContainer = MonoPrimaryContainerDark,
-    onErrorContainer = MonoPrimaryDark
+    error = ErrorDark,
+    onError = OnErrorDark,
+    errorContainer = ErrorContainerDark,
+    onErrorContainer = OnErrorContainerDark
 )
 
 val VocaBookShapes = Shapes(
@@ -173,24 +172,15 @@ val LocalUiScale = staticCompositionLocalOf { 1.0f }
 
 @Composable
 fun VocaBookTheme(
-    themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    themeMode: AppThemeMode = AppThemeMode.MONO_LIGHT,
     fontOption: AppFontOption = AppFontOption.BE_VIETNAM,
     uiScale: Float = 1.0f,
     content: @Composable () -> Unit
 ) {
     val clampedScale = uiScale.coerceIn(0.85f, 1.25f)
-    val darkTheme = when (themeMode) {
-        AppThemeMode.LIGHT, AppThemeMode.MONO_LIGHT -> false
-        AppThemeMode.DARK, AppThemeMode.MONO_DARK -> true
-        AppThemeMode.SYSTEM -> isSystemInDarkTheme()
-    }
-    val isMono = themeMode.isMonochrome
-    val colorScheme = when {
-        isMono && darkTheme -> MonochromeDarkColorScheme
-        isMono && !darkTheme -> MonochromeLightColorScheme
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    val darkTheme = themeMode == AppThemeMode.MONO_DARK
+    val isMono = true
+    val colorScheme = if (darkTheme) MonochromeDarkColorScheme else MonochromeLightColorScheme
     val typography = buildVocaBookTypography(fontOption = fontOption, scaleMultiplier = clampedScale)
     val baseDensity = androidx.compose.ui.platform.LocalDensity.current
     val scaledDensity = androidx.compose.runtime.remember(baseDensity, clampedScale) {

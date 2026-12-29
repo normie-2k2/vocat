@@ -22,7 +22,7 @@ private val Context.vocaBookDataStore: DataStore<Preferences> by preferencesData
 )
 
 data class UserPreferences(
-    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val themeMode: AppThemeMode = AppThemeMode.MONO_LIGHT,
     val fontOption: AppFontOption = AppFontOption.BE_VIETNAM,
     val fontScale: AppFontScale = AppFontScale.MEDIUM,
     val uiScale: Float = 1.0f,
