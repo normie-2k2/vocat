@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -12,7 +13,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -42,6 +45,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EmojiEvents
@@ -52,6 +56,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.SlowMotionVideo
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -63,9 +68,11 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -1213,28 +1220,6 @@ private fun MultipleChoicePracticeBody(
                     }
 
                     if (qAnswered) {
-                        Surface(
-                            shape = MaterialTheme.shapes.medium,
-                            color = if (qIsCorrect) {
-                                successColor.copy(alpha = 0.14f)
-                            } else {
-                                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
-                            },
-                            border = BorderStroke(2.dp, if (qIsCorrect) successColor else errorColor),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .then(passiveTapBlocker)
-                        ) {
-                            Text(
-                                text = if (qIsCorrect) "Chính xác!" else "Đáp án đúng: $qCorrect",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (qIsCorrect) successColor else errorColor,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp)
-                            )
-                        }
                         if (config.showExample && qWord.example.isNotBlank()) {
                             Surface(
                                 shape = MaterialTheme.shapes.small,
@@ -1307,6 +1292,9 @@ private fun DictationPracticeBody(
     val inputsByIndex = remember(keyNonce) { mutableStateMapOf<Int, String>() }
     val checkedByIndex = remember(keyNonce) { mutableStateMapOf<Int, Boolean>() }
     val hintByIndex = remember(keyNonce) { mutableStateMapOf<Int, Boolean>() }
+    val coroutineScope = rememberCoroutineScope()
+    var peekVisible by remember(keyNonce) { mutableStateOf(false) }
+    var peekJob by remember(keyNonce) { mutableStateOf<Job?>(null) }
 
     val currentWord = words.getOrNull(currentIndex) ?: return
     val typedInput = inputsByIndex[currentIndex].orEmpty()
@@ -1316,7 +1304,24 @@ private fun DictationPracticeBody(
     val showHint = hintByIndex[currentIndex] == true
     val correctCount = checkedByIndex.values.count { it }
 
+    fun hidePeek() {
+        peekJob?.cancel()
+        peekJob = null
+        peekVisible = false
+    }
+
+    fun triggerPeek() {
+        peekJob?.cancel()
+        peekVisible = true
+        peekJob = coroutineScope.launch {
+            delay(2_000L)
+            peekVisible = false
+            peekJob = null
+        }
+    }
+
     fun completeAll() {
+        hidePeek()
         val wordResults = words.mapIndexed { idx, w ->
             w.id to (checkedByIndex[idx] == true)
         }.toMap()
@@ -1326,6 +1331,7 @@ private fun DictationPracticeBody(
 
     fun goPrev() {
         if (currentIndex > 0) {
+            hidePeek()
             val prev = currentIndex - 1
             currentIndex = prev
             onProgressChange(prev, correctCount)
@@ -1334,6 +1340,7 @@ private fun DictationPracticeBody(
 
     fun goNext() {
         if (currentIndex + 1 < words.size) {
+            hidePeek()
             val next = currentIndex + 1
             currentIndex = next
             onProgressChange(next, correctCount)
@@ -1343,6 +1350,7 @@ private fun DictationPracticeBody(
     }
 
     LaunchedEffect(currentIndex, keyNonce) {
+        hidePeek()
         if (config.autoPlayVoice) {
             onSpeak(currentWord.english, config.speechRate)
         }
@@ -1543,29 +1551,65 @@ private fun DictationPracticeBody(
                 label = "dictation_input_border"
             )
 
-            OutlinedTextField(
-                value = typedInput,
-                onValueChange = { if (!checked) inputsByIndex[currentIndex] = it },
-                label = { Text("Gõ từ tiếng Anh tương ứng") },
-                singleLine = true,
-                readOnly = checked,
-                isError = checked && !isAnswerCorrect,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = if (checked) inputFeedbackColor else MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = inputFeedbackColor,
-                    errorBorderColor = errorColor,
-                    focusedLabelColor = if (checked) inputFeedbackColor else MaterialTheme.colorScheme.primary,
-                    unfocusedLabelColor = if (checked) inputFeedbackColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                    focusedTextColor = if (checked && isAnswerCorrect) successColor else MaterialTheme.colorScheme.onSurface,
-                    unfocusedTextColor = if (checked && isAnswerCorrect) successColor else MaterialTheme.colorScheme.onSurface
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submitCheck() }),
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("dictation_input")
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = typedInput,
+                    onValueChange = { if (!checked) inputsByIndex[currentIndex] = it },
+                    label = { Text("Gõ từ tiếng Anh tương ứng") },
+                    singleLine = true,
+                    readOnly = checked,
+                    isError = checked && !isAnswerCorrect,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = if (checked) inputFeedbackColor else MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = inputFeedbackColor,
+                        errorBorderColor = errorColor,
+                        focusedLabelColor = if (checked) inputFeedbackColor else MaterialTheme.colorScheme.primary,
+                        unfocusedLabelColor = if (checked) inputFeedbackColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                        focusedTextColor = if (checked && isAnswerCorrect) successColor else MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = if (checked && isAnswerCorrect) successColor else MaterialTheme.colorScheme.onSurface
+                    ),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submitCheck() }),
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("dictation_input")
+                )
+                OutlinedIconButton(
+                    onClick = { triggerPeek() },
+                    shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(
+                        width = if (peekVisible) 2.dp else 1.5.dp,
+                        color = if (peekVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    ),
+                    colors = IconButtonDefaults.outlinedIconButtonColors(
+                        containerColor = if (peekVisible) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surface
+                        },
+                        contentColor = if (peekVisible) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
+                    ),
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .size(56.dp)
+                        .testTag("dictation_peek_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Visibility,
+                        contentDescription = "Xem nhanh đáp án trong 2 giây",
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
 
             if (!checked) {
                 Row(
@@ -1660,6 +1704,44 @@ private fun DictationPracticeBody(
                 }
             }
         }
+
+        // Top 2-second answer peek overlay (does not shift question layout or keyboard)
+        AnimatedVisibility(
+            visible = peekVisible,
+            enter = fadeIn(tween(150)) + slideInVertically(tween(180)) { -it / 2 },
+            exit = fadeOut(tween(180)) + slideOutVertically(tween(180)) { -it / 2 },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 4.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.onSurface,
+                contentColor = MaterialTheme.colorScheme.surface,
+                shadowElevation = 6.dp,
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier
+                    .then(passiveTapBlocker)
+                    .testTag("dictation_peek_banner")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Visibility,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = currentWord.english,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -1694,9 +1776,10 @@ private fun ReadingClozePracticeBody(
                 ) {
                     CircularProgressIndicator()
                     Text(
-                        text = "Đang tạo đoạn văn điền từ...",
+                        text = "Gemini đang viết đoạn văn đúng ngữ pháp...",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -1823,18 +1906,47 @@ private fun ReadingClozePracticeBody(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = if (showPassageFront) passage.title else "Bản dịch đoạn văn",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = if (showPassageFront) MaterialTheme.colorScheme.onSurface else primaryColor,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = if (showPassageFront) passage.title else "Bản dịch đoạn văn",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (showPassageFront) MaterialTheme.colorScheme.onSurface else primaryColor
+                                )
+                                if (passage.isAiGenerated && showPassageFront) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.AutoAwesome,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Text(
+                                            text = "Tạo bởi Gemini AI",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 if (showPassageFront) {
+                                    IconButton(
+                                        onClick = onGenerateCloze,
+                                        modifier = Modifier.testTag("cloze_regenerate_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Refresh,
+                                            contentDescription = "Tạo đoạn văn mới bằng Gemini",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                     IconButton(
                                         onClick = {
                                             val spokenText = buildString {
@@ -1912,8 +2024,45 @@ private fun ReadingClozePracticeBody(
                                 style = MaterialTheme.typography.bodyLarge
                             )
                         } else {
-                            // Full Vietnamese translation with highlighted blank meanings
-                            if (passage.vietnameseSegments.size == passage.blanks.size + 1) {
+                            // Full Vietnamese translation with highlighted blank meanings (supports natural Vietnamese word order)
+                            if (passage.vietnameseTranslation.isNotBlank()) {
+                                val blankByIdx = remember(passage.blanks) {
+                                    passage.blanks.associateBy { it.index }
+                                }
+                                val vnMarkerRegex = remember { Regex("\\{\\{\\s*(\\d+)\\s*\\}\\}") }
+                                val vnAnnotated = buildAnnotatedString {
+                                    var cursor = 0
+                                    for (match in vnMarkerRegex.findAll(passage.vietnameseTranslation)) {
+                                        append(passage.vietnameseTranslation.substring(cursor, match.range.first))
+                                        cursor = match.range.last + 1
+                                        val bIdx = match.groupValues[1].toIntOrNull()
+                                        val blank = bIdx?.let { blankByIdx[it] }
+                                        if (blank != null) {
+                                            val userVal = answers[blank.index].orEmpty()
+                                            val isRight = userVal.trim().equals(blank.answerEnglish, ignoreCase = true)
+                                            val tokenColor = when {
+                                                !checked -> primaryColor
+                                                isRight -> successColor
+                                                else -> errorColor
+                                            }
+                                            withStyle(
+                                                SpanStyle(
+                                                    color = tokenColor,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            ) {
+                                                append(" (${blank.index}) ${blank.hintVietnamese} ")
+                                            }
+                                        }
+                                    }
+                                    append(passage.vietnameseTranslation.substring(cursor))
+                                }
+                                Text(
+                                    text = vnAnnotated,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            } else if (passage.vietnameseSegments.size == passage.blanks.size + 1) {
                                 val vnAnnotated = buildAnnotatedString {
                                     passage.vietnameseSegments.forEachIndexed { idx, seg ->
                                         append(seg)

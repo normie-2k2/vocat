@@ -1459,6 +1459,57 @@
     [data-theme="mono_dark"] .quiz-opt.wrong .quiz-opt-letter { color: #09090B; }
     .btn-success { background: var(--success); color: #fff; border: 1.5px solid var(--success); }
     [data-theme="mono_dark"] .btn-success { color: #042F2E; }
+    .dc-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 440px;
+      margin-top: 4px;
+    }
+    .dc-eye-btn {
+      width: 48px;
+      height: 48px;
+      flex: 0 0 48px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+    }
+    .dc-eye-btn:active { transform: scale(0.95); }
+    .dc-eye-btn.active { border-color: var(--primary); background: var(--primary-container); color: var(--on-primary-container); }
+    .dc-eye-btn svg { width: 22px; height: 22px; }
+    .dc-peek-banner {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      left: 50%;
+      transform: translate(-50%, -18px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 120;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: var(--text);
+      color: var(--surface);
+      border: 1.5px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      font-size: 1.05rem;
+      font-weight: 800;
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dc-peek-banner svg { width: 18px; height: 18px; flex: 0 0 18px; }
+    .dc-peek-banner.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
 
     .ps-tap-stage {
       min-height: calc(100svh - 150px);
@@ -1791,7 +1842,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.34</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.35</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1819,7 +1870,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.34';
+      const APP_VERSION = 'p1.0.35';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -1967,6 +2018,7 @@ function doPost(e) {
         catBackup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 9.5V5L9.2 8h5.6L18.5 5v4.5"/><path d="M12 10v6.5M9.5 14l2.5 2.5 2.5-2.5"/><path d="M5 17.5v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1"/></svg>',
         catInfo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10V4.8L9.2 8h5.6L19 4.8V10c0 5-3 9.5-7 9.5S5 15 5 10Z"/><circle cx="12" cy="11" r="0.9" fill="currentColor" stroke="none"/><path d="M12 13.5v3"/></svg>',
         volume: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+        eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>',
         edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>',
         trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
         check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
@@ -4420,39 +4472,96 @@ function doPost(e) {
       async function prepareClozePassage() {
         const ps = state.practiceSession;
         const sel = ps.words.slice(0, 8);
-        const templates = [
-          ['Every morning, Linh reviews her English notes and focuses on ', ' before starting her day.'],
-          ['During a lively conversation, she noticed how natural ', ' sounds in context.'],
-          ['While reading an article online, she spotted the word ', ' right in the opening paragraph.'],
-          ['Her teacher recommended linking ', ' with a memorable real-life story.'],
-          ['In the afternoon, she wrote a short journal sentence using ', ' to express her idea clearly.'],
-          ['Before dinner, she listened to a podcast that highlighted ', ' in everyday speech.'],
-          ['Whenever she feels unsure about ', ', she checks the pronunciation and says it aloud.'],
-          ['By the end of the week, mastering ', ' boosted her confidence in reading and speaking.']
+        const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const nounTemplates = [
+          ['Every morning, Minh plans his schedule around ', ' to stay productive and calm.'],
+          ['During the workshop, the mentor explained why ', ' matters in everyday life.'],
+          ['After reading the report, the team focused on ', ' before making a final decision.'],
+          ['Over time, building strong ', ' helped her feel much more confident at work.']
         ];
-        const vnTemplates = [
-          ['Mỗi buổi sáng, Linh ôn lại ghi chú tiếng Anh và tập trung vào ', ' trước khi bắt đầu ngày mới.'],
-          ['Trong một cuộc trò chuyện sôi nổi, cô ấy nhận thấy ', ' nghe tự nhiên đến mức nào trong ngữ cảnh.'],
-          ['Khi đọc một bài báo trực tuyến, cô ấy bắt gặp từ ', ' ngay trong đoạn mở đầu.'],
-          ['Cô giáo khuyên nên gắn kết ', ' với một câu chuyện đời thực dễ nhớ.'],
-          ['Vào buổi chiều, cô ấy viết một câu nhật ký ngắn dùng ', ' để diễn đạt ý tưởng rõ ràng.'],
-          ['Trước bữa tối, cô ấy nghe một podcast nhấn mạnh ', ' trong giao tiếp hằng ngày.'],
-          ['Mỗi khi chưa chắc chắn về ', ', cô ấy kiểm tra phát âm và đọc to câu ví dụ.'],
-          ['Đến cuối tuần, việc nắm vững ', ' đã giúp cô ấy tự tin hơn khi đọc và nói tiếng Anh.']
+        const verbTemplates = [
+          ['To make steady progress, Linh tries to ', ' clearly every single day.'],
+          ['During the group project, everyone agreed to ', ' together without rushing.'],
+          ['Her coach reminded her to ', ' patiently whenever a difficult task appears.'],
+          ['By practicing each week, students quickly learn how to ', ' more naturally.']
         ];
+        const adjTemplates = [
+          ['The morning air felt remarkably ', ' as she opened her notebook by the window.'],
+          ['Her teacher praised the essay for being clear, thoughtful, and ', ' from start to finish.'],
+          ['Staying ', ' during busy weeks makes studying much easier and more enjoyable.'],
+          ['Everyone in the room noticed how ', ' the new plan looked in practice.']
+        ];
+        const advTemplates = [
+          ['She spoke ', ' so that every listener in the room could follow along.'],
+          ['Working ', ' each morning helped him finish the chapter ahead of schedule.']
+        ];
+        const vnNoun = [
+          ['Mỗi buổi sáng, Minh sắp xếp lịch trình xoay quanh ', ' để luôn hiệu quả và bình tĩnh.'],
+          ['Trong buổi hội thảo, người hướng dẫn giải thích vì sao ', ' quan trọng trong đời sống hằng ngày.'],
+          ['Sau khi đọc báo cáo, cả nhóm tập trung vào ', ' trước khi đưa ra quyết định cuối cùng.'],
+          ['Theo thời gian, việc xây dựng ', ' vững vàng giúp cô ấy tự tin hơn nhiều trong công việc.']
+        ];
+        const vnVerb = [
+          ['Để tiến bộ đều đặn, Linh luôn cố gắng ', ' một cách rõ ràng mỗi ngày.'],
+          ['Trong dự án nhóm, mọi người đồng ý cùng nhau ', ' mà không vội vàng.'],
+          ['Người hướng dẫn nhắc cô ấy hãy kiên nhẫn ', ' mỗi khi gặp nhiệm vụ khó.'],
+          ['Nhờ luyện tập mỗi tuần, học viên nhanh chóng biết cách ', ' tự nhiên hơn.']
+        ];
+        const vnAdj = [
+          ['Không khí buổi sáng thật ', ' khi cô ấy mở sổ tay bên cửa sổ.'],
+          ['Cô giáo khen bài viết mạch lạc, sâu sắc và ', ' từ đầu đến cuối.'],
+          ['Giữ tinh thần ', ' trong những tuần bận rộn giúp việc học nhẹ nhàng hơn nhiều.'],
+          ['Mọi người trong phòng đều nhận thấy kế hoạch mới thật ', ' khi áp dụng thực tế.']
+        ];
+        const vnAdv = [
+          ['Cô ấy nói một cách ', ' để mọi người nghe trong phòng đều dễ dàng theo kịp.'],
+          ['Làm việc ', ' mỗi buổi sáng giúp anh ấy hoàn thành chương sách trước kế hoạch.']
+        ];
+
         const segments = [];
         const vietnameseSegments = [];
         const blanks = [];
         let carry = '';
         let vnCarry = '';
         sel.forEach((w, i) => {
-          const [pre, suf] = templates[i % templates.length];
-          const [vPre, vSuf] = vnTemplates[i % vnTemplates.length];
+          const eng = (w.english || '').trim();
+          const ex = (w.example || '').trim();
+          const exVi = (w.exampleTranslation || '').trim();
+          let pre = '', suf = '', vPre = '', vSuf = '';
+          const wordRe = eng ? new RegExp(`\\b${escapeRe(eng)}\\b`, 'i') : null;
+          const match = ex && wordRe ? ex.match(wordRe) : null;
+          if (match && match.index != null) {
+            pre = ex.slice(0, match.index);
+            suf = ex.slice(match.index + match[0].length);
+            if (!/[.!?]$/.test(suf.trim())) suf += '.';
+            if (exVi) {
+              vPre = `${exVi} — (`;
+              vSuf = ').';
+            } else {
+              vPre = 'Trong câu ví dụ này, từ cần điền mang nghĩa là ';
+              vSuf = '.';
+            }
+          } else {
+            const pos = (w.partOfSpeech || '').toLowerCase();
+            if (pos.includes('adv')) {
+              [pre, suf] = advTemplates[i % advTemplates.length];
+              [vPre, vSuf] = vnAdv[i % vnAdv.length];
+            } else if (pos.includes('adj')) {
+              [pre, suf] = adjTemplates[i % adjTemplates.length];
+              [vPre, vSuf] = vnAdj[i % vnAdj.length];
+            } else if (pos === 'v' || pos.startsWith('v ') || pos.startsWith('v/')) {
+              [pre, suf] = verbTemplates[i % verbTemplates.length];
+              [vPre, vSuf] = vnVerb[i % vnVerb.length];
+            } else {
+              [pre, suf] = nounTemplates[i % nounTemplates.length];
+              [vPre, vSuf] = vnNoun[i % vnNoun.length];
+            }
+          }
           segments.push(i === 0 ? pre : `${carry} ${pre}`);
           vietnameseSegments.push(i === 0 ? vPre : `${vnCarry} ${vPre}`);
           carry = suf;
           vnCarry = vSuf;
-          blanks.push({ index: i + 1, wordId: w.id, answerEnglish: w.english, hintVietnamese: w.vietnamese, ipa: w.ipa });
+          blanks.push({ index: i + 1, wordId: w.id, answerEnglish: eng, hintVietnamese: w.vietnamese, ipa: w.ipa });
         });
         segments.push(carry);
         vietnameseSegments.push(vnCarry);
@@ -5813,9 +5922,6 @@ function doPost(e) {
               </div>
               ${isAnswered ? `
                 <div class="col ps-card-block" style="gap: 10px;">
-                  <div class="ps-feedback-box ${isRight ? 'ok' : 'bad'}">
-                    ${isRight ? 'Chính xác!' : `Đáp án đúng: ${esc(cfg.target === 'en_to_vi' ? w.vietnamese : w.english)}`}
-                  </div>
                   <button class="btn btn-primary" id="qz-next" style="width: 100%;">${ps.index + 1 >= words.length ? 'Xem kết quả' : 'Câu tiếp theo'}</button>
                 </div>
               ` : ''}
@@ -5829,6 +5935,7 @@ function doPost(e) {
           const inputCls = isChecked ? (dictChecked ? 'is-correct' : 'is-wrong') : '';
           const promptColor = isChecked ? (dictChecked ? 'color: var(--success);' : 'color: var(--danger);') : '';
           body = `
+            <div class="dc-peek-banner" id="dc-peek-banner" aria-live="polite">${ICONS.eye}<span id="dc-peek-text">${esc(w.english)}</span></div>
             <div class="col ${animCls}" style="gap: 11px;">
               <div class="card col ps-card-block ${cardCls}" style="align-items: center; text-align: center; padding: 20px 16px; gap: 10px;">
                 <div style="font-size: 1.5rem; font-weight: 800; line-height: 1.3; ${promptColor}">${esc(w.vietnamese || w.english)}</div>
@@ -5837,7 +5944,10 @@ function doPost(e) {
                   <button class="btn btn-primary" id="dc-play">${ICONS.volume} Nghe từ</button>
                   <button class="btn btn-outline" id="dc-slow">Chậm</button>
                 </div>
-                <input class="input ${inputCls}" id="dc-input" style="max-width: 420px; text-align: center; font-size: 1.08rem; font-weight: 700; margin-top: 4px;" value="${esc(dictVal)}" ${isChecked ? 'readonly' : ''} autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Đáp án nghe chép" />
+                <div class="dc-input-row">
+                  <input class="input ${inputCls}" id="dc-input" style="flex: 1; text-align: center; font-size: 1.08rem; font-weight: 700;" value="${esc(dictVal)}" ${isChecked ? 'readonly' : ''} autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Đáp án nghe chép" />
+                  <button type="button" class="dc-eye-btn" id="dc-peek" title="Xem nhanh đáp án trong 2 giây" aria-label="Xem nhanh đáp án trong 2 giây">${ICONS.eye}</button>
+                </div>
                 ${isChecked ? `
                   <div class="ps-feedback-box ${dictChecked ? 'ok' : 'bad'}">
                     ${dictChecked ? 'Chính xác!' : `Chưa đúng — Đáp án đúng: ${esc(w.english)}`}
@@ -5937,6 +6047,10 @@ function doPost(e) {
           if (window.__fcAdvanceTimer) {
             clearTimeout(window.__fcAdvanceTimer);
             window.__fcAdvanceTimer = null;
+          }
+          if (window.__dcPeekTimer) {
+            clearTimeout(window.__dcPeekTimer);
+            window.__dcPeekTimer = null;
           }
         };
 
@@ -6049,6 +6163,22 @@ function doPost(e) {
         } else if (cfg.mode === 'dictation') {
           document.getElementById('dc-play').onclick = () => speakText(w.english, cfg);
           document.getElementById('dc-slow').onclick = () => speakText(w.english, { ...cfg, rate: 0.68 });
+          document.getElementById('dc-peek')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            const banner = document.getElementById('dc-peek-banner');
+            const eyeBtn = document.getElementById('dc-peek');
+            const textEl = document.getElementById('dc-peek-text');
+            if (!banner) return;
+            if (textEl) textEl.textContent = w.english;
+            if (window.__dcPeekTimer) clearTimeout(window.__dcPeekTimer);
+            banner.classList.add('show');
+            eyeBtn?.classList.add('active');
+            window.__dcPeekTimer = setTimeout(() => {
+              banner.classList.remove('show');
+              eyeBtn?.classList.remove('active');
+              window.__dcPeekTimer = null;
+            }, 2000);
+          });
           const inp = document.getElementById('dc-input');
           // Keep question card pinned cleanly at top when virtual keyboard opens on iOS/mobile
           inp.onfocus = () => {

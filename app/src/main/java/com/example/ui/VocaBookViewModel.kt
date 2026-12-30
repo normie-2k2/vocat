@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.ActivityLogEntity
@@ -25,8 +26,10 @@ import com.example.data.service.WordSuggestionResult
 import com.example.ui.theme.AppFontOption
 import com.example.ui.theme.AppFontScale
 import com.example.ui.theme.AppThemeMode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -193,15 +196,26 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private var clozeJob: Job? = null
+
     fun generateClozePassage(words: List<WordEntity>) {
-        viewModelScope.launch {
+        clozeJob?.cancel()
+        clozeJob = viewModelScope.launch {
             _clozeState.value = ClozeUiState.Loading
             try {
                 val result = aiRepository.generateClozePassage(words)
                 _clozeState.value = ClozeUiState.Ready(result)
-            } catch (e: Exception) {
+            } catch (e: TimeoutCancellationException) {
+                Log.e("VocaBookViewModel", "Gemini cloze generation timed out", e)
                 _clozeState.value = ClozeUiState.Error(
-                    e.localizedMessage ?: "Không thể tạo đoạn văn luyện tập."
+                    "Gemini phản hồi quá lâu. Vui lòng bấm Thử lại."
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("VocaBookViewModel", "Gemini cloze generation failed", e)
+                _clozeState.value = ClozeUiState.Error(
+                    e.localizedMessage ?: "Không thể tạo đoạn văn bằng Gemini lúc này. Vui lòng thử lại."
                 )
             }
         }

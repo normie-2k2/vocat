@@ -1,7 +1,24 @@
 package com.example.data.service
 
+import android.util.Log
 import com.example.data.local.WordEntity
-import kotlinx.coroutines.delay
+import com.google.firebase.Firebase
+import com.google.firebase.ai.GenerativeModel
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.QuotaExceededException
+import com.google.firebase.ai.type.RequestTimeoutException
+import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.ServerException
+import com.google.firebase.ai.type.ThinkingLevel
+import com.google.firebase.ai.type.content
+import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
 
 data class WordSuggestionResult(
     val english: String,
@@ -29,7 +46,9 @@ data class ClozePassageResult(
     val blanks: List<ClozeBlank>,
     val vietnameseSummary: String,
     val vietnameseSegments: List<String> = emptyList(), // mirrors segments for full passage translation
+    val vietnameseTranslation: String = "", // full natural Vietnamese translation (supports {{n}} inline markers)
     val wordBank: List<String>,
+    val isAiGenerated: Boolean = false,
     val notice: String? = null
 )
 
@@ -177,8 +196,100 @@ class LocalSampleAiVocabularyRepository(
         return googleTranslateService.translateSentenceToVietnamese(sentence)
     }
 
+    private val clozePassageSchema = Schema.obj(
+        properties = mapOf(
+            "title" to Schema.string(
+                description = "A concise, natural English title for the short passage."
+            ),
+            "englishPassage" to Schema.string(
+                description = "A meaningful, cohesive, grammatically accurate English paragraph containing every target vocabulary word in its exact given form, where each target word is replaced by its numbered placeholder {{1}}, {{2}}, ... {{N}}."
+            ),
+            "vietnamesePassage" to Schema.string(
+                description = "A smooth, natural Vietnamese translation of the entire English paragraph, placing the matching placeholder {{1}}, {{2}}, ... {{N}} where each corresponding target word meaning appears."
+            ),
+            "blankVietnameseHints" to Schema.array(
+                items = Schema.string(),
+                description = "Contextual Vietnamese meaning for each blank 1..N in ascending order."
+            )
+        ),
+        optionalProperties = listOf("blankVietnameseHints")
+    )
+
+    private val clozeSystemInstruction = content {
+        text(
+            """
+            You are an expert English language teacher creating fill-in-the-blank (cloze) reading passages for Vietnamese learners.
+            Rules:
+            1. Write ONE cohesive, meaningful, natural, and strictly grammatically correct English paragraph (a short realistic story or everyday mini-article).
+            2. Every single target word MUST fit naturally and grammatically in its EXACT given form/spelling (do NOT require conjugation, pluralization, or changing the word's spelling; construct the surrounding grammar so the exact given word form is 100% grammatically correct).
+            3. Replace each target word in englishPassage with its exact placeholder {{1}}, {{2}}, ..., {{N}} matching its numbered index in the list. Use each placeholder exactly once. Never write the raw target English word next to its placeholder.
+            4. Write a smooth, natural, accurate Vietnamese translation of the entire paragraph in vietnamesePassage, placing the same placeholders {{1}}, {{2}}, ..., {{N}} at the exact positions of the corresponding translated words (do not write the Vietnamese meaning text right beside the placeholder; the app renders the meaning inside each placeholder).
+            """.trimIndent()
+        )
+    }
+
+    private fun clozeGenerationConfig(level: ThinkingLevel) = generationConfig {
+        responseMimeType = "application/json"
+        responseSchema = clozePassageSchema
+        maxOutputTokens = 4096
+        temperature = 0.7f
+        thinkingConfig = thinkingConfig {
+            thinkingLevel = level
+        }
+    }
+
+    private val primaryClozeModel: GenerativeModel by lazy {
+        // gemini-4-hydrogen requires ThinkingLevel.LOW or higher (MINIMAL throws HTTP 400).
+        Firebase.ai.generativeModel(
+            modelName = "gemini-4-hydrogen",
+            generationConfig = clozeGenerationConfig(ThinkingLevel.LOW),
+            systemInstruction = clozeSystemInstruction
+        )
+    }
+
+    private val fallbackClozeModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-3.5-flash-lite",
+            generationConfig = clozeGenerationConfig(ThinkingLevel.MINIMAL),
+            systemInstruction = clozeSystemInstruction
+        )
+    }
+
+    private fun isTransientAiFailure(e: Exception): Boolean {
+        if (e is RequestTimeoutException || e is QuotaExceededException) {
+            return true
+        }
+        if (e is ServerException) {
+            val message = e.message.orEmpty().lowercase()
+            if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
+                return false
+            }
+            return TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
+                TRANSIENT_SERVER_ERROR_PHRASES.any { phrase -> phrase in message }
+        }
+        return false
+    }
+
+    private suspend fun <T> runClozeWithFallback(
+        block: suspend (GenerativeModel) -> T
+    ): T {
+        try {
+            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primaryClozeModel) }
+        } catch (e: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            Log.w(AI_TAG, "Primary Gemini model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (!isTransientAiFailure(e)) {
+                throw e
+            }
+            Log.w(AI_TAG, "Primary Gemini model hit transient error; falling back", e)
+        }
+        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallbackClozeModel) }
+    }
+
     override suspend fun generateClozePassage(words: List<WordEntity>): ClozePassageResult {
-        delay(220)
         val selected = words.take(8)
         if (selected.isEmpty()) {
             return ClozePassageResult(
@@ -186,70 +297,130 @@ class LocalSampleAiVocabularyRepository(
                 segments = listOf("Hãy thêm ít nhất một từ vựng vào sách để bắt đầu bài đọc điền từ."),
                 blanks = emptyList(),
                 vietnameseSummary = "",
-                wordBank = emptyList(),
-                notice = "Chế độ tạo đoạn văn mẫu cục bộ (không dùng Gemini AI)."
+                wordBank = emptyList()
             )
         }
 
-        val sentenceTemplates = listOf(
-            "Every morning, Linh reviews new English notes and focuses on the idea of " to " before heading to class.",
-            "During a lively discussion with friends, she remembered how useful " to " can be in real conversations.",
-            "While reading an article online, she noticed the word " to " appearing right in the main paragraph.",
-            "Her teacher encouraged everyone to connect " to " with a clear personal story to remember it longer.",
-            "In the afternoon, she wrote a short journal entry using " to " to describe her daily goals.",
-            "Before dinner, she listened carefully to an English podcast that highlighted " to " in natural context.",
-            "Whenever she feels unsure about " to ", she checks the pronunciation and repeats the sentence aloud.",
-            "By the end of the week, mastering " to " gave her much more confidence in reading and speaking."
-        )
-        val vnSentenceTemplates = listOf(
-            "Mỗi buổi sáng, Linh ôn lại ghi chú tiếng Anh mới và tập trung vào ý nghĩa của " to " trước khi đến lớp.",
-            "Trong một buổi thảo luận sôi nổi cùng bạn bè, cô ấy nhớ ra " to " hữu ích đến mức nào trong giao tiếp thực tế.",
-            "Khi đọc một bài báo trực tuyến, cô ấy nhận thấy từ " to " xuất hiện ngay trong đoạn văn chính.",
-            "Cô giáo khuyến khích mọi người gắn kết " to " với một câu chuyện cá nhân rõ ràng để ghi nhớ lâu hơn.",
-            "Vào buổi chiều, cô ấy viết một đoạn nhật ký ngắn dùng " to " để mô tả mục tiêu hằng ngày của mình.",
-            "Trước bữa tối, cô ấy chăm chú nghe một podcast tiếng Anh nhấn mạnh " to " trong ngữ cảnh tự nhiên.",
-            "Mỗi khi chưa chắc chắn về " to ", cô ấy kiểm tra lại phát âm và đọc to câu ví dụ nhiều lần.",
-            "Đến cuối tuần, việc nắm vững " to " đã giúp cô ấy tự tin hơn rất nhiều khi đọc và nói tiếng Anh."
-        )
+        val wordListPrompt = selected.mapIndexed { idx, w ->
+            val posPart = w.partOfSpeech.trim().takeIf { it.isNotEmpty() }?.let { " ($it)" }.orEmpty()
+            val vnPart = w.vietnamese.trim().takeIf { it.isNotEmpty() }?.let { " — nghĩa tiếng Việt: $it" }.orEmpty()
+            "{{${idx + 1}}}: \"${w.english.trim()}\"$posPart$vnPart"
+        }.joinToString("\n")
+
+        val prompt = """
+            Create a natural, meaningful, grammatically correct English cloze passage using ALL ${selected.size} vocabulary items below.
+            Each numbered placeholder MUST replace the EXACT English word given (same spelling, tense, and number — craft the sentence grammar to fit the exact word form naturally):
+
+            $wordListPrompt
+
+            Requirements:
+            - Cohesive story or real-world paragraph with natural flow (3 to 6 sentences).
+            - Use every placeholder {{1}} through {{${selected.size}}} exactly once in englishPassage.
+            - Provide a natural Vietnamese translation in vietnamesePassage using the matching placeholders {{1}}..{{${selected.size}}}.
+            - Return valid JSON matching the schema.
+        """.trimIndent()
+
+        val jsonString = runClozeWithFallback { model ->
+            val buffer = StringBuilder()
+            model.generateContentStream(prompt).collect { chunk ->
+                val delta = chunk.text
+                if (!delta.isNullOrEmpty()) {
+                    buffer.append(delta)
+                }
+            }
+            buffer.toString()
+        }
+
+        if (jsonString.isBlank()) {
+            throw IllegalStateException("Gemini trả về nội dung trống. Vui lòng thử lại.")
+        }
+
+        val json = JSONObject(jsonString)
+        val title = json.optString("title").trim().ifBlank {
+            "Reading Cloze (${selected.size} từ cần điền)"
+        }
+        val englishPassage = json.optString("englishPassage").trim()
+        val vietnamesePassageRaw = json.optString("vietnamesePassage").trim()
+        val hintsArray = json.optJSONArray("blankVietnameseHints")
+        val aiHintsByOriginalIdx = mutableMapOf<Int, String>()
+        if (hintsArray != null) {
+            for (i in 0 until hintsArray.length()) {
+                val hint = hintsArray.optString(i).trim()
+                if (hint.isNotEmpty()) {
+                    aiHintsByOriginalIdx[i + 1] = hint
+                }
+            }
+        }
+
+        if (englishPassage.isBlank()) {
+            throw IllegalStateException("Gemini chưa tạo được đoạn văn tiếng Anh. Vui lòng thử lại.")
+        }
+
+        val markerRegex = Regex("\\{\\{\\s*(\\d+)\\s*\\}\\}")
+        val matches = markerRegex.findAll(englishPassage).toList()
 
         val segments = mutableListOf<String>()
-        val vietnameseSegments = mutableListOf<String>()
         val blanks = mutableListOf<ClozeBlank>()
-        val vnHints = mutableListOf<String>()
+        val originalToNewIndex = mutableMapOf<Int, Int>()
+        val usedWordIds = hashSetOf<Long>()
+        var cursor = 0
 
-        var carry = ""
-        var vnCarry = ""
-        selected.forEachIndexed { idx, word ->
-            val (prefix, suffix) = sentenceTemplates[idx % sentenceTemplates.size]
-            val (vnPrefix, vnSuffix) = vnSentenceTemplates[idx % vnSentenceTemplates.size]
-            val segBefore = if (idx == 0) prefix else "$carry $prefix"
-            val vnSegBefore = if (idx == 0) vnPrefix else "$vnCarry $vnPrefix"
-            segments.add(segBefore)
-            vietnameseSegments.add(vnSegBefore)
-            carry = suffix
-            vnCarry = vnSuffix
+        for (match in matches) {
+            val origNum = match.groupValues[1].toIntOrNull() ?: continue
+            val word = selected.getOrNull(origNum - 1) ?: continue
+            if (!usedWordIds.add(word.id)) {
+                continue
+            }
+            segments.add(englishPassage.substring(cursor, match.range.first))
+            cursor = match.range.last + 1
+            val newIdx = blanks.size + 1
+            originalToNewIndex[origNum] = newIdx
+            val resolvedHint = aiHintsByOriginalIdx[origNum]?.ifBlank { null }
+                ?: word.vietnamese.trim().ifBlank { word.english.trim() }
             blanks.add(
                 ClozeBlank(
-                    index = idx + 1,
+                    index = newIdx,
                     wordId = word.id,
                     answerEnglish = word.english.trim(),
-                    hintVietnamese = word.vietnamese.trim(),
+                    hintVietnamese = resolvedHint,
                     ipa = word.ipa.trim()
                 )
             )
-            vnHints.add("(${idx + 1}) ${word.vietnamese.trim()}")
         }
-        segments.add(carry)
-        vietnameseSegments.add(vnCarry)
+        segments.add(englishPassage.substring(cursor))
+
+        if (blanks.isEmpty()) {
+            throw IllegalStateException("Đoạn văn từ Gemini chưa chứa chỗ trống hợp lệ. Vui lòng thử lại.")
+        }
+
+        // Remap {{origNum}} markers in vietnamesePassage to match the sequential blank index 1..blanks.size
+        val remappedVnPassage = if (vietnamesePassageRaw.isNotBlank()) {
+            markerRegex.replace(vietnamesePassageRaw) { m ->
+                val origNum = m.groupValues[1].toIntOrNull()
+                val mappedIdx = origNum?.let { originalToNewIndex[it] }
+                if (mappedIdx != null) {
+                    "{{$mappedIdx}}"
+                } else {
+                    val fallbackWord = origNum?.let { selected.getOrNull(it - 1) }
+                    fallbackWord?.vietnamese?.trim().orEmpty()
+                }
+            }
+        } else {
+            ""
+        }
+
+        val vnHints = blanks.map { "(${it.index}) ${it.hintVietnamese}" }
 
         return ClozePassageResult(
-            title = "Daily Study Journal (${selected.size} từ cần điền)",
+            title = title,
             segments = segments,
             blanks = blanks,
-            vietnameseSummary = "Gợi ý nghĩa theo thứ tự chỗ trống: ${vnHints.joinToString(" · ")}",
-            vietnameseSegments = vietnameseSegments,
-            wordBank = selected.map { it.english.trim() }.shuffled(),
-            notice = "Đoạn văn mẫu tạo cục bộ (không kết nối Gemini). Bật Firebase nếu bạn muốn tạo đoạn văn sáng tạo bằng Gemini AI."
+            vietnameseSummary = "Gợi ý nghĩa theo chỗ trống: ${vnHints.joinToString(" · ")}",
+            vietnameseSegments = emptyList(),
+            vietnameseTranslation = remappedVnPassage,
+            wordBank = blanks.map { it.answerEnglish }.shuffled(),
+            isAiGenerated = true,
+            notice = null
         )
     }
 
@@ -275,6 +446,23 @@ class LocalSampleAiVocabularyRepository(
     )
 
     companion object {
+        private const val AI_TAG = "GeminiClozeRepo"
+        private const val PRIMARY_TIMEOUT_MS = 25_000L
+        private const val FALLBACK_TIMEOUT_MS = 35_000L
+        private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
+        private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
+        private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
+            "unavailable",
+            "overloaded",
+            "high demand",
+            "resource exhausted",
+            "resource_exhausted",
+            "quota",
+            "rate limit",
+            "too many requests",
+            "deadline exceeded"
+        )
+
         private val OFFLINE_DICTIONARY: Map<String, DictEntry> = mapOf(
             "achieve" to DictEntry("/əˈtʃiːv/", "v", listOf("đạt được", "giành được", "hoàn thành"), "She worked hard to achieve her goals."),
             "ability" to DictEntry("/əˈbɪl.ə.ti/", "n", listOf("khả năng", "năng lực", "tài năng"), "He has the ability to explain complex ideas clearly."),
