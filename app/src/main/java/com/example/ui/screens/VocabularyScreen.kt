@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.mascotPerchable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -233,6 +234,7 @@ fun VocabularyScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = if (isDark) 0.dp else 2.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .mascotPerchable("shelf_card_${shelfItem.shelf.id}")
                         .animateItem()
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
@@ -817,6 +819,7 @@ private fun BookGridCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier
             .heightIn(min = 138.dp)
+            .mascotPerchable("book_card_${bookStats.book.id}")
             .testTag("book_card_${bookStats.book.id}")
     ) {
         Column(
@@ -899,6 +902,7 @@ private fun BookListRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp)
+            .mascotPerchable("book_row_${bookStats.book.id}")
             .testTag("book_row_${bookStats.book.id}")
     ) {
         Row(

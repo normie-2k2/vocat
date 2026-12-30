@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vocabook-pwa-p1.0.37';
+const CACHE_NAME = 'vocabook-pwa-p1.0.40';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,9 @@ const CORE_ASSETS = [
   './icon-512.png',
   './img-campfire-lake-bg.jpg',
   './img-campfire-hearth.png',
-  './img-cannon-log.png'
+  './img-cannon-log.png',
+  './mascot-cat-happy.png',
+  './mascot-cat-chill.png'
 ];
 
 self.addEventListener('install', (event) => {

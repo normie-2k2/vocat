@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.mascotPerchable
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -626,6 +627,7 @@ private fun WordItemCard(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 112.dp)
+            .mascotPerchable("word_card_${word.id}")
             .testTag("word_card_${word.id}")
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {

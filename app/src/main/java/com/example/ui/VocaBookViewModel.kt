@@ -61,6 +61,25 @@ data class SnackbarEvent(
     val onAction: (() -> Unit)? = null
 )
 
+enum class MascotCueType {
+    CHEER_CORRECT,
+    ENCOURAGE_WRONG,
+    SESSION_COMPLETE,
+    WORD_ADDED,
+    FED,
+    LEVEL_UP,
+    PETTED,
+    HUNGRY_REMINDER
+}
+
+data class MascotCue(
+    val id: Long = System.nanoTime(),
+    val type: MascotCueType,
+    val message: String,
+    val treatsEarned: Int = 0,
+    val newLevel: Int? = null
+)
+
 class VocaBookViewModel(application: Application) : AndroidViewModel(application) {
     private val database = VocaBookDatabase.getInstance(application)
     val repository = VocaBookRepository(database.vocaBookDao())
@@ -101,6 +120,12 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
     private val _isSyncing = MutableStateFlow(false)
     val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
 
+    private val _mascotCue = MutableStateFlow<MascotCue?>(null)
+    val mascotCue: StateFlow<MascotCue?> = _mascotCue.asStateFlow()
+
+    private var lastPetRewardMs = 0L
+    private var cheerCounter = 0
+
     private var suggestionJob: Job? = null
     private var exampleTranslationJob: Job? = null
 
@@ -109,6 +134,13 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
             val prefs = preferencesRepository.preferencesFlow.first()
             if (!prefs.starter5000Seeded) {
                 runStarter5000Import(autoSeed = true)
+            }
+            val currentHunger = preferencesRepository.syncMascotHungerDecay()
+            if (prefs.mascotEnabled && currentHunger < 40) {
+                emitMascotCue(
+                    MascotCueType.HUNGRY_REMINDER,
+                    "Meo~ Bụng réo rồi, làm 1 bài kiếm hạt cá cho mình nha!"
+                )
             }
             val defaultBookId = repository.ensureDefaultStructureExists()
             val savedId = prefs.lastSelectedBookId
@@ -325,6 +357,12 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
                 exampleTranslation = exampleTranslation,
                 bookTitle = bookTitle
             )
+            preferencesRepository.rewardMascotTreats(treatsDelta = 1, bonusXp = 5)
+            emitMascotCue(
+                MascotCueType.WORD_ADDED,
+                "Thêm từ mới giỏi quá! +1 hạt cá nè!",
+                treatsEarned = 1
+            )
             showMessage("Đã thêm \"${english.trim()}\" vào $bookTitle")
         }
     }
@@ -438,6 +476,132 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             repository.logPracticeSession(exerciseTitle, correctCount, totalCount)
             preferencesRepository.clearSavedPracticeDraft()
+            val earnedTreats = (2 + (correctCount + 1) / 2).coerceIn(2, 12)
+            val bonusXp = (10 + correctCount * 2).coerceAtMost(40)
+            val (_, leveledUp) = preferencesRepository.rewardMascotTreats(
+                treatsDelta = earnedTreats,
+                bonusXp = bonusXp
+            )
+            val msg = if (leveledUp) {
+                "Tuyệt đỉnh! +$earnedTreats hạt cá và mình vừa lên cấp rồi!"
+            } else {
+                "Xong bài rồi! Kiếm được +$earnedTreats hạt cá, chạm mình cho ăn nha!"
+            }
+            emitMascotCue(
+                type = if (leveledUp) MascotCueType.LEVEL_UP else MascotCueType.SESSION_COMPLETE,
+                message = msg,
+                treatsEarned = earnedTreats
+            )
+        }
+    }
+
+    // Mascot interactions & cheering
+    fun emitMascotCue(
+        type: MascotCueType,
+        message: String,
+        treatsEarned: Int = 0,
+        newLevel: Int? = null
+    ) {
+        if (!preferences.value.mascotEnabled) return
+        _mascotCue.value = MascotCue(
+            type = type,
+            message = message,
+            treatsEarned = treatsEarned,
+            newLevel = newLevel
+        )
+    }
+
+    fun clearMascotCue() {
+        _mascotCue.value = null
+    }
+
+    fun notifyPracticeAnswer(isCorrect: Boolean) {
+        if (!preferences.value.mascotEnabled) return
+        val correctLines = listOf(
+            "Đỉnh quá đi!",
+            "Chuẩn không cần chỉnh!",
+            "Xuất sắc luôn nè!",
+            "Giỏi quá, sắp có cá ăn rồi!",
+            "Tuyệt vời, tiếp tục phát huy!"
+        )
+        val wrongLines = listOf(
+            "Không sao, thử lại chút xíu nha!",
+            "Gần đúng rồi, cố lên nào!",
+            "Sai một lần là nhớ mãi luôn!",
+            "Mình cổ vũ bạn nè, tiếp tục nhé!"
+        )
+        val idx = cheerCounter++
+        if (isCorrect) {
+            emitMascotCue(MascotCueType.CHEER_CORRECT, correctLines[idx % correctLines.size])
+        } else {
+            emitMascotCue(MascotCueType.ENCOURAGE_WRONG, wrongLines[idx % wrongLines.size])
+        }
+    }
+
+    fun feedMascot() {
+        viewModelScope.launch {
+            val res = preferencesRepository.feedMascot()
+            if (!res.fed) {
+                emitMascotCue(
+                    MascotCueType.HUNGRY_REMINDER,
+                    "Hết hạt cá mất rồi! Làm 1 bài tập để kiếm thêm nha!"
+                )
+                return@launch
+            }
+            if (res.leveledUp) {
+                emitMascotCue(
+                    type = MascotCueType.LEVEL_UP,
+                    message = "Ngon quá! Lên cấp Lv.${res.newLevel} rồi nè!",
+                    newLevel = res.newLevel
+                )
+            } else {
+                val eatLines = listOf(
+                    "Ngon tuyệt cú mèo! No ${res.newHunger}% rồi!",
+                    "Măm măm~ Cảm ơn bạn nhiều nha!",
+                    "Nạp đầy năng lượng học tiếp thôi nào!"
+                )
+                emitMascotCue(
+                    type = MascotCueType.FED,
+                    message = eatLines[(cheerCounter++) % eatLines.size]
+                )
+            }
+        }
+    }
+
+    fun petMascot() {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val canGainXp = now - lastPetRewardMs >= 12_000L
+            if (canGainXp) {
+                lastPetRewardMs = now
+                val res = preferencesRepository.petMascot()
+                if (res.leveledUp) {
+                    emitMascotCue(
+                        type = MascotCueType.LEVEL_UP,
+                        message = "Được vuốt ve thích quá! Lên Lv.${res.newLevel} luôn!",
+                        newLevel = res.newLevel
+                    )
+                    return@launch
+                }
+            }
+            val petLines = listOf(
+                "Grừ grừ~ Thích quá đi mất!",
+                "Hihi, cù lét đó nha!",
+                "Bạn học chăm quá, mình thương bạn nhất!",
+                "Chạm nữa đi, mình đang cổ vũ bạn nè!"
+            )
+            emitMascotCue(MascotCueType.PETTED, petLines[(cheerCounter++) % petLines.size])
+        }
+    }
+
+    fun setMascotEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setMascotEnabled(enabled) }
+    }
+
+    fun setMascotName(name: String) {
+        viewModelScope.launch {
+            preferencesRepository.setMascotName(name)
+            showMessage("Đã đổi tên linh vật thành \"${name.trim().ifBlank { "Mochi" }}\"")
         }
     }
 

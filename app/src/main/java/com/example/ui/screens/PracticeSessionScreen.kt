@@ -30,15 +30,22 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -80,6 +87,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -158,6 +166,7 @@ fun PracticeSessionScreen(
     onCompleteSession: (String, Int, Int) -> Unit,
     onExit: () -> Unit,
     onUpdateWord: (WordEntity) -> Unit = {},
+    onAnswerFeedback: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -237,7 +246,8 @@ fun PracticeSessionScreen(
         }
     }
 
-    val isDictationFullBleed = config.practiceType == PracticeType.DICTATION && !isFinished
+    val isDictationMode = config.practiceType == PracticeType.DICTATION
+    val isDictationFullBleed = isDictationMode && !isFinished
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -246,6 +256,7 @@ fun PracticeSessionScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .then(if (isDictationMode) Modifier.statusBarsPadding() else Modifier)
                 .then(if (isDictationFullBleed) Modifier else Modifier.widthIn(max = 720.dp))
                 .padding(top = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -314,12 +325,15 @@ fun PracticeSessionScreen(
                         (fadeOut(tween(180)) + scaleOut(targetScale = 0.97f, animationSpec = tween(180)))
                 },
                 label = "practice_stage_transition",
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
             ) { finishedState ->
                 if (finishedState) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            .then(if (isDictationMode) Modifier.navigationBarsPadding() else Modifier)
                             .padding(horizontal = 16.dp)
                     ) {
                         PracticeSummaryView(
@@ -366,6 +380,7 @@ fun PracticeSessionScreen(
                             successColor = successColor,
                             onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
                             onProgressChange = { idx, known -> persistProgress(idx, known) },
+                            onAnswerFeedback = onAnswerFeedback,
                             onFinished = { correct, total, results -> finish(correct, total, results) }
                         )
 
@@ -378,6 +393,7 @@ fun PracticeSessionScreen(
                             successColor = successColor,
                             onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
                             onProgressChange = { idx, corr -> persistProgress(idx, corr) },
+                            onAnswerFeedback = onAnswerFeedback,
                             onFinished = { correct, total, results -> finish(correct, total, results) }
                         )
 
@@ -390,6 +406,7 @@ fun PracticeSessionScreen(
                             onSpeak = { text, rate -> onSpeak(text, config.ttsAccent, rate, config.pitch) },
                             onUpdateWord = { updated -> handleInPlaceWordUpdate(updated) },
                             onProgressChange = { idx, corr -> persistProgress(idx, corr) },
+                            onAnswerFeedback = onAnswerFeedback,
                             onFinished = { correct, total, results -> finish(correct, total, results) }
                         )
 
@@ -407,6 +424,7 @@ fun PracticeSessionScreen(
                                 onGenerateCloze = { onGenerateCloze(activeWords) },
                                 onSpeak = { text -> onSpeak(text, config.ttsAccent, config.speechRate, config.pitch) },
                                 onAnswersChange = { map -> persistProgress(0, 0, map) },
+                                onAnswerFeedback = onAnswerFeedback,
                                 onFinished = { correct, total, results -> finish(correct, total, results) }
                             )
                         }
@@ -453,6 +471,7 @@ private fun FlashcardPracticeBody(
     successColor: Color,
     onSpeak: (String) -> Unit,
     onProgressChange: (Int, Int) -> Unit,
+    onAnswerFeedback: (Boolean) -> Unit = {},
     onFinished: (Int, Int, Map<Long, Boolean>) -> Unit
 ) {
     var currentIndex by remember(keyNonce) { mutableIntStateOf(initialIndex) }
@@ -517,6 +536,7 @@ private fun FlashcardPracticeBody(
     fun markAndAdvance(known: Boolean) {
         val fromIdx = currentIndex
         marksByIndex[fromIdx] = known
+        onAnswerFeedback(known)
         val updatedKnown = words.indices.count { effectiveMarkFor(it) == true }
         pendingAdvanceJob?.cancel()
         pendingAdvanceJob = coroutineScope.launch {
@@ -936,6 +956,7 @@ private fun MultipleChoicePracticeBody(
     successColor: Color,
     onSpeak: (String) -> Unit,
     onProgressChange: (Int, Int) -> Unit,
+    onAnswerFeedback: (Boolean) -> Unit = {},
     onFinished: (Int, Int, Map<Long, Boolean>) -> Unit
 ) {
     var currentIndex by remember(keyNonce) { mutableIntStateOf(initialIndex) }
@@ -1190,6 +1211,7 @@ private fun MultipleChoicePracticeBody(
                             onClick = {
                                 if (!qAnswered) {
                                     selectedByIndex[targetIdx] = opt
+                                    onAnswerFeedback(opt == qCorrect)
                                     if (config.autoPlayVoice && !askMeaning) {
                                         onSpeak(qWord.english)
                                     }
@@ -1306,6 +1328,7 @@ private fun DictationPracticeBody(
     onSpeak: (String, Float) -> Unit,
     onUpdateWord: (WordEntity) -> Unit,
     onProgressChange: (Int, Int) -> Unit,
+    onAnswerFeedback: (Boolean) -> Unit = {},
     onFinished: (Int, Int, Map<Long, Boolean>) -> Unit
 ) {
     var currentIndex by remember(keyNonce) { mutableIntStateOf(initialIndex) }
@@ -1398,6 +1421,7 @@ private fun DictationPracticeBody(
         val ok = typed.equals(expectedNormalized, ignoreCase = true)
         val evaluatedIndex = currentIndex
         checkedByIndex[evaluatedIndex] = ok
+        onAnswerFeedback(ok)
         val newCorrectCount = checkedByIndex.values.count { it }
         onProgressChange(evaluatedIndex, newCorrectCount)
         cancelAutoAdvance()
@@ -1524,11 +1548,11 @@ private fun DictationPracticeBody(
                 label = "dictation_tint"
             )
 
-            // Stationary fixed-height card so layout coordinates never jump between short and long meanings
+            // Completely stationary fixed-height card with constant border width & fixed inner slots so nothing shifts between words
             Card(
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(if (checked) 2.5.dp else 1.5.dp, dBorderColor),
+                border = BorderStroke(2.dp, dBorderColor),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1536,52 +1560,48 @@ private fun DictationPracticeBody(
                     .then(passiveTapBlocker)
                     .testTag("dictation_prompt_card")
             ) {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(dTintColor)
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    contentAlignment = Alignment.Center
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    AnimatedContent(
-                        targetState = currentIndex,
-                        transitionSpec = {
-                            fadeIn(tween(120)) togetherWith fadeOut(tween(80))
-                        },
-                        label = "dictation_prompt_fade",
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
                         contentAlignment = Alignment.Center
-                    ) { targetIdx ->
-                        val dWord = words.getOrNull(targetIdx) ?: currentWord
-                        val dCheckedRes = checkedByIndex[targetIdx]
-                        val dChecked = dCheckedRes != null
-                        val dIsCorrect = dCheckedRes == true
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = currentWord.vietnamese.ifBlank { currentWord.english },
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            color = when {
+                                !checked -> MaterialTheme.colorScheme.onSurface
+                                isAnswerCorrect -> successColor
+                                else -> errorColor
+                            },
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    if (config.showIpa) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(22.dp),
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = dWord.vietnamese.ifBlank { dWord.english },
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 2,
+                                text = currentWord.ipa,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                color = when {
-                                    !dChecked -> MaterialTheme.colorScheme.onSurface
-                                    dIsCorrect -> successColor
-                                    else -> errorColor
-                                },
-                                textAlign = TextAlign.Center
+                                color = MaterialTheme.colorScheme.primary
                             )
-
-                            if (config.showIpa && dWord.ipa.isNotBlank()) {
-                                Text(
-                                    text = dWord.ipa,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
                         }
                     }
                 }
@@ -1700,93 +1720,106 @@ private fun DictationPracticeBody(
             }
         }
 
-        // Edge-to-edge Keyboard Accessory Toolbar docked pixel-flush right on top of the soft keyboard
-        Box(
+        // Edge-to-edge Keyboard-Unified Accessory Bar: Surface itself extends continuously behind IME/navBar so a gap is impossible
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .imePadding()
+                .then(passiveTapBlocker)
+                .testTag("dictation_keyboard_toolbar")
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 0.dp,
-                shadowElevation = 0.dp,
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(passiveTapBlocker)
-                    .testTag("dictation_keyboard_toolbar")
+                    .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    HorizontalDivider(
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .background(
+                                if (peekVisible) MaterialTheme.colorScheme.primaryContainer
+                                else Color.Transparent
+                            )
+                            .clickable(onClick = { triggerPeek() })
+                            .testTag("dictation_peek_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Visibility,
+                            contentDescription = "Xem nhanh đáp án trong 2 giây",
+                            tint = if (peekVisible) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+
+                    VerticalDivider(
+                        modifier = Modifier.height(22.dp),
                         thickness = 1.dp,
                         color = MaterialTheme.colorScheme.outlineVariant
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .padding(horizontal = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = { triggerPeek() },
-                            colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = if (peekVisible) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    Color.Transparent
-                                },
-                                contentColor = if (peekVisible) {
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                }
-                            ),
-                            modifier = Modifier.testTag("dictation_peek_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Visibility,
-                                contentDescription = "Xem nhanh đáp án trong 2 giây",
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
 
-                        IconButton(
-                            onClick = {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable(onClick = {
                                 onSpeak(currentWord.english, config.speechRate)
                                 keepKeyboardPinned()
-                            },
-                            colors = IconButtonDefaults.iconButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            ),
-                            modifier = Modifier.testTag("dictation_toolbar_speak_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                contentDescription = "Nghe phát âm từ",
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
+                            })
+                            .testTag("dictation_toolbar_speak_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = "Nghe phát âm từ",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
 
-                        IconButton(
-                            onClick = {
+                    VerticalDivider(
+                        modifier = Modifier.height(22.dp),
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable(onClick = {
                                 cancelAutoAdvance()
                                 hidePeek()
                                 focusManager.clearFocus(force = true)
                                 editingWord = currentWord
-                            },
-                            colors = IconButtonDefaults.iconButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            ),
-                            modifier = Modifier.testTag("dictation_edit_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Edit,
-                                contentDescription = "Chỉnh sửa từ ngay tại chỗ",
-                                modifier = Modifier.size(21.dp)
-                            )
-                        }
+                            })
+                            .testTag("dictation_edit_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Edit,
+                            contentDescription = "Chỉnh sửa từ ngay tại chỗ",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(21.dp)
+                        )
                     }
                 }
             }
@@ -1908,6 +1941,7 @@ private fun ReadingClozePracticeBody(
     onGenerateCloze: () -> Unit,
     onSpeak: (String) -> Unit,
     onAnswersChange: (Map<Int, String>) -> Unit,
+    onAnswerFeedback: (Boolean) -> Unit = {},
     onFinished: (Int, Int, Map<Long, Boolean>) -> Unit
 ) {
     LaunchedEffect(keyNonce) {
@@ -2397,7 +2431,10 @@ private fun ReadingClozePracticeBody(
 
                 if (!checked) {
                     Button(
-                        onClick = { checked = true },
+                        onClick = {
+                            checked = true
+                            onAnswerFeedback(correctTotal * 2 >= passage.blanks.size.coerceAtLeast(1))
+                        },
                         enabled = passage.blanks.isNotEmpty(),
                         contentPadding = PaddingValues(vertical = 14.dp),
                         modifier = Modifier

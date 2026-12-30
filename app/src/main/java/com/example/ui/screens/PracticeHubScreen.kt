@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.mascotPerchable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -222,6 +223,7 @@ private fun ResumePracticeCard(
         border = BorderStroke(1.25.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
         modifier = Modifier
             .fillMaxWidth()
+            .mascotPerchable("resume_practice_card")
             .testTag("resume_practice_card")
     ) {
         Column(
@@ -346,6 +348,7 @@ private fun PracticeModeCard(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 76.dp)
+            .mascotPerchable("practice_card_${type.key}")
             .testTag("practice_card_${type.key}")
     ) {
         Row(

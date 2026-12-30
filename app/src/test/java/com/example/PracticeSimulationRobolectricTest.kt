@@ -3,6 +3,8 @@ package com.example
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -11,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
@@ -421,6 +424,8 @@ class PracticeSimulationRobolectricTest {
             }
             composeTestRule.waitForIdle()
 
+            composeTestRule.onNode(hasScrollToNodeAction())
+                .performScrollToNode(hasTestTag("settings_row_reset_calendar"))
             composeTestRule.onNodeWithTag("settings_row_reset_calendar").performClick()
             composeTestRule.waitForIdle()
             composeTestRule.onNodeWithTag("reset_calendar_confirm_dialog").assertIsDisplayed()

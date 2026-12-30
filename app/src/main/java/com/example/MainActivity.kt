@@ -27,8 +27,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -59,6 +61,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +73,9 @@ import com.example.data.local.PracticeType
 import com.example.data.local.SavedPracticeDraft
 import com.example.data.local.WordEntity
 import com.example.ui.VocaBookViewModel
+import com.example.ui.components.LocalMascotPerchRegistry
+import com.example.ui.components.MascotOverlay
+import com.example.ui.components.MascotPerchRegistry
 import com.example.ui.screens.AddWordScreen
 import com.example.ui.screens.BookDetailScreen
 import com.example.ui.screens.PracticeHubScreen
@@ -130,12 +136,14 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
     val snackbarEvent by viewModel.snackbarEvent.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
     val dictionaryImportProgress by viewModel.dictionaryImportProgress.collectAsStateWithLifecycle()
+    val mascotCue by viewModel.mascotCue.collectAsStateWithLifecycle()
 
     val savedPracticeDraft = remember(preferences.savedPracticeDraftJson) {
         SavedPracticeDraft.fromJson(preferences.savedPracticeDraftJson)
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val perchRegistry = remember { MascotPerchRegistry() }
 
     var currentTab by rememberSaveable { mutableStateOf(MainTab.ADD) }
     var openBookId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -163,7 +171,10 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
         fontOption = preferences.fontOption,
         uiScale = preferences.uiScale
     ) {
-        CompositionLocalProvider(LocalOverscrollFactory provides null) {
+        CompositionLocalProvider(
+            LocalOverscrollFactory provides null,
+            LocalMascotPerchRegistry provides perchRegistry
+        ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useNavigationRail = maxWidth >= 600.dp
             val activeLayer = when {
@@ -189,14 +200,16 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            val isDictationSession = activeLayer == AppLayer.PRACTICE_SESSION &&
+                activePracticeSession?.config?.practiceType == PracticeType.DICTATION
             val isKeyboardPinnedPractice = activeLayer == AppLayer.PRACTICE_SESSION
 
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
-                contentWindowInsets = if (isKeyboardPinnedPractice) {
-                    WindowInsets.systemBars
-                } else {
-                    WindowInsets.safeDrawing
+                contentWindowInsets = when {
+                    isDictationSession -> WindowInsets(0, 0, 0, 0)
+                    isKeyboardPinnedPractice -> WindowInsets.systemBars
+                    else -> WindowInsets.safeDrawing
                 },
                 snackbarHost = {
                     SnackbarHost(hostState = snackbarHostState) { data ->
@@ -397,6 +410,9 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                                                     )
                                                 }
                                             },
+                                            onAnswerFeedback = { ok ->
+                                                viewModel.notifyPracticeAnswer(ok)
+                                            },
                                             onExit = {
                                                 viewModel.stopSpeaking()
                                                 viewModel.resetClozeState()
@@ -558,6 +574,9 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                                                     viewModel.importExcelFile(bytes, fileName)
                                                 },
                                                 onResetActivityCalendar = { viewModel.resetActivityCalendar() },
+                                                onSetMascotEnabled = { viewModel.setMascotEnabled(it) },
+                                                onSetMascotName = { viewModel.setMascotName(it) },
+                                                onFeedMascot = { viewModel.feedMascot() },
                                                 onShowMessage = { viewModel.showMessage(it) }
                                             )
                                         }
@@ -569,6 +588,22 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                     }
                 }
             }
+
+            // Free-roaming interactive Cat Mascot Overlay
+            val overlayDensity = LocalDensity.current
+            val topInsetPx = WindowInsets.statusBars.getTop(overlayDensity).toFloat()
+            val bottomInsetPx = WindowInsets.navigationBars.getBottom(overlayDensity).toFloat()
+            MascotOverlay(
+                preferences = preferences,
+                isPracticeActive = activeLayer == AppLayer.PRACTICE_SESSION,
+                hasBottomNav = !useNavigationRail && !inSubScreen,
+                topSafePaddingPx = topInsetPx,
+                bottomSafePaddingPx = bottomInsetPx,
+                mascotCue = mascotCue,
+                onClearCue = { viewModel.clearMascotCue() },
+                onFeed = { viewModel.feedMascot() },
+                onPet = { viewModel.petMascot() }
+            )
         }
         }
     }

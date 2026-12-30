@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.mascotPerchable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -312,6 +313,7 @@ fun AddWordScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 66.dp)
+                            .mascotPerchable("add_book_selector")
                             .softPressScale(bookSelectorInteraction)
                             .testTag("add_book_selector")
                     ) {
@@ -385,7 +387,8 @@ fun AddWordScreen(
                     shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    elevation = CardDefaults.cardElevation(defaultElevation = if (isDark) 0.dp else 2.dp)
+                    elevation = CardDefaults.cardElevation(defaultElevation = if (isDark) 0.dp else 2.dp),
+                    modifier = Modifier.mascotPerchable("add_word_main_card")
                 ) {
                     Column(
                         modifier = Modifier

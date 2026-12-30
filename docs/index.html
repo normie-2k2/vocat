@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#FFFFFF" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -183,14 +183,20 @@
 
     @keyframes softPageIn {
       from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+      to { opacity: 1; transform: none; }
     }
     @keyframes softReveal {
       from { opacity: 0; transform: translateY(-4px); }
-      to { opacity: 1; transform: translateY(0); }
+      to { opacity: 1; transform: none; }
     }
     .page-animate {
       animation: softPageIn 0.22s var(--ease-soft) both;
+    }
+    body.dictation-mode .bottom-nav {
+      display: none !important;
+    }
+    body.dictation-mode #app-root {
+      visibility: hidden;
     }
     .soft-reveal {
       animation: softReveal 0.2s var(--ease-soft) both;
@@ -1476,43 +1482,96 @@
       color: var(--muted);
       pointer-events: none;
     }
-    .dc-kbd-toolbar {
+    #dc-fixed-shell {
       position: fixed;
       left: 0;
       right: 0;
-      bottom: 0;
-      z-index: 95;
-      background: var(--surface-2);
-      border-top: 1px solid var(--border);
-      box-shadow: none;
-      padding: 0 12px env(safe-area-inset-bottom, 0px);
-      min-height: 48px;
+      top: 0;
+      height: var(--app-h, 100dvh);
+      z-index: 45;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+    @media (min-width: 821px) {
+      #dc-fixed-shell {
+        left: var(--sidebar-w);
+      }
+    }
+    .dc-shell-top {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 0;
+      flex: 0 0 auto;
+    }
+    .dc-shell-stage {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 14px 0;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .dc-meaning-slot {
+      flex: 1 1 auto;
       display: flex;
       align-items: center;
-      justify-content: space-evenly;
-      gap: 8px;
+      justify-content: center;
+      width: 100%;
+    }
+    .dc-ipa-slot {
+      height: 22px;
+      flex: 0 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .dc-kbd-toolbar {
+      flex: 0 0 auto;
+      width: 100%;
+      background: var(--surface-3);
+      border-top: 1px solid var(--border);
+      box-shadow: none;
+      padding: 0 0 env(safe-area-inset-bottom, 0px);
+      display: flex;
+      align-items: stretch;
     }
     .dc-kbd-toolbar.kb-open {
       padding-bottom: 0;
-      height: 48px;
     }
     .dc-kbd-btn {
+      flex: 1 1 0;
       min-width: 48px;
-      min-height: 48px;
-      padding: 0 14px;
-      border-radius: 14px;
-      border: 1.5px solid transparent;
+      height: 48px;
+      padding: 0;
+      border-radius: 0;
+      border: none;
+      border-right: 1px solid var(--border);
       background: transparent;
       color: var(--text);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+      transition: background-color 0.12s ease;
     }
-    .dc-kbd-btn:active { transform: scale(0.94); background: var(--surface-2); }
+    .dc-kbd-btn:last-child {
+      border-right: none;
+    }
+    .dc-kbd-btn:active {
+      transform: none;
+      background: var(--surface-2);
+    }
     .dc-kbd-btn.active {
-      border-color: var(--primary);
       background: var(--primary-container);
       color: var(--on-primary-container);
     }
@@ -1865,6 +1924,180 @@
     .cf-launch-btn:disabled {
       opacity: 0.45;
     }
+
+    /* ===== INTERACTIVE ROAMING CAT MASCOT ===== */
+    #mascot-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 55;
+      overflow: hidden;
+    }
+    .mascot-actor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 66px;
+      height: 66px;
+      pointer-events: auto;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      will-change: transform;
+      display: grid;
+      place-items: center;
+    }
+    .mascot-actor.is-dragging {
+      cursor: grabbing;
+    }
+    .mascot-shadow {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 42px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.16);
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    [data-theme="mono_dark"] .mascot-shadow {
+      background: rgba(248, 250, 252, 0.22);
+    }
+    .mascot-sprite {
+      width: 62px;
+      height: 62px;
+      object-fit: contain;
+      pointer-events: none;
+      display: block;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.16));
+      transition: filter 180ms ease;
+    }
+    [data-theme="mono_dark"] .mascot-sprite {
+      filter: invert(1) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.42));
+    }
+    .mascot-hungry-pill {
+      position: absolute;
+      top: -10px;
+      right: -6px;
+      background: var(--danger);
+      color: #ffffff;
+      border-radius: 999px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      line-height: 1.1;
+      pointer-events: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      animation: mascotPulse 1.4s ease-in-out infinite;
+    }
+    @keyframes mascotPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+    .mascot-bubble {
+      position: absolute;
+      left: 0;
+      top: 0;
+      max-width: 220px;
+      padding: 7px 11px;
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.32;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(0, 6px, 0) scale(0.92);
+      transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      word-break: break-word;
+    }
+    .mascot-bubble.show {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    .mascot-particle {
+      position: absolute;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--primary);
+      will-change: transform, opacity;
+    }
+    .mascot-care-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: auto;
+      background: transparent;
+      z-index: 55;
+    }
+    .mascot-care-popover {
+      position: absolute;
+      width: 264px;
+      pointer-events: auto;
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.22);
+      padding: 14px;
+      z-index: 56;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mascot-bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .mascot-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--primary);
+      transition: width 240ms ease;
+    }
+    .mascot-bar-fill.is-low {
+      background: var(--danger);
+    }
+    .mascot-switch {
+      position: relative;
+      width: 50px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      transition: background 180ms ease, border-color 180ms ease;
+      flex: 0 0 auto;
+      padding: 0;
+    }
+    .mascot-switch.on {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .mascot-switch-knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .mascot-switch.on .mascot-switch-knob {
+      transform: translateX(20px);
+    }
   </style>
 </head>
 <body>
@@ -1875,7 +2108,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.37</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.40</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1894,6 +2127,12 @@
     <nav class="bottom-nav" id="bottom-nav"></nav>
   </div>
 
+  <!-- Dedicated Viewport-Locked Dictation Layer (never trapped by transforms/scroll) -->
+  <div id="dictation-root"></div>
+
+  <!-- Interactive Roaming Cat Mascot Layer (sibling to app-shell and dictation-root) -->
+  <div id="mascot-layer" aria-live="polite"></div>
+
   <!-- Modal & Toast Roots -->
   <div id="modal-root"></div>
   <div id="modal-root-2"></div>
@@ -1903,7 +2142,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.37';
+      const APP_VERSION = 'p1.0.40';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -2103,7 +2342,14 @@ function doPost(e) {
           ttsAutoPlay: false,
           publicSheetUrl: '',
           appsScriptUrl: '',
-          appsScriptTemplate: APPS_SCRIPT_FALLBACK
+          appsScriptTemplate: APPS_SCRIPT_FALLBACK,
+          mascotEnabled: true,
+          mascotName: 'Mochi',
+          mascotHunger: 82,
+          mascotTreats: 3,
+          mascotXp: 0,
+          mascotLevel: 1,
+          mascotLastHungerUpdateMs: 0
         },
         // Add screen local state
         addForm: {
@@ -2526,9 +2772,11 @@ function doPost(e) {
           await autoSeedWebStarter5000IfNeeded();
         }
         ensureLocalDefaultStructure();
+        syncMascotHungerDecay(false);
         applyThemeAndTypography();
         updateShellMeta();
         render();
+        MascotEngine.init();
       }
 
       function updateShellMeta() {
@@ -2609,6 +2857,7 @@ function doPost(e) {
             timestamp: now
           });
           indexWordsIntoOfflineDict();
+          rewardMascotTreats(1, 5, 'add_word');
           saveLocalFallback(); render();
           showToast(`Đã lưu "${payload.english.trim()}"`);
         },
@@ -2731,6 +2980,9 @@ function doPost(e) {
             accuracyPercent: acc,
             timestamp: Date.now()
           });
+          const treatsEarned = Math.min(12, Math.max(2, Math.round(correctCount * 1.1) + 1));
+          const bonusXp = Math.min(55, Math.max(10, correctCount * 4 + (acc >= 80 ? 12 : 4)));
+          rewardMascotTreats(treatsEarned, bonusXp, 'practice_complete', { acc, correctCount, totalCount });
           saveLocalFallback();
         },
         async clearActivityLogs() {
@@ -6001,20 +6253,15 @@ function doPost(e) {
           const typedLen = normDict(dictVal).length;
           body = `
             <div class="dc-peek-banner" id="dc-peek-banner" aria-live="polite">${ICONS.eye}<span id="dc-peek-text">${esc(w.english)}</span></div>
-            <div class="col" id="dc-stage-col" style="gap: 12px; padding-bottom: 60px;">
-              <div class="card col ps-card-block ${cardCls}" id="dc-prompt-card" style="height: 124px; justify-content: center; align-items: center; text-align: center; padding: 14px 18px; gap: 6px; overflow: hidden;">
-                <div id="dc-meaning" style="font-size: 1.45rem; font-weight: 800; line-height: 1.28; ${promptColor}">${esc(w.vietnamese || w.english)}</div>
-                <div id="dc-ipa" class="small" style="color: var(--primary); font-weight: 600; ${cfg.showIpa && w.ipa ? '' : 'display:none;'}">${esc(w.ipa || '')}</div>
+            <div class="card col ps-card-block ${cardCls}" id="dc-prompt-card" style="height: 124px; flex: 0 0 124px; justify-content: center; align-items: center; text-align: center; padding: 12px 18px; gap: 4px; overflow: hidden;">
+              <div class="dc-meaning-slot">
+                <div id="dc-meaning" style="font-size: 1.42rem; font-weight: 800; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; ${promptColor}">${esc(w.vietnamese || w.english)}</div>
               </div>
-              <div class="dc-input-wrap">
-                <input class="input ${inputCls}" id="dc-input" style="flex: 1; text-align: center; font-size: 1.08rem; font-weight: 700;" value="${esc(dictVal)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="Đáp án nghe chép" />
-                <span class="dc-len-badge" id="dc-len-badge">${typedLen}/${expectedLen}</span>
-              </div>
+              ${cfg.showIpa ? `<div class="dc-ipa-slot"><div id="dc-ipa" class="small" style="color: var(--primary); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(w.ipa || '')}</div></div>` : ''}
             </div>
-            <div class="dc-kbd-toolbar" id="dc-kbd-toolbar" role="toolbar" aria-label="Thanh công cụ chính tả">
-              <button type="button" class="dc-kbd-btn" id="dc-peek" title="Xem nhanh đáp án trong 2 giây" aria-label="Xem nhanh đáp án trong 2 giây">${ICONS.eye}</button>
-              <button type="button" class="dc-kbd-btn" id="dc-toolbar-speak" title="Nghe phát âm" aria-label="Nghe phát âm">${ICONS.volume}</button>
-              <button type="button" class="dc-kbd-btn" id="dc-toolbar-edit" title="Chỉnh sửa từ ngay tại chỗ" aria-label="Chỉnh sửa từ ngay tại chỗ">${ICONS.edit}</button>
+            <div class="dc-input-wrap" style="flex: 0 0 auto;">
+              <input class="input ${inputCls}" id="dc-input" style="flex: 1; text-align: center; font-size: 1.08rem; font-weight: 700;" value="${esc(dictVal)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="Đáp án nghe chép" />
+              <span class="dc-len-badge" id="dc-len-badge">${typedLen}/${expectedLen}</span>
             </div>
           `;
         } else if (cfg.mode === 'cloze' && ps.cloze) {
@@ -6095,10 +6342,30 @@ function doPost(e) {
           `;
         }
 
-        const isTapNavMode = cfg.mode === 'flashcard' || cfg.mode === 'quiz' || cfg.mode === 'dictation';
-        root.innerHTML = isTapNavMode
-          ? `${header}<div class="ps-tap-stage" id="ps-tap-stage">${body}</div>`
-          : `${header}${body}`;
+        const dictRoot = document.getElementById('dictation-root');
+        const isDictationFixed = cfg.mode === 'dictation';
+        const isTapNavMode = cfg.mode === 'flashcard' || cfg.mode === 'quiz' || isDictationFixed;
+        if (isDictationFixed && dictRoot) {
+          document.body.classList.add('dictation-mode');
+          root.innerHTML = '';
+          dictRoot.innerHTML = `
+            <div id="dc-fixed-shell">
+              <div class="dc-shell-top">${header}</div>
+              <div class="dc-shell-stage" id="ps-tap-stage">${body}</div>
+              <div class="dc-kbd-toolbar" id="dc-kbd-toolbar" role="toolbar" aria-label="Thanh công cụ chính tả">
+                <button type="button" class="dc-kbd-btn" id="dc-peek" title="Xem nhanh đáp án trong 2 giây" aria-label="Xem nhanh đáp án trong 2 giây">${ICONS.eye}</button>
+                <button type="button" class="dc-kbd-btn" id="dc-toolbar-speak" title="Nghe phát âm" aria-label="Nghe phát âm">${ICONS.volume}</button>
+                <button type="button" class="dc-kbd-btn" id="dc-toolbar-edit" title="Chỉnh sửa từ ngay tại chỗ" aria-label="Chỉnh sửa từ ngay tại chỗ">${ICONS.edit}</button>
+              </div>
+            </div>
+          `;
+        } else {
+          document.body.classList.remove('dictation-mode');
+          if (dictRoot) dictRoot.innerHTML = '';
+          root.innerHTML = isTapNavMode
+            ? `${header}<div class="ps-tap-stage" id="ps-tap-stage">${body}</div>`
+            : `${header}${body}`;
+        }
 
         const clearPendingFcAdvance = () => {
           if (window.__fcAdvanceTimer) {
@@ -6117,6 +6384,9 @@ function doPost(e) {
             window.__dcViewportCleanup();
             window.__dcViewportCleanup = null;
           }
+          document.body.classList.remove('dictation-mode');
+          const dr = document.getElementById('dictation-root');
+          if (dr) dr.innerHTML = '';
         };
 
         const cleanupDictTimersOnly = () => {
@@ -6129,6 +6399,8 @@ function doPost(e) {
             window.__dcAdvanceTimer = null;
           }
         };
+
+        const activeContainer = (isDictationFixed && dictRoot) ? dictRoot : root;
 
         document.getElementById('ps-exit').onclick = () => {
           clearPendingFcAdvance();
@@ -6189,12 +6461,13 @@ function doPost(e) {
 
         if (isTapNavMode) {
           const mainArea = document.getElementById('main-area');
+          const dcShell = document.getElementById('dc-fixed-shell');
           const handleEmptyTap = (e) => {
             if (!state.practiceSession || state.practiceSession !== ps || ps.done) return;
             if (e.target.closest('button, input, textarea, select, label, a, .quiz-opt, .flashcard-stage, .ps-card-block, .row-between, .dc-kbd-toolbar, .dc-input-wrap')) {
               return;
             }
-            const rect = (mainArea || root).getBoundingClientRect();
+            const rect = (dcShell || mainArea || root).getBoundingClientRect();
             const relX = e.clientX - rect.left;
             if (relX < rect.width / 2) {
               goPrev();
@@ -6202,11 +6475,16 @@ function doPost(e) {
               goNext();
             }
           };
-          root.onclick = handleEmptyTap;
-          if (mainArea) {
-            mainArea.onclick = (e) => {
-              if (e.target === mainArea) handleEmptyTap(e);
-            };
+          if (dcShell) {
+            dcShell.onclick = handleEmptyTap;
+            root.onclick = null;
+          } else {
+            root.onclick = handleEmptyTap;
+            if (mainArea) {
+              mainArea.onclick = (e) => {
+                if (e.target === mainArea) handleEmptyTap(e);
+              };
+            }
           }
         } else {
           root.onclick = null;
@@ -6218,6 +6496,7 @@ function doPost(e) {
           const markAndAdvance = (known) => {
             const fromIdx = ps.index;
             ps.flashcardMarksByIdx[fromIdx] = known;
+            MascotEngine.onAnswer(known);
             clearPendingFcAdvance();
             render();
             window.__fcAdvanceTimer = setTimeout(() => {
@@ -6248,7 +6527,9 @@ function doPost(e) {
           root.querySelectorAll('[data-qz-opt]').forEach(btn => {
             btn.onclick = () => {
               if (ps.quizPickedByIdx[ps.index] != null) return;
-              ps.quizPickedByIdx[ps.index] = Number(btn.dataset.qzOpt);
+              const pickedId = Number(btn.dataset.qzOpt);
+              ps.quizPickedByIdx[ps.index] = pickedId;
+              MascotEngine.onAnswer(pickedId === w.id);
               render();
             };
           });
@@ -6256,32 +6537,50 @@ function doPost(e) {
         } else if (cfg.mode === 'dictation') {
           const normDict = (s) => String(s || '').trim().replace(/\s+/g, ' ');
           const inp = document.getElementById('dc-input');
+          const shell = document.getElementById('dc-fixed-shell');
           const toolbar = document.getElementById('dc-kbd-toolbar');
+          let maxViewportH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
 
-          const syncToolbarAboveKeyboard = () => {
-            if (!toolbar) return;
+          const syncDictationViewport = () => {
+            if (!shell || !toolbar) return;
             const vv = window.visualViewport;
             if (vv) {
-              const kbHeight = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-              const kbOpen = kbHeight > 40;
+              if (vv.height > maxViewportH) maxViewportH = vv.height;
+              const topPx = Math.max(0, Math.round(vv.offsetTop));
+              const heightPx = Math.max(240, Math.round(vv.height));
+              shell.style.top = `${topPx}px`;
+              shell.style.height = `${heightPx}px`;
+              const kbOpen = (maxViewportH - vv.height > 80) || (window.innerHeight - vv.height > 80) || (document.activeElement === inp && window.matchMedia('(pointer: coarse)').matches);
               toolbar.classList.toggle('kb-open', kbOpen);
-              const barH = toolbar.offsetHeight || 48;
-              toolbar.style.top = `${Math.max(0, Math.round(vv.offsetTop + vv.height - barH))}px`;
-              toolbar.style.bottom = 'auto';
+            } else {
+              shell.style.top = '0px';
+              shell.style.height = `${window.innerHeight}px`;
+            }
+            if (window.scrollY !== 0 || window.scrollX !== 0) {
+              window.scrollTo(0, 0);
+            }
+          };
+          const preventShellTouchMove = (e) => {
+            if (!e.target.closest('input, textarea')) {
+              e.preventDefault();
             }
           };
           if (window.__dcViewportCleanup) window.__dcViewportCleanup();
+          shell?.addEventListener('touchmove', preventShellTouchMove, { passive: false });
           if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', syncToolbarAboveKeyboard);
-            window.visualViewport.addEventListener('scroll', syncToolbarAboveKeyboard);
-            window.addEventListener('scroll', syncToolbarAboveKeyboard, { passive: true });
-            syncToolbarAboveKeyboard();
-            window.__dcViewportCleanup = () => {
-              window.visualViewport?.removeEventListener('resize', syncToolbarAboveKeyboard);
-              window.visualViewport?.removeEventListener('scroll', syncToolbarAboveKeyboard);
-              window.removeEventListener('scroll', syncToolbarAboveKeyboard);
-            };
+            window.visualViewport.addEventListener('resize', syncDictationViewport);
+            window.visualViewport.addEventListener('scroll', syncDictationViewport);
           }
+          window.addEventListener('resize', syncDictationViewport, { passive: true });
+          window.addEventListener('scroll', syncDictationViewport, { passive: true });
+          syncDictationViewport();
+          window.__dcViewportCleanup = () => {
+            shell?.removeEventListener('touchmove', preventShellTouchMove);
+            window.visualViewport?.removeEventListener('resize', syncDictationViewport);
+            window.visualViewport?.removeEventListener('scroll', syncDictationViewport);
+            window.removeEventListener('resize', syncDictationViewport);
+            window.removeEventListener('scroll', syncDictationViewport);
+          };
 
           const hidePeekBanner = () => {
             if (window.__dcPeekTimer) { clearTimeout(window.__dcPeekTimer); window.__dcPeekTimer = null; }
@@ -6295,11 +6594,11 @@ function doPost(e) {
             if (!curWord) return;
             hidePeekBanner();
             ps.correct = computeCorrectCount();
-            const headerSub = root.querySelector('.row-between .xs.muted');
+            const headerSub = activeContainer.querySelector('.row-between .xs.muted');
             if (headerSub) headerSub.textContent = `Câu ${ps.index + 1} / ${words.length}`;
-            const headerBadge = root.querySelector('.badge.primary');
+            const headerBadge = activeContainer.querySelector('.badge.primary');
             if (headerBadge) headerBadge.textContent = `Đúng ${ps.correct}`;
-            const progFill = root.querySelector('.progress-fill');
+            const progFill = activeContainer.querySelector('.progress-fill');
             if (progFill) progFill.style.width = `${Math.round(((ps.index + 1) * 100) / words.length)}%`;
 
             const checkedVal = ps.dictCheckedByIdx[ps.index] ?? null;
@@ -6321,7 +6620,6 @@ function doPost(e) {
             }
             if (ipaEl) {
               ipaEl.textContent = curWord.ipa || '';
-              ipaEl.style.display = (cfg.showIpa && curWord.ipa) ? '' : 'none';
             }
             if (peekTextEl) peekTextEl.textContent = curWord.english;
             if (inp) {
@@ -6348,6 +6646,7 @@ function doPost(e) {
             const ok = typed.toLowerCase() === expected.toLowerCase();
             const evaluatedIdx = ps.index;
             ps.dictCheckedByIdx[evaluatedIdx] = ok;
+            MascotEngine.onAnswer(ok);
             syncDictationInPlace(false);
             if (window.__dcAdvanceTimer) clearTimeout(window.__dcAdvanceTimer);
             window.__dcAdvanceTimer = setTimeout(() => {
@@ -6422,13 +6721,14 @@ function doPost(e) {
             inp.onfocus = () => {
               const keepPinned = () => {
                 window.scrollTo(0, 0);
-                const mainEl = document.querySelector('.main-area');
-                if (mainEl) mainEl.scrollTop = 0;
-                syncToolbarAboveKeyboard();
+                syncDictationViewport();
               };
               requestAnimationFrame(keepPinned);
               setTimeout(keepPinned, 80);
               setTimeout(keepPinned, 220);
+            };
+            inp.onblur = () => {
+              setTimeout(syncDictationViewport, 60);
             };
             inp.oninput = () => {
               if (ps.dictCheckedByIdx[ps.index] != null) {
@@ -6498,6 +6798,7 @@ function doPost(e) {
             }
             ps.correct = ok;
             ps.clozeGraded = true;
+            MascotEngine.onAnswer(ok * 2 >= Math.max(1, ps.cloze.blanks.length));
             render();
           });
           document.getElementById('cl-finish')?.addEventListener('click', async () => {
@@ -6861,9 +7162,24 @@ function doPost(e) {
           ? 'Apps Script 2 chiều'
           : (p.publicSheetUrl ? 'Sheet công khai' : 'Chưa liên kết');
         const accentLabel = p.ttsAccent === 'uk' ? 'Anh - Anh' : (p.ttsAccent === 'au' ? 'Anh - Úc' : 'Anh - Mỹ');
+        const mInfo = getMascotStats();
+        const mascotSummary = mInfo.enabled
+          ? `${mInfo.name} • Lv.${mInfo.level} • No ${mInfo.hunger}% • ${mInfo.treats} hạt cá`
+          : 'Đang tắt';
 
         root.innerHTML = `
           <div class="col" style="gap: 10px;">
+            <button type="button" class="settings-row" id="set-row-mascot">
+              <span class="settings-row-icon" style="padding: 4px; overflow: hidden;">
+                <img src="./mascot-cat-happy.png" alt="Linh vật mèo" class="mascot-sprite" style="width: 30px; height: 30px;" />
+              </span>
+              <span class="grow">
+                <div class="section-title" style="font-size: 1rem;">Linh vật mèo</div>
+                <div class="small muted">${esc(mascotSummary)}</div>
+              </span>
+              <span class="muted" style="width: 20px; height: 20px; display: grid; place-items: center;">${ICONS.chevRight}</span>
+            </button>
+
             <button type="button" class="settings-row" id="set-row-appearance">
               <span class="settings-row-icon">${ICONS.catAppearance}</span>
               <span class="grow">
@@ -6920,12 +7236,103 @@ function doPost(e) {
           </div>
         `;
 
+        document.getElementById('set-row-mascot').onclick = openMascotModal;
         document.getElementById('set-row-appearance').onclick = openAppearanceModal;
         document.getElementById('set-row-sheet').onclick = openGoogleSheetModal;
         document.getElementById('set-row-voice').onclick = openVoiceModal;
         document.getElementById('set-row-backup').onclick = openBackupModal;
         document.getElementById('set-row-reset-calendar').onclick = openResetCalendarModal;
         document.getElementById('set-row-version').onclick = openVersionModal;
+      }
+
+      function openMascotModal() {
+        const draw = () => {
+          syncMascotHungerDecay(false);
+          const m = getMascotStats();
+          const xpPct = Math.min(100, Math.round((m.xp / Math.max(1, m.xpNext)) * 100));
+          openModal('Linh vật mèo', `
+            <div class="col" style="gap: 14px;">
+              <div class="row" style="gap: 12px; align-items: center;">
+                <div style="width: 62px; height: 62px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border); display: grid; place-items: center; flex: 0 0 auto;">
+                  <img src="${m.hunger > 30 ? './mascot-cat-happy.png' : './mascot-cat-chill.png'}" alt="${esc(m.name)}" class="mascot-sprite" style="width: 52px; height: 52px;" />
+                </div>
+                <div class="grow">
+                  <div class="section-title" style="font-size: 1.05rem;">${esc(m.name)} • Lv.${m.level}</div>
+                  <div class="small muted">${esc(m.title)}</div>
+                  <div class="xs muted" style="margin-top: 2px;">🐟 ${m.treats} hạt cá dự trữ</div>
+                </div>
+                <button type="button" class="mascot-switch ${m.enabled ? 'on' : ''}" id="ms-toggle" role="switch" aria-checked="${m.enabled ? 'true' : 'false'}" aria-label="Bật tắt linh vật mèo">
+                  <span class="mascot-switch-knob"></span>
+                </button>
+              </div>
+
+              <div class="col" style="gap: 8px; padding: 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border);">
+                <div class="col" style="gap: 4px;">
+                  <div class="row-between xs">
+                    <span style="font-weight: 700;">Độ no</span>
+                    <span class="muted">${m.hunger}%</span>
+                  </div>
+                  <div class="mascot-bar-track"><div class="mascot-bar-fill ${m.hunger <= 25 ? 'is-low' : ''}" style="width: ${m.hunger}%;"></div></div>
+                </div>
+                <div class="col" style="gap: 4px;">
+                  <div class="row-between xs">
+                    <span style="font-weight: 700;">Kinh nghiệm lên cấp</span>
+                    <span class="muted">${m.xp}/${m.xpNext} XP</span>
+                  </div>
+                  <div class="mascot-bar-track"><div class="mascot-bar-fill" style="width: ${xpPct}%;"></div></div>
+                </div>
+              </div>
+
+              <div class="col" style="gap: 6px;">
+                <label class="field-label" for="ms-name-input">Tên linh vật</label>
+                <div class="row" style="gap: 8px;">
+                  <input class="input" id="ms-name-input" value="${esc(m.name)}" maxlength="16" style="flex: 1;" aria-label="Tên linh vật" />
+                  <button type="button" class="btn btn-outline" id="ms-name-save" style="flex: 0 0 auto;">Lưu</button>
+                </div>
+              </div>
+
+              <div class="row" style="gap: 8px;">
+                <button type="button" class="btn btn-primary" id="ms-feed-btn" style="flex: 1;" ${m.treats <= 0 ? 'disabled' : ''}>Cho ăn 🐟 (${m.treats})</button>
+                <button type="button" class="btn btn-outline" id="ms-pet-btn" style="flex: 1;">Vuốt ve ♥</button>
+              </div>
+
+              <div class="xs muted" style="line-height: 1.5;">
+                Mèo có thể chạy tự do, leo trèo lên các ô thẻ, kéo thả bằng tay và tự neo lên góc trên khi bạn làm bài Chính tả. Thêm từ mới và hoàn thành bài tập để kiếm thêm hạt cá!
+              </div>
+            </div>
+          `, () => {
+            document.getElementById('ms-toggle').onclick = () => {
+              Store.updatePreferences({ mascotEnabled: !state.preferences.mascotEnabled }, true);
+              MascotEngine.syncEnabled();
+              if (state.tab === 'settings') renderSettingsTab(document.getElementById('app-root'));
+              draw();
+            };
+            document.getElementById('ms-name-save').onclick = () => {
+              const raw = (document.getElementById('ms-name-input')?.value || '').trim().slice(0, 16);
+              if (!raw) return;
+              Store.updatePreferences({ mascotName: raw }, true);
+              MascotEngine.say(`Từ giờ gọi mình là ${raw} nha! ★`, true);
+              if (state.tab === 'settings') renderSettingsTab(document.getElementById('app-root'));
+              draw();
+              showToast(`Đã đổi tên linh vật thành ${raw}`);
+            };
+            document.getElementById('ms-feed-btn').onclick = () => {
+              const res = feedMascotAction();
+              if (res.ok) {
+                if (state.tab === 'settings') renderSettingsTab(document.getElementById('app-root'));
+                draw();
+              } else {
+                showToast('Hết hạt cá rồi! Hãy làm bài tập để kiếm thêm nhé.');
+              }
+            };
+            document.getElementById('ms-pet-btn').onclick = () => {
+              petMascotAction();
+              if (state.tab === 'settings') renderSettingsTab(document.getElementById('app-root'));
+              draw();
+            };
+          });
+        };
+        draw();
       }
 
       function openResetCalendarModal() {
@@ -7994,6 +8401,16 @@ function doPost(e) {
         if (state.tab !== 'practice' || !state.practiceSession || state.practiceSession.cfg?.mode !== 'campfire') {
           stopCampfireLoop();
         }
+        const isActiveDictation = state.tab === 'practice' && state.practiceSession && !state.practiceSession.done && state.practiceSession.cfg?.mode === 'dictation';
+        if (!isActiveDictation) {
+          if (window.__dcViewportCleanup) {
+            window.__dcViewportCleanup();
+            window.__dcViewportCleanup = null;
+          }
+          document.body.classList.remove('dictation-mode');
+          const dr = document.getElementById('dictation-root');
+          if (dr) dr.innerHTML = '';
+        }
         renderNav();
         updateShellMeta();
         const root = document.getElementById('app-root');
@@ -8013,7 +8430,933 @@ function doPost(e) {
           root.classList.add('page-animate');
         }
         scheduleScrollLockSync();
+        if (typeof MascotEngine !== 'undefined' && MascotEngine.onViewRendered) {
+          MascotEngine.onViewRendered();
+        }
       }
+
+      // ===== INTERACTIVE ROAMING CAT MASCOT LOGIC & PHYSICS ENGINE =====
+      function mascotXpToNextLevel(level) {
+        return 60 + Math.max(0, (Number(level) || 1) - 1) * 35;
+      }
+
+      function mascotTitleForLevel(level) {
+        const lv = Number(level) || 1;
+        if (lv >= 10) return 'Học giả Mèo Siêu Phàm';
+        if (lv >= 7) return 'Cao thủ Từ Vựng';
+        if (lv >= 5) return 'Bậc thầy Chính Tả';
+        if (lv >= 3) return 'Mèo Chăm Chỉ';
+        if (lv >= 2) return 'Mèo Hiếu Học';
+        return 'Mèo Tập Sự';
+      }
+
+      function getMascotStats() {
+        const p = state.preferences;
+        const level = Math.max(1, Number(p.mascotLevel) || 1);
+        const xp = Math.max(0, Number(p.mascotXp) || 0);
+        const hunger = Math.min(100, Math.max(0, typeof p.mascotHunger === 'number' ? Math.round(p.mascotHunger) : 82));
+        const treats = Math.max(0, typeof p.mascotTreats === 'number' ? Math.round(p.mascotTreats) : 3);
+        const name = (p.mascotName || 'Mochi').trim() || 'Mochi';
+        const enabled = p.mascotEnabled !== false;
+        return {
+          enabled,
+          name,
+          hunger,
+          treats,
+          xp,
+          level,
+          xpNext: mascotXpToNextLevel(level),
+          title: mascotTitleForLevel(level)
+        };
+      }
+
+      function syncMascotHungerDecay(save = false) {
+        const p = state.preferences;
+        const now = Date.now();
+        if (typeof p.mascotHunger !== 'number') p.mascotHunger = 82;
+        if (typeof p.mascotTreats !== 'number') p.mascotTreats = 3;
+        if (typeof p.mascotXp !== 'number') p.mascotXp = 0;
+        if (typeof p.mascotLevel !== 'number') p.mascotLevel = 1;
+        if (typeof p.mascotEnabled !== 'boolean') p.mascotEnabled = true;
+        if (!p.mascotName) p.mascotName = 'Mochi';
+        const last = Number(p.mascotLastHungerUpdateMs) || 0;
+        if (last <= 0) {
+          p.mascotLastHungerUpdateMs = now;
+          if (save) saveLocalFallback();
+          return;
+        }
+        const elapsed = Math.max(0, now - last);
+        const stepMs = 15 * 60 * 1000; // -1 fullness per 15 mins (~4/hr)
+        const loss = Math.floor(elapsed / stepMs);
+        if (loss > 0) {
+          p.mascotHunger = Math.max(5, Math.round(p.mascotHunger) - loss);
+          p.mascotLastHungerUpdateMs = last + loss * stepMs;
+          if (save) saveLocalFallback();
+        }
+      }
+
+      function applyMascotXp(addXp) {
+        const p = state.preferences;
+        let level = Math.max(1, Number(p.mascotLevel) || 1);
+        let xp = Math.max(0, Number(p.mascotXp) || 0) + Math.max(0, addXp);
+        let leveledUp = false;
+        while (xp >= mascotXpToNextLevel(level)) {
+          xp -= mascotXpToNextLevel(level);
+          level += 1;
+          leveledUp = true;
+        }
+        p.mascotLevel = level;
+        p.mascotXp = xp;
+        return { level, xp, leveledUp };
+      }
+
+      function rewardMascotTreats(treatsDelta, xpDelta, reason, meta = {}) {
+        syncMascotHungerDecay(false);
+        const p = state.preferences;
+        p.mascotTreats = Math.max(0, (Number(p.mascotTreats) || 0) + treatsDelta);
+        const lvRes = applyMascotXp(xpDelta);
+        if (typeof MascotEngine !== 'undefined') {
+          if (lvRes.leveledUp) {
+            MascotEngine.celebrate(`Lên cấp Lv.${lvRes.level} rồi! ${mascotTitleForLevel(lvRes.level)} ★`, ['★', '✦', '♥', '🐟']);
+          } else if (reason === 'add_word') {
+            MascotEngine.celebrate(`Thêm từ mới đỉnh quá! +${treatsDelta} 🐟`, ['🐟', '✦']);
+          } else if (reason === 'practice_complete') {
+            const acc = Number(meta.acc || 0);
+            const msg = acc >= 80
+              ? `Xuất sắc ${acc}%! Nhận +${treatsDelta} hạt cá nha! ★`
+              : `Hoàn thành rồi! Tặng +${treatsDelta} hạt cá cho bé mèo! 🐟`;
+            MascotEngine.celebrate(msg, ['★', '🐟', '♥']);
+          }
+        }
+      }
+
+      let lastMascotPetMs = 0;
+      function feedMascotAction() {
+        syncMascotHungerDecay(false);
+        const p = state.preferences;
+        if ((Number(p.mascotTreats) || 0) <= 0) {
+          MascotEngine.say('Hết hạt cá rồi meo... Làm bài tập kiếm thêm nha! 🐟', false);
+          return { ok: false };
+        }
+        p.mascotTreats = Math.max(0, (Number(p.mascotTreats) || 0) - 1);
+        p.mascotHunger = Math.min(100, (Number(p.mascotHunger) || 0) + 25);
+        p.mascotLastHungerUpdateMs = Date.now();
+        const lvRes = applyMascotXp(25);
+        saveLocalFallback();
+        if (lvRes.leveledUp) {
+          MascotEngine.celebrate(`Ngon quá! Lên Lv.${lvRes.level} luôn rồi! ★`, ['★', '♥', '🐟', '✦']);
+        } else {
+          const lines = [
+            'Ngon tuyệt cú mèo! Cảm ơn bạn nha! ♥',
+            'Măm măm... no căng bụng luôn! ★',
+            'Hạt cá thơm quá! Học tiếp thôi nào! 🐟'
+          ];
+          MascotEngine.celebrate(lines[Math.floor(Math.random() * lines.length)], ['♥', '🐟', '✦']);
+        }
+        MascotEngine.triggerZoomies();
+        return { ok: true, leveledUp: lvRes.leveledUp };
+      }
+
+      function petMascotAction() {
+        const now = Date.now();
+        const canGainXp = now - lastMascotPetMs >= 12000;
+        let lvRes = { leveledUp: false, level: state.preferences.mascotLevel || 1 };
+        if (canGainXp) {
+          lastMascotPetMs = now;
+          lvRes = applyMascotXp(5);
+          saveLocalFallback();
+        }
+        if (lvRes.leveledUp) {
+          MascotEngine.celebrate(`Được vuốt ve thích quá, lên Lv.${lvRes.level}! ★`, ['♥', '★', '✦']);
+        } else {
+          const lines = [
+            'Grừ grừ... thích quá đi mất! ♥',
+            'Meo meo~ Cố lên nhé bạn ơi! ★',
+            'Êm ái quá, học thêm 1 chút nữa nha! ♥'
+          ];
+          MascotEngine.celebrate(lines[Math.floor(Math.random() * lines.length)], ['♥', '✦']);
+        }
+      }
+
+      const MascotEngine = (() => {
+        const SIZE = 66;
+        let layer = null;
+        let shadowEl = null;
+        let actorEl = null;
+        let spriteEl = null;
+        let hungryEl = null;
+        let bubbleEl = null;
+        let careBackdropEl = null;
+        let carePopoverEl = null;
+
+        let rafId = null;
+        let lastFrameTs = 0;
+        let started = false;
+        let popoverOpen = false;
+
+        let x = 24;
+        let y = 240;
+        let vx = 44;
+        let vy = 0;
+        let facing = 1;
+        let mode = 'walk'; // 'walk' | 'idle' | 'sleep' | 'zoomies' | 'jump' | 'climb' | 'drag' | 'fall' | 'docked'
+        let modeTimer = 3.2;
+        let animClock = 0;
+        let flipSpinDeg = 0;
+        let sleepZTimer = 0;
+        let zoomieSparkTimer = 0;
+        let lastTapMs = 0;
+
+        // Jump arc
+        let jumpStartX = 0, jumpStartY = 0, jumpTargetX = 0, jumpTargetY = 0;
+        let jumpElapsed = 0, jumpDuration = 0.55, jumpPeak = 76;
+        let jumpNextMode = 'walk';
+
+        // Wall climb
+        let climbWallSide = 1; // -1 left, 1 right
+        let climbDir = -1;
+
+        // Squash & bounce
+        let squashTimer = 0;
+        let happyUntilMs = 0;
+        let bubbleUntilMs = 0;
+        let lastIdleCheerMs = Date.now();
+        let activeLedge = null; // { left, right, top } or null (floor)
+
+        // Dragging (2D fling)
+        let pointerId = null;
+        let dragStartClientX = 0, dragStartClientY = 0;
+        let dragOffsetX = 0, dragOffsetY = 0;
+        let hasDragged = false;
+        let dragVx = 0;
+        let dragVy = 0;
+        let lastDragClientX = 0;
+        let lastDragClientY = 0;
+
+        // Particles
+        const particles = [];
+
+        const CHEER_CORRECT = [
+          'Đỉnh quá đi mất! ★',
+          'Chuẩn không cần chỉnh luôn! ✦',
+          'Quá xịn! Tiếp tục phát huy nhé! ♥',
+          'Trí nhớ siêu đỉnh! +1 điểm khen ★'
+        ];
+        const CHEER_WRONG = [
+          'Không sao đâu, thử lại là nhớ liền! ♥',
+          'Suýt trúng rồi! Cố lên nào! ✦',
+          'Mèo tin bạn làm được câu sau nha!'
+        ];
+        const IDLE_CHATS = [
+          'Hôm nay học thêm vài từ mới nhé! ★',
+          'Chạm đúp vào mình để xem nhảy nhào lộn nè! ★',
+          'Kéo quăng mình vào mép màn hình để leo tường đi~',
+          'Làm bài tập để kiếm hạt cá cho mình nha! 🐟'
+        ];
+        const HUNGRY_CHATS = [
+          'Meo meo... bụng mình kêu rột rột rồi 🐟',
+          'Đói quá à... làm bài tập kiếm hạt cá cho mình đi!',
+          'Chạm vào mình để cho ăn hạt cá nha! 🐟'
+        ];
+
+        function getViewportBounds() {
+          const vv = window.visualViewport;
+          const vw = vv ? Math.round(vv.width) : window.innerWidth;
+          const vh = vv ? Math.round(vv.height) : window.innerHeight;
+          const vTop = vv ? Math.round(vv.offsetTop) : 0;
+          const bottomNav = document.getElementById('bottom-nav');
+          const navRect = bottomNav && getComputedStyle(bottomNav).display !== 'none'
+            ? bottomNav.getBoundingClientRect()
+            : null;
+          const floorBottom = navRect && navRect.top > 120 ? Math.min(vh, Math.round(navRect.top)) : vh;
+          const floorY = Math.max(vTop + 120, floorBottom - SIZE - 4);
+          const minY = vTop + 10;
+          return { vw, vh, vTop, floorY, minY };
+        }
+
+        function isPracticeActive() {
+          return Boolean(state.tab === 'practice' && state.practiceSession && !state.practiceSession.done);
+        }
+
+        function scanVisiblePerches() {
+          if (isPracticeActive()) return [];
+          const { vw, floorY, minY } = getViewportBounds();
+          const nodes = document.querySelectorAll('#app-root .card, #app-root .book-card, #app-root .word-card-v2, #app-root .kpi-card, #app-root .settings-row, #app-root .practice-card, #app-root .shelf-card');
+          const ledges = [];
+          nodes.forEach(el => {
+            const r = el.getBoundingClientRect();
+            if (r.width >= 96 && r.height >= 44 && r.top >= minY + 56 && r.top <= floorY - 12 && r.right > 40 && r.left < vw - 40) {
+              ledges.push({
+                left: Math.max(8, r.left + 8),
+                right: Math.min(vw - SIZE - 8, r.right - SIZE - 8),
+                top: r.top - SIZE + 8
+              });
+            }
+          });
+          return ledges.filter(l => l.right > l.left + 12);
+        }
+
+        function spawnParticles(symbols) {
+          if (!layer || !state.preferences.mascotEnabled) return;
+          const list = Array.isArray(symbols) && symbols.length ? symbols : ['★', '✦'];
+          list.forEach((sym, i) => {
+            const el = document.createElement('span');
+            el.className = 'mascot-particle';
+            el.textContent = sym;
+            layer.appendChild(el);
+            particles.push({
+              el,
+              x: x + SIZE * 0.5 + (Math.random() - 0.5) * 28,
+              y: y + 10 + (Math.random() - 0.5) * 14,
+              vx: (Math.random() - 0.5) * 46 + (i - 1) * 10,
+              vy: -54 - Math.random() * 44,
+              age: 0,
+              life: 0.95 + Math.random() * 0.35
+            });
+          });
+        }
+
+        function say(text, happy = true, durationMs = 3200) {
+          if (!bubbleEl || !state.preferences.mascotEnabled) return;
+          bubbleEl.textContent = text;
+          bubbleEl.classList.add('show');
+          bubbleUntilMs = Date.now() + durationMs;
+          if (happy) happyUntilMs = Math.max(happyUntilMs, Date.now() + durationMs);
+          positionBubble();
+        }
+
+        function celebrate(text, symbols = ['★', '✦']) {
+          if (!state.preferences.mascotEnabled) return;
+          say(text, true, 3600);
+          squashTimer = 0.28;
+          spawnParticles(symbols);
+          if (popoverOpen) renderCarePopover();
+        }
+
+        function triggerZoomies() {
+          if (!state.preferences.mascotEnabled || isPracticeActive()) return;
+          setTimeout(() => {
+            if (isPracticeActive() || mode === 'drag') return;
+            closeCarePopover();
+            mode = 'zoomies';
+            facing = Math.random() < 0.5 ? -1 : 1;
+            vx = facing * 195;
+            modeTimer = 2.2;
+            zoomieSparkTimer = 0.12;
+            say('No căng bụng rồi, chạy tung tăng thôi! ★', true, 2200);
+          }, 850);
+        }
+
+        function onAnswer(isCorrect) {
+          if (!state.preferences.mascotEnabled) return;
+          if (isCorrect) {
+            const line = CHEER_CORRECT[Math.floor(Math.random() * CHEER_CORRECT.length)];
+            celebrate(line, ['★', '✦']);
+          } else {
+            const line = CHEER_WRONG[Math.floor(Math.random() * CHEER_WRONG.length)];
+            say(line, false, 2400);
+            squashTimer = 0.18;
+          }
+        }
+
+        function positionBubble() {
+          if (!bubbleEl) return;
+          const { vw, minY } = getViewportBounds();
+          const bw = bubbleEl.offsetWidth || 180;
+          const bh = bubbleEl.offsetHeight || 42;
+          let bx = x + SIZE * 0.5 - bw * 0.5;
+          bx = Math.max(10, Math.min(vw - bw - 10, bx));
+          let by = y - bh - 8;
+          if (by < minY + 4) {
+            by = y + SIZE + 8;
+          }
+          bubbleEl.style.left = `${Math.round(bx)}px`;
+          bubbleEl.style.top = `${Math.round(by)}px`;
+        }
+
+        function closeCarePopover() {
+          popoverOpen = false;
+          if (careBackdropEl) { careBackdropEl.remove(); careBackdropEl = null; }
+          if (carePopoverEl) { carePopoverEl.remove(); carePopoverEl = null; }
+        }
+
+        function renderCarePopover() {
+          if (!layer) return;
+          syncMascotHungerDecay(false);
+          const m = getMascotStats();
+          if (!careBackdropEl) {
+            careBackdropEl = document.createElement('div');
+            careBackdropEl.className = 'mascot-care-backdrop';
+            careBackdropEl.addEventListener('pointerdown', (e) => {
+              e.stopPropagation();
+              closeCarePopover();
+            });
+            layer.appendChild(careBackdropEl);
+          }
+          if (!carePopoverEl) {
+            carePopoverEl = document.createElement('div');
+            carePopoverEl.className = 'mascot-care-popover';
+            carePopoverEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+            layer.appendChild(carePopoverEl);
+          }
+          const xpPct = Math.min(100, Math.round((m.xp / Math.max(1, m.xpNext)) * 100));
+          carePopoverEl.innerHTML = `
+            <div class="row-between" style="align-items: center; gap: 8px;">
+              <div class="row" style="gap: 8px; align-items: center;">
+                <img src="${m.hunger > 30 ? './mascot-cat-happy.png' : './mascot-cat-chill.png'}" alt="${esc(m.name)}" class="mascot-sprite" style="width: 38px; height: 38px;" />
+                <div>
+                  <div style="font-weight: 800; font-size: 0.96rem;">${esc(m.name)} <span class="badge primary" style="font-size: 0.7rem; padding: 2px 6px;">Lv.${m.level}</span></div>
+                  <div class="xs muted">${esc(m.title)}</div>
+                </div>
+              </div>
+              <button type="button" class="icon-btn" id="mcp-close" aria-label="Đóng" style="width: 36px; height: 36px; min-width: 36px; min-height: 36px;">✕</button>
+            </div>
+            <div class="col" style="gap: 6px;">
+              <div class="col" style="gap: 3px;">
+                <div class="row-between xs">
+                  <span style="font-weight: 700;">Độ no</span>
+                  <span class="muted">${m.hunger}%</span>
+                </div>
+                <div class="mascot-bar-track"><div class="mascot-bar-fill ${m.hunger <= 25 ? 'is-low' : ''}" style="width: ${m.hunger}%;"></div></div>
+              </div>
+              <div class="col" style="gap: 3px;">
+                <div class="row-between xs">
+                  <span style="font-weight: 700;">Kinh nghiệm</span>
+                  <span class="muted">${m.xp}/${m.xpNext} XP</span>
+                </div>
+                <div class="mascot-bar-track"><div class="mascot-bar-fill" style="width: ${xpPct}%;"></div></div>
+              </div>
+            </div>
+            <div class="row" style="gap: 8px;">
+              <button type="button" class="btn btn-primary" id="mcp-feed" style="flex: 1; min-height: 44px; padding: 8px 10px; font-size: 0.84rem;" ${m.treats <= 0 ? 'disabled' : ''}>Cho ăn 🐟 (${m.treats})</button>
+              <button type="button" class="btn btn-outline" id="mcp-pet" style="flex: 1; min-height: 44px; padding: 8px 10px; font-size: 0.84rem;">Vuốt ve ♥</button>
+            </div>
+          `;
+          const { vw, vh, vTop } = getViewportBounds();
+          const pw = 264;
+          const ph = carePopoverEl.offsetHeight || 205;
+          let px = x + SIZE * 0.5 - pw * 0.5;
+          px = Math.max(10, Math.min(vw - pw - 10, px));
+          let py = y - ph - 12;
+          if (py < vTop + 12) py = Math.min(vTop + vh - ph - 12, y + SIZE + 10);
+          carePopoverEl.style.left = `${Math.round(px)}px`;
+          carePopoverEl.style.top = `${Math.round(Math.max(vTop + 10, py))}px`;
+
+          carePopoverEl.querySelector('#mcp-close').onclick = closeCarePopover;
+          carePopoverEl.querySelector('#mcp-feed').onclick = () => {
+            feedMascotAction();
+            renderCarePopover();
+          };
+          carePopoverEl.querySelector('#mcp-pet').onclick = () => {
+            petMascotAction();
+            renderCarePopover();
+          };
+        }
+
+        function startJumpTo(tx, ty, nextMode = 'walk', peak = 72, duration = 0.54) {
+          jumpStartX = x;
+          jumpStartY = y;
+          jumpTargetX = tx;
+          jumpTargetY = ty;
+          jumpElapsed = 0;
+          jumpDuration = duration;
+          jumpPeak = peak;
+          jumpNextMode = nextMode;
+          facing = tx >= x ? 1 : -1;
+          mode = 'jump';
+        }
+
+        function chooseNextAutonomousAction() {
+          const { vw, floorY, minY } = getViewportBounds();
+          const ledges = scanVisiblePerches();
+          const roll = Math.random();
+
+          if (ledges.length > 0 && roll < 0.42) {
+            const target = ledges[Math.floor(Math.random() * ledges.length)];
+            activeLedge = target;
+            const tx = target.left + Math.random() * Math.max(8, target.right - target.left);
+            startJumpTo(tx, target.top, 'walk', 78, 0.58);
+            modeTimer = 2.6 + Math.random() * 2.4;
+            return;
+          }
+          if (roll < 0.58) {
+            activeLedge = null;
+            climbWallSide = Math.random() < 0.5 ? -1 : 1;
+            const wallX = climbWallSide < 0 ? 2 : vw - SIZE - 2;
+            const wallY = Math.max(minY + 90, Math.min(floorY - 60, y - 40 + (Math.random() - 0.5) * 140));
+            climbDir = wallY > floorY * 0.55 ? -1 : 1;
+            startJumpTo(wallX, wallY, 'climb', 64, 0.52);
+            modeTimer = 2.4 + Math.random() * 1.8;
+            return;
+          }
+          if (roll < 0.80) {
+            if (activeLedge && Math.random() < 0.45) {
+              activeLedge = null;
+              const tx = 14 + Math.random() * Math.max(20, vw - SIZE - 28);
+              startJumpTo(tx, floorY, 'walk', 62, 0.52);
+              modeTimer = 2.8 + Math.random() * 2.2;
+              return;
+            }
+            mode = 'walk';
+            facing = Math.random() < 0.5 ? -1 : 1;
+            vx = facing * (42 + Math.random() * 28);
+            modeTimer = 2.2 + Math.random() * 2.6;
+            return;
+          }
+          if (roll < 0.90) {
+            mode = 'sleep';
+            sleepZTimer = 0.4;
+            modeTimer = 4.0 + Math.random() * 2.6;
+            return;
+          }
+          mode = 'idle';
+          modeTimer = 2.0 + Math.random() * 2.4;
+        }
+
+        function attachPointerEvents() {
+          if (!actorEl) return;
+          actorEl.addEventListener('pointerdown', (e) => {
+            if (e.button && e.button !== 0) return;
+            e.preventDefault();
+            e.stopPropagation();
+            pointerId = e.pointerId;
+            actorEl.setPointerCapture(pointerId);
+            dragStartClientX = e.clientX;
+            dragStartClientY = e.clientY;
+            lastDragClientX = e.clientX;
+            lastDragClientY = e.clientY;
+            dragOffsetX = e.clientX - x;
+            dragOffsetY = e.clientY - y;
+            hasDragged = false;
+            dragVx = 0;
+            dragVy = 0;
+          });
+
+          actorEl.addEventListener('pointermove', (e) => {
+            if (pointerId !== e.pointerId) return;
+            const dx = e.clientX - dragStartClientX;
+            const dy = e.clientY - dragStartClientY;
+            if (!hasDragged && Math.hypot(dx, dy) > 8) {
+              hasDragged = true;
+              closeCarePopover();
+              mode = 'drag';
+              activeLedge = null;
+              actorEl.classList.add('is-dragging');
+              say('Úi! Nhấc mình lên cao thế! ✦', true, 1600);
+            }
+            if (hasDragged) {
+              const { vw, vh, vTop } = getViewportBounds();
+              const nx = Math.max(4, Math.min(vw - SIZE - 4, e.clientX - dragOffsetX));
+              const ny = Math.max(vTop + 4, Math.min(vTop + vh - SIZE - 4, e.clientY - dragOffsetY));
+              dragVx = dragVx * 0.5 + (e.clientX - lastDragClientX) * 28;
+              dragVy = dragVy * 0.5 + (e.clientY - lastDragClientY) * 28;
+              lastDragClientX = e.clientX;
+              lastDragClientY = e.clientY;
+              if (Math.abs(dragVx) > 14) facing = dragVx >= 0 ? 1 : -1;
+              x = nx;
+              y = ny;
+            }
+          });
+
+          const finishPointer = (e) => {
+            if (pointerId !== e.pointerId) return;
+            try { actorEl.releasePointerCapture(pointerId); } catch (_) {}
+            pointerId = null;
+            actorEl.classList.remove('is-dragging');
+            if (hasDragged) {
+              hasDragged = false;
+              if (isPracticeActive()) {
+                mode = 'docked';
+              } else {
+                mode = 'fall';
+                vx = Math.max(-560, Math.min(560, dragVx * 0.72));
+                vy = Math.max(-480, Math.min(340, dragVy * 0.72));
+              }
+            } else {
+              const nowTap = Date.now();
+              if (!isPracticeActive() && nowTap - lastTapMs < 320) {
+                // Double-tap playful somersault high jump!
+                lastTapMs = 0;
+                closeCarePopover();
+                activeLedge = null;
+                mode = 'fall';
+                vx = facing * 135;
+                vy = -520;
+                flipSpinDeg = 360;
+                squashTimer = 0.24;
+                celebrate('Meo~! Nhảy cao nhào lộn luôn nè! ★', ['★', '✦', '♥']);
+                return;
+              }
+              lastTapMs = nowTap;
+              if (mode === 'sleep') {
+                mode = 'idle';
+                modeTimer = 2.0;
+                squashTimer = 0.22;
+                celebrate('Ơ! Gọi mình dậy học bài à? ★', ['!', '★']);
+                return;
+              }
+              if (isPracticeActive()) {
+                petMascotAction();
+                return;
+              }
+              if (popoverOpen) closeCarePopover();
+              else {
+                popoverOpen = true;
+                renderCarePopover();
+              }
+            }
+          };
+
+          actorEl.addEventListener('pointerup', finishPointer);
+          actorEl.addEventListener('pointercancel', finishPointer);
+        }
+
+        function tick(ts) {
+          rafId = requestAnimationFrame(tick);
+          if (!state.preferences.mascotEnabled || !actorEl) return;
+
+          const dt = lastFrameTs ? Math.min(0.05, (ts - lastFrameTs) / 1000) : 0.016;
+          lastFrameTs = ts;
+          animClock += dt;
+          if (flipSpinDeg > 0) flipSpinDeg = Math.max(0, flipSpinDeg - dt * 760);
+
+          const { vw, floorY, minY } = getViewportBounds();
+          const now = Date.now();
+          const m = getMascotStats();
+
+          // Hide expired speech bubble
+          if (bubbleEl && bubbleUntilMs > 0 && now > bubbleUntilMs) {
+            bubbleEl.classList.remove('show');
+            bubbleUntilMs = 0;
+          }
+
+          // Practice-safe top-right docking
+          const practiceOn = isPracticeActive();
+          if (practiceOn && mode !== 'drag') {
+            mode = 'docked';
+            activeLedge = null;
+            const dockX = Math.max(8, vw - SIZE - 8);
+            const dockY = minY + 4;
+            x += (dockX - x) * Math.min(1, dt * 10);
+            y += (dockY - y) * Math.min(1, dt * 10);
+          } else if (!practiceOn && mode === 'docked') {
+            mode = 'fall';
+            vy = 0;
+            vx = -30;
+          }
+
+          if (mode === 'walk') {
+            x += vx * dt;
+            const minX = activeLedge ? activeLedge.left : 10;
+            const maxX = activeLedge ? activeLedge.right : Math.max(12, vw - SIZE - 10);
+            const targetY = activeLedge ? activeLedge.top : floorY;
+            y += (targetY - y) * Math.min(1, dt * 14);
+            if (x <= minX) { x = minX; facing = 1; vx = Math.abs(vx); }
+            if (x >= maxX) { x = maxX; facing = -1; vx = -Math.abs(vx); }
+            modeTimer -= dt;
+            if (modeTimer <= 0 && !popoverOpen) chooseNextAutonomousAction();
+          } else if (mode === 'zoomies') {
+            x += vx * dt;
+            const minX = activeLedge ? activeLedge.left : 10;
+            const maxX = activeLedge ? activeLedge.right : Math.max(12, vw - SIZE - 10);
+            const targetY = activeLedge ? activeLedge.top : floorY;
+            y += (targetY - y) * Math.min(1, dt * 16);
+            if (x <= minX) { x = minX; facing = 1; vx = Math.abs(vx); squashTimer = 0.16; }
+            if (x >= maxX) { x = maxX; facing = -1; vx = -Math.abs(vx); squashTimer = 0.16; }
+            zoomieSparkTimer -= dt;
+            if (zoomieSparkTimer <= 0) {
+              zoomieSparkTimer = 0.24;
+              spawnParticles(['✦']);
+            }
+            modeTimer -= dt;
+            if (modeTimer <= 0) {
+              mode = 'idle';
+              modeTimer = 1.6;
+            }
+          } else if (mode === 'sleep') {
+            const targetY = activeLedge ? activeLedge.top : floorY;
+            y += (targetY - y) * Math.min(1, dt * 12);
+            sleepZTimer -= dt;
+            if (sleepZTimer <= 0) {
+              sleepZTimer = 1.4;
+              spawnParticles(['Z']);
+            }
+            modeTimer -= dt;
+            if (modeTimer <= 0 && !popoverOpen) {
+              mode = 'idle';
+              squashTimer = 0.16;
+              modeTimer = 1.4;
+            }
+          } else if (mode === 'idle') {
+            const targetY = activeLedge ? activeLedge.top : floorY;
+            y += (targetY - y) * Math.min(1, dt * 12);
+            modeTimer -= dt;
+            if (modeTimer <= 0 && !popoverOpen) chooseNextAutonomousAction();
+          } else if (mode === 'jump') {
+            jumpElapsed += dt;
+            const t = Math.min(1, jumpElapsed / Math.max(0.15, jumpDuration));
+            const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            x = jumpStartX + (jumpTargetX - jumpStartX) * ease;
+            const linY = jumpStartY + (jumpTargetY - jumpStartY) * ease;
+            const arc = -4 * jumpPeak * t * (1 - t);
+            y = Math.max(minY, linY + arc);
+            if (t >= 1) {
+              x = jumpTargetX;
+              y = jumpTargetY;
+              squashTimer = 0.22;
+              mode = jumpNextMode;
+              if (mode === 'walk') {
+                facing = Math.random() < 0.5 ? -1 : 1;
+                vx = facing * (40 + Math.random() * 24);
+              }
+            }
+          } else if (mode === 'climb') {
+            const wallX = climbWallSide < 0 ? 2 : vw - SIZE - 2;
+            x += (wallX - x) * Math.min(1, dt * 14);
+            y += climbDir * 36 * dt;
+            if (y < minY + 56) { y = minY + 56; climbDir = 1; }
+            if (y > floorY - 30) { y = floorY - 30; climbDir = -1; }
+            modeTimer -= dt;
+            if (modeTimer <= 0 && !popoverOpen) {
+              const ledges = scanVisiblePerches();
+              if (ledges.length > 0 && Math.random() < 0.65) {
+                const target = ledges[Math.floor(Math.random() * ledges.length)];
+                activeLedge = target;
+                const tx = target.left + Math.random() * Math.max(8, target.right - target.left);
+                startJumpTo(tx, target.top, 'walk', 70, 0.55);
+                modeTimer = 2.6 + Math.random() * 2.2;
+              } else {
+                activeLedge = null;
+                const tx = 18 + Math.random() * Math.max(20, vw - SIZE - 36);
+                startJumpTo(tx, floorY, 'walk', 64, 0.54);
+                modeTimer = 2.6 + Math.random() * 2.0;
+              }
+            }
+          } else if (mode === 'fall') {
+            const prevY = y;
+            vy += 1780 * dt;
+            y = Math.max(minY, y + vy * dt);
+            const nextX = x + vx * dt;
+            const hitLeft = nextX <= 4 && vx < -120 && y < floorY - 40;
+            const hitRight = nextX >= vw - SIZE - 4 && vx > 120 && y < floorY - 40;
+
+            if (hitLeft || hitRight) {
+              climbWallSide = hitRight ? 1 : -1;
+              x = hitRight ? vw - SIZE - 2 : 2;
+              vx = 0;
+              vy = 0;
+              climbDir = -1;
+              activeLedge = null;
+              squashTimer = 0.22;
+              mode = 'climb';
+              modeTimer = 2.2 + Math.random() * 1.6;
+              celebrate('Bám tường siêu dính nè! ✦', ['✦']);
+            } else {
+              if (nextX <= 4 || nextX >= vw - SIZE - 4) {
+                vx = -vx * 0.45;
+              }
+              x = Math.max(4, Math.min(vw - SIZE - 4, nextX));
+              vx *= 0.98;
+
+              // Check landing on visible card/cell ledges
+              let landedLedge = null;
+              if (vy > 0) {
+                const ledges = scanVisiblePerches();
+                for (const l of ledges) {
+                  if (x >= l.left - 18 && x <= l.right + 18 && prevY <= l.top + 12 && y >= l.top) {
+                    landedLedge = l;
+                    break;
+                  }
+                }
+              }
+              if (landedLedge) {
+                y = landedLedge.top;
+                x = Math.max(landedLedge.left, Math.min(landedLedge.right, x));
+                activeLedge = landedLedge;
+                vy = 0;
+                squashTimer = 0.24;
+                mode = 'walk';
+                vx = facing * 44;
+                modeTimer = 2.5 + Math.random() * 2.0;
+                say('Đáp trúng trên ô luôn nè! ★', true, 1800);
+              } else if (y >= floorY) {
+                y = floorY;
+                activeLedge = null;
+                vy = 0;
+                squashTimer = 0.24;
+                mode = 'walk';
+                vx = facing * 44;
+                modeTimer = 2.4 + Math.random() * 2.0;
+              }
+            }
+          }
+
+          // Periodic gentle idle encouragement or hunger reminder
+          if (!practiceOn && !popoverOpen && mode !== 'sleep' && bubbleUntilMs === 0 && now - lastIdleCheerMs > 24000) {
+            lastIdleCheerMs = now;
+            if (m.hunger <= 25) {
+              say(HUNGRY_CHATS[Math.floor(Math.random() * HUNGRY_CHATS.length)], false, 3600);
+            } else if (Math.random() < 0.72) {
+              say(IDLE_CHATS[Math.floor(Math.random() * IDLE_CHATS.length)], true, 3200);
+            }
+          }
+
+          // Sprite mood (happy starry eyes vs chill sleepy eyes)
+          const showHappy = mode !== 'sleep' && (now < happyUntilMs || mode === 'jump' || mode === 'zoomies' || mode === 'drag' || (m.hunger >= 45 && mode === 'walk'));
+          const desiredSrc = showHappy ? './mascot-cat-happy.png' : './mascot-cat-chill.png';
+          if (spriteEl && spriteEl.getAttribute('data-src') !== desiredSrc) {
+            spriteEl.setAttribute('data-src', desiredSrc);
+            spriteEl.src = desiredSrc;
+          }
+          if (hungryEl) {
+            hungryEl.style.display = m.hunger <= 25 ? 'block' : 'none';
+          }
+
+          // Organic motion transforms (bob, squash, wall tilt, drag dangle, somersault spin)
+          let scaleX = facing < 0 ? -1 : 1;
+          let scaleY = 1;
+          let rotDeg = 0;
+          let bobY = 0;
+
+          if (mode === 'docked') {
+            scaleX = (facing < 0 ? -1 : 1) * 0.84;
+            scaleY = 0.84;
+            bobY = Math.sin(animClock * 3.4) * 2.5;
+          } else if (mode === 'walk') {
+            bobY = -Math.abs(Math.sin(animClock * 9.5)) * 4.2;
+            rotDeg = Math.sin(animClock * 9.5) * 4.2;
+          } else if (mode === 'zoomies') {
+            bobY = -Math.abs(Math.sin(animClock * 17.5)) * 8.5;
+            rotDeg = Math.sin(animClock * 17.5) * 10;
+          } else if (mode === 'sleep') {
+            bobY = 4;
+            scaleX *= 1.1;
+            scaleY *= (0.88 + Math.sin(animClock * 2.1) * 0.04);
+          } else if (mode === 'idle') {
+            const breath = Math.sin(animClock * 3.0) * 0.035;
+            scaleX *= (1 - breath * 0.5);
+            scaleY *= (1 + breath);
+          } else if (mode === 'climb') {
+            rotDeg = (climbWallSide < 0 ? 78 : -78) + Math.sin(animClock * 11) * 6;
+            scaleX = climbWallSide < 0 ? 1 : -1;
+          } else if (mode === 'drag') {
+            rotDeg = Math.max(-26, Math.min(26, -dragVx * 0.14));
+            scaleX *= 0.94;
+            scaleY *= 1.08;
+          }
+          rotDeg += flipSpinDeg;
+
+          if (squashTimer > 0) {
+            squashTimer = Math.max(0, squashTimer - dt);
+            const p = Math.sin((squashTimer / 0.24) * Math.PI);
+            scaleX *= (1 + p * 0.18);
+            scaleY *= (1 - p * 0.16);
+          }
+
+          if (shadowEl) {
+            const showShadow = mode !== 'climb' && mode !== 'drag';
+            shadowEl.style.display = showShadow ? 'block' : 'none';
+            if (showShadow) {
+              const airborne = mode === 'jump' || mode === 'fall';
+              const shScale = airborne ? 0.55 : (mode === 'docked' ? 0.8 : 1);
+              shadowEl.style.opacity = airborne ? '0.45' : '0.9';
+              shadowEl.style.transform = `translate3d(${(x + 12).toFixed(1)}px, ${(y + SIZE - 8).toFixed(1)}px, 0) scale(${shScale})`;
+            }
+          }
+
+          actorEl.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + bobY).toFixed(1)}px, 0) rotate(${rotDeg.toFixed(1)}deg) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
+          if (bubbleUntilMs > 0) positionBubble();
+
+          // Update particles
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const pt = particles[i];
+            pt.age += dt;
+            if (pt.age >= pt.life) {
+              pt.el.remove();
+              particles.splice(i, 1);
+              continue;
+            }
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.vy += 45 * dt;
+            const alpha = Math.max(0, 1 - pt.age / pt.life);
+            const sc = 0.8 + (1 - alpha) * 0.45;
+            pt.el.style.opacity = alpha.toFixed(2);
+            pt.el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) scale(${sc.toFixed(2)})`;
+          }
+        }
+
+        function syncEnabled() {
+          if (!layer) return;
+          const on = state.preferences.mascotEnabled !== false;
+          layer.style.display = on ? 'block' : 'none';
+          if (!on) closeCarePopover();
+        }
+
+        function onViewRendered() {
+          if (!started) return;
+          syncEnabled();
+          if (activeLedge && !isPracticeActive()) {
+            activeLedge = null;
+            mode = 'fall';
+            vy = 0;
+          }
+        }
+
+        function init() {
+          if (started) return;
+          layer = document.getElementById('mascot-layer');
+          if (!layer) return;
+          started = true;
+          const { vw, floorY } = getViewportBounds();
+          x = Math.max(16, vw - SIZE - 26);
+          y = floorY;
+
+          shadowEl = document.createElement('div');
+          shadowEl.className = 'mascot-shadow';
+
+          actorEl = document.createElement('div');
+          actorEl.className = 'mascot-actor';
+          actorEl.id = 'mascot-cat';
+          actorEl.setAttribute('role', 'button');
+          actorEl.setAttribute('aria-label', 'Linh vật mèo VocaBook');
+
+          spriteEl = document.createElement('img');
+          spriteEl.className = 'mascot-sprite';
+          spriteEl.alt = 'Mèo VocaBook';
+          spriteEl.src = './mascot-cat-happy.png';
+          spriteEl.setAttribute('data-src', './mascot-cat-happy.png');
+          spriteEl.draggable = false;
+
+          hungryEl = document.createElement('span');
+          hungryEl.className = 'mascot-hungry-pill';
+          hungryEl.textContent = 'Đói 🐟';
+          hungryEl.style.display = 'none';
+
+          bubbleEl = document.createElement('div');
+          bubbleEl.className = 'mascot-bubble';
+          bubbleEl.id = 'mascot-bubble';
+
+          actorEl.appendChild(spriteEl);
+          actorEl.appendChild(hungryEl);
+          layer.appendChild(shadowEl);
+          layer.appendChild(actorEl);
+          layer.appendChild(bubbleEl);
+
+          attachPointerEvents();
+          syncEnabled();
+          if (state.preferences.mascotEnabled !== false) {
+            const m = getMascotStats();
+            setTimeout(() => {
+              if (m.hunger <= 25) say(`Meo~ ${m.name} đói bụng rồi, cho ăn nha! 🐟`, false, 3400);
+              else say(`Chào bạn! ${m.name} sẵn sàng học cùng bạn rồi! ★`, true, 3200);
+            }, 650);
+          }
+          rafId = requestAnimationFrame(tick);
+        }
+
+        return { init, syncEnabled, onViewRendered, onAnswer, say, celebrate, triggerZoomies };
+      })();
 
       // Global Sidebar Quick Theme Control
       const toggleQuickTheme = () => {

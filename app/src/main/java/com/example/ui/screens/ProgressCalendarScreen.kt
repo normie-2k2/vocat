@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.mascotPerchable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -472,6 +473,7 @@ private fun FlameStreakHeroCard(
         elevation = CardDefaults.cardElevation(defaultElevation = if (isDark) 0.dp else 2.dp),
         modifier = Modifier
             .fillMaxWidth()
+            .mascotPerchable("calendar_flame_hero_card")
             .testTag("calendar_flame_hero_card")
     ) {
         Row(
@@ -1211,7 +1213,9 @@ private fun MonthlyFlameCalendarCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = if (isDark) 0.dp else 2.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .mascotPerchable("calendar_monthly_card")
     ) {
         Column(
             modifier = Modifier

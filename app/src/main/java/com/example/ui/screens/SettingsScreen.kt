@@ -8,6 +8,7 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.TableView
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Verified
@@ -54,6 +56,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -78,17 +81,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
+import com.example.R
 import com.example.data.local.TtsAccent
 import com.example.data.preferences.UserPreferences
+import com.example.data.preferences.mascotTitleForLevel
+import com.example.data.preferences.mascotXpToNextLevel
 import com.example.data.service.DataSyncManager
+import com.example.ui.components.mascotPerchable
 import com.example.ui.theme.AppFontOption
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.CatIcons
@@ -102,6 +113,7 @@ import kotlin.math.roundToInt
 
 private enum class SettingsSheetType {
     APPEARANCE,
+    MASCOT,
     GOOGLE_SHEET,
     VOICE,
     BACKUP,
@@ -130,6 +142,9 @@ fun SettingsScreen(
     onImportBackupContent: (String, Boolean) -> Unit,
     onImportExcelBytes: (ByteArray, String) -> Unit,
     onResetActivityCalendar: () -> Unit = {},
+    onSetMascotEnabled: (Boolean) -> Unit = {},
+    onSetMascotName: (String) -> Unit = {},
+    onFeedMascot: () -> Unit = {},
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -263,6 +278,23 @@ fun SettingsScreen(
             }
 
             item {
+                val mascotSummary = if (preferences.mascotEnabled) {
+                    "${preferences.mascotName} • Lv.${preferences.mascotLevel} • No ${preferences.mascotHunger}% • ${preferences.mascotTreats} hạt cá"
+                } else {
+                    "Đang tắt — chạm để bật linh vật mèo"
+                }
+                CompactSettingsRow(
+                    icon = CatIcons.PawFilled,
+                    title = "Linh vật mèo",
+                    summary = mascotSummary,
+                    testTag = "settings_row_mascot",
+                    isDark = isDark,
+                    trailingBadge = if (preferences.mascotEnabled) "Lv.${preferences.mascotLevel}" else "Tắt",
+                    onClick = { activeSheet = SettingsSheetType.MASCOT }
+                )
+            }
+
+            item {
                 val sheetSummary = when {
                     preferences.appsScriptUrl.isNotBlank() -> "Apps Script 2 chiều"
                     preferences.publicSheetUrl.isNotBlank() -> "Sheet công khai"
@@ -387,6 +419,142 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 when (sheet) {
+                    SettingsSheetType.MASCOT -> {
+                        var nameDraft by remember(preferences.mascotName) { mutableStateOf(preferences.mascotName) }
+                        val xpNeeded = mascotXpToNextLevel(preferences.mascotLevel)
+                        val darkFilter = remember {
+                            ColorFilter.colorMatrix(
+                                ColorMatrix(
+                                    floatArrayOf(
+                                        -1f, 0f, 0f, 0f, 250f,
+                                        0f, -1f, 0f, 0f, 250f,
+                                        0f, 0f, -1f, 0f, 250f,
+                                        0f, 0f, 0f, 1f, 0f
+                                    )
+                                )
+                            )
+                        }
+                        SheetHeader(icon = CatIcons.PawFilled, title = "Linh vật mèo đồng hành")
+
+                        Surface(
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Image(
+                                        painter = painterResource(
+                                            id = if (preferences.mascotHunger < 40) R.drawable.mascot_cat_chill else R.drawable.mascot_cat_happy
+                                        ),
+                                        contentDescription = preferences.mascotName,
+                                        colorFilter = if (isDark) darkFilter else null,
+                                        modifier = Modifier.size(48.dp)
+                                    )
+                                    Column {
+                                        Text(
+                                            text = "${preferences.mascotName} • Lv.${preferences.mascotLevel}",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "${mascotTitleForLevel(preferences.mascotLevel)} • ${preferences.mascotTreats} hạt cá",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                Switch(
+                                    checked = preferences.mascotEnabled,
+                                    onCheckedChange = { onSetMascotEnabled(it) },
+                                    modifier = Modifier.testTag("settings_mascot_toggle")
+                                )
+                            }
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Độ no", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                Text("${preferences.mascotHunger}%", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                            }
+                            LinearProgressIndicator(
+                                progress = { (preferences.mascotHunger / 100f).coerceIn(0f, 1f) },
+                                strokeCap = StrokeCap.Round,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(7.dp)
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Kinh nghiệm (EXP)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${preferences.mascotXp} / $xpNeeded", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                            }
+                            LinearProgressIndicator(
+                                progress = { (preferences.mascotXp.toFloat() / xpNeeded.coerceAtLeast(1)).coerceIn(0f, 1f) },
+                                strokeCap = StrokeCap.Round,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = nameDraft,
+                                onValueChange = { nameDraft = it.take(18) },
+                                label = { Text("Tên linh vật") },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("settings_mascot_name_input")
+                            )
+                            FilledTonalButton(
+                                onClick = { onSetMascotName(nameDraft) },
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                                modifier = Modifier.testTag("settings_mascot_name_save")
+                            ) {
+                                Text("Lưu", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+
+                        Button(
+                            onClick = { onFeedMascot() },
+                            enabled = preferences.mascotTreats > 0,
+                            shape = MaterialTheme.shapes.medium,
+                            contentPadding = PaddingValues(vertical = 13.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_mascot_feed_button")
+                        ) {
+                            Icon(Icons.Rounded.Restaurant, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (preferences.mascotTreats > 0) "Cho ${preferences.mascotName} ăn (-1 hạt cá)" else "Hết hạt cá — làm bài tập để kiếm thêm!",
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
                     SettingsSheetType.APPEARANCE -> {
                         SheetHeader(icon = CatIcons.Appearance, title = "Giao diện & Kích thước")
 
@@ -1043,6 +1211,7 @@ private fun CompactSettingsRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 72.dp)
+            .mascotPerchable("settings_$testTag")
             .testTag(testTag)
     ) {
         Row(
