@@ -1480,19 +1480,21 @@
       position: fixed;
       left: 0;
       right: 0;
-      bottom: var(--dc-kb-offset, 0px);
+      bottom: 0;
       z-index: 95;
-      background: var(--surface);
+      background: var(--surface-2);
       border-top: 1px solid var(--border);
-      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
-      padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px));
+      box-shadow: none;
+      padding: 0 12px env(safe-area-inset-bottom, 0px);
+      min-height: 48px;
       display: flex;
       align-items: center;
       justify-content: space-evenly;
-      gap: 12px;
+      gap: 8px;
     }
     .dc-kbd-toolbar.kb-open {
-      padding-bottom: 6px;
+      padding-bottom: 0;
+      height: 48px;
     }
     .dc-kbd-btn {
       min-width: 48px;
@@ -1873,7 +1875,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.36</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.37</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1901,7 +1903,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.36';
+      const APP_VERSION = 'p1.0.37';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -5999,9 +6001,9 @@ function doPost(e) {
           const typedLen = normDict(dictVal).length;
           body = `
             <div class="dc-peek-banner" id="dc-peek-banner" aria-live="polite">${ICONS.eye}<span id="dc-peek-text">${esc(w.english)}</span></div>
-            <div class="col ${animCls}" id="dc-stage-col" style="gap: 12px; padding-bottom: 76px;">
-              <div class="card col ps-card-block ${cardCls}" id="dc-prompt-card" style="align-items: center; text-align: center; padding: 22px 18px; gap: 8px;">
-                <div id="dc-meaning" style="font-size: 1.5rem; font-weight: 800; line-height: 1.3; ${promptColor}">${esc(w.vietnamese || w.english)}</div>
+            <div class="col" id="dc-stage-col" style="gap: 12px; padding-bottom: 60px;">
+              <div class="card col ps-card-block ${cardCls}" id="dc-prompt-card" style="height: 124px; justify-content: center; align-items: center; text-align: center; padding: 14px 18px; gap: 6px; overflow: hidden;">
+                <div id="dc-meaning" style="font-size: 1.45rem; font-weight: 800; line-height: 1.28; ${promptColor}">${esc(w.vietnamese || w.english)}</div>
                 <div id="dc-ipa" class="small" style="color: var(--primary); font-weight: 600; ${cfg.showIpa && w.ipa ? '' : 'display:none;'}">${esc(w.ipa || '')}</div>
               </div>
               <div class="dc-input-wrap">
@@ -6260,19 +6262,24 @@ function doPost(e) {
             if (!toolbar) return;
             const vv = window.visualViewport;
             if (vv) {
-              const kbOffset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-              toolbar.style.setProperty('--dc-kb-offset', `${Math.round(kbOffset)}px`);
-              toolbar.classList.toggle('kb-open', kbOffset > 40);
+              const kbHeight = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+              const kbOpen = kbHeight > 40;
+              toolbar.classList.toggle('kb-open', kbOpen);
+              const barH = toolbar.offsetHeight || 48;
+              toolbar.style.top = `${Math.max(0, Math.round(vv.offsetTop + vv.height - barH))}px`;
+              toolbar.style.bottom = 'auto';
             }
           };
           if (window.__dcViewportCleanup) window.__dcViewportCleanup();
           if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', syncToolbarAboveKeyboard);
             window.visualViewport.addEventListener('scroll', syncToolbarAboveKeyboard);
+            window.addEventListener('scroll', syncToolbarAboveKeyboard, { passive: true });
             syncToolbarAboveKeyboard();
             window.__dcViewportCleanup = () => {
               window.visualViewport?.removeEventListener('resize', syncToolbarAboveKeyboard);
               window.visualViewport?.removeEventListener('scroll', syncToolbarAboveKeyboard);
+              window.removeEventListener('scroll', syncToolbarAboveKeyboard);
             };
           }
 

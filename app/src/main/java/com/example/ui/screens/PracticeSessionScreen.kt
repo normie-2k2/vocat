@@ -30,19 +30,15 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -112,6 +108,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.example.data.local.PracticeConfig
@@ -240,6 +237,8 @@ fun PracticeSessionScreen(
         }
     }
 
+    val isDictationFullBleed = config.practiceType == PracticeType.DICTATION && !isFinished
+
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
@@ -247,13 +246,15 @@ fun PracticeSessionScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .widthIn(max = 720.dp)
-                .padding(vertical = 8.dp)
+                .then(if (isDictationFullBleed) Modifier else Modifier.widthIn(max = 720.dp))
+                .padding(top = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Crisp Top Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .widthIn(max = 720.dp)
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1467,11 +1468,14 @@ private fun DictationPracticeBody(
             }
             .testTag("dictation_empty_tap_stage")
     ) {
+        // Fixed, stationary upper dictation area: fixed card height + zero layout shift between words or when keyboard opens
         Column(
             modifier = Modifier
+                .align(Alignment.TopCenter)
                 .fillMaxWidth()
+                .widthIn(max = 720.dp)
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 72.dp),
+                .padding(bottom = 56.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -1501,77 +1505,83 @@ private fun DictationPracticeBody(
                     .height(6.dp)
             )
 
-            AnimatedContent(
-                targetState = currentIndex,
-                transitionSpec = {
-                    val forward = targetState >= initialState
-                    val enterOffset: (Int) -> Int = { if (forward) it / 4 else -it / 4 }
-                    val exitOffset: (Int) -> Int = { if (forward) -it / 4 else it / 4 }
-                    (slideInHorizontally(spring(dampingRatio = 0.88f, stiffness = 420f), enterOffset) + fadeIn(tween(200))) togetherWith
-                        (slideOutHorizontally(tween(160), exitOffset) + fadeOut(tween(130)))
+            val dBorderColor by animateColorAsState(
+                targetValue = when {
+                    !checked -> MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                    isAnswerCorrect -> successColor
+                    else -> errorColor
                 },
-                label = "dictation_card_slide",
-                modifier = Modifier.fillMaxWidth()
-            ) { targetIdx ->
-                val dWord = words.getOrNull(targetIdx) ?: currentWord
-                val dCheckedResult = checkedByIndex[targetIdx]
-                val dChecked = dCheckedResult != null
-                val dIsCorrect = dCheckedResult == true
-                val dBorderColor by animateColorAsState(
-                    targetValue = when {
-                        !dChecked -> MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
-                        dIsCorrect -> successColor
-                        else -> errorColor
-                    },
-                    animationSpec = tween(180),
-                    label = "dictation_border"
-                )
-                val dTintColor by animateColorAsState(
-                    targetValue = when {
-                        !dChecked -> MaterialTheme.colorScheme.surface
-                        dIsCorrect -> successColor.copy(alpha = 0.12f)
-                        else -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.36f)
-                    },
-                    animationSpec = tween(180),
-                    label = "dictation_tint"
-                )
+                animationSpec = tween(160),
+                label = "dictation_border"
+            )
+            val dTintColor by animateColorAsState(
+                targetValue = when {
+                    !checked -> MaterialTheme.colorScheme.surface
+                    isAnswerCorrect -> successColor.copy(alpha = 0.12f)
+                    else -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.36f)
+                },
+                animationSpec = tween(160),
+                label = "dictation_tint"
+            )
 
-                Card(
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(if (dChecked) 2.5.dp else 1.5.dp, dBorderColor),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+            // Stationary fixed-height card so layout coordinates never jump between short and long meanings
+            Card(
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(if (checked) 2.5.dp else 1.5.dp, dBorderColor),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(128.dp)
+                    .then(passiveTapBlocker)
+                    .testTag("dictation_prompt_card")
+            ) {
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .then(passiveTapBlocker)
-                        .testTag("dictation_prompt_card")
+                        .fillMaxSize()
+                        .background(dTintColor)
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(dTintColor)
-                            .padding(horizontal = 20.dp, vertical = 22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = dWord.vietnamese.ifBlank { dWord.english },
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = when {
-                                !dChecked -> MaterialTheme.colorScheme.onSurface
-                                dIsCorrect -> successColor
-                                else -> errorColor
-                            },
-                            textAlign = TextAlign.Center
-                        )
-
-                        if (config.showIpa && dWord.ipa.isNotBlank()) {
+                    AnimatedContent(
+                        targetState = currentIndex,
+                        transitionSpec = {
+                            fadeIn(tween(120)) togetherWith fadeOut(tween(80))
+                        },
+                        label = "dictation_prompt_fade",
+                        contentAlignment = Alignment.Center
+                    ) { targetIdx ->
+                        val dWord = words.getOrNull(targetIdx) ?: currentWord
+                        val dCheckedRes = checkedByIndex[targetIdx]
+                        val dChecked = dCheckedRes != null
+                        val dIsCorrect = dCheckedRes == true
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             Text(
-                                text = dWord.ipa,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary
+                                text = dWord.vietnamese.ifBlank { dWord.english },
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                color = when {
+                                    !dChecked -> MaterialTheme.colorScheme.onSurface
+                                    dIsCorrect -> successColor
+                                    else -> errorColor
+                                },
+                                textAlign = TextAlign.Center
                             )
+
+                            if (config.showIpa && dWord.ipa.isNotBlank()) {
+                                Text(
+                                    text = dWord.ipa,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                     }
                 }
@@ -1589,7 +1599,7 @@ private fun DictationPracticeBody(
             val typedLen = normalizeDictationText(typedInput).length
             val expectedLen = expectedNormalized.length
 
-            // Single persistent OutlinedTextField outside AnimatedContent so the soft keyboard never collapses
+            // Single persistent OutlinedTextField at fixed coordinates so the soft keyboard never collapses or jumps
             OutlinedTextField(
                 value = typedInput,
                 onValueChange = { newValue ->
@@ -1690,87 +1700,93 @@ private fun DictationPracticeBody(
             }
         }
 
-        // Keyboard Accessory Toolbar pinned right above the soft keyboard: Eye, Speaker, In-place Edit
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 2.dp,
-            shadowElevation = 4.dp,
+        // Edge-to-edge Keyboard Accessory Toolbar docked pixel-flush right on top of the soft keyboard
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))
-                .then(passiveTapBlocker)
-                .testTag("dictation_keyboard_toolbar")
+                .imePadding()
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                HorizontalDivider(
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = { triggerPeek() },
-                        colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = if (peekVisible) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                Color.Transparent
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(passiveTapBlocker)
+                    .testTag("dictation_keyboard_toolbar")
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .padding(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = { triggerPeek() },
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = if (peekVisible) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    Color.Transparent
+                                },
+                                contentColor = if (peekVisible) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            ),
+                            modifier = Modifier.testTag("dictation_peek_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Visibility,
+                                contentDescription = "Xem nhanh đáp án trong 2 giây",
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = {
+                                onSpeak(currentWord.english, config.speechRate)
+                                keepKeyboardPinned()
                             },
-                            contentColor = if (peekVisible) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            }
-                        ),
-                        modifier = Modifier.testTag("dictation_peek_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Visibility,
-                            contentDescription = "Xem nhanh đáp án trong 2 giây",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                            colors = IconButtonDefaults.iconButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.testTag("dictation_toolbar_speak_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                contentDescription = "Nghe phát âm từ",
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
 
-                    IconButton(
-                        onClick = {
-                            onSpeak(currentWord.english, config.speechRate)
-                            keepKeyboardPinned()
-                        },
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        modifier = Modifier.testTag("dictation_toolbar_speak_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                            contentDescription = "Nghe phát âm từ",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = {
-                            cancelAutoAdvance()
-                            hidePeek()
-                            focusManager.clearFocus(force = true)
-                            editingWord = currentWord
-                        },
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        modifier = Modifier.testTag("dictation_edit_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Edit,
-                            contentDescription = "Chỉnh sửa từ ngay tại chỗ",
-                            modifier = Modifier.size(23.dp)
-                        )
+                        IconButton(
+                            onClick = {
+                                cancelAutoAdvance()
+                                hidePeek()
+                                focusManager.clearFocus(force = true)
+                                editingWord = currentWord
+                            },
+                            colors = IconButtonDefaults.iconButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.testTag("dictation_edit_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = "Chỉnh sửa từ ngay tại chỗ",
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
                     }
                 }
             }
