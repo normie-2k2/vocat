@@ -1039,6 +1039,7 @@
       width: 100%;
     }
     .cloze-flip-inner {
+      display: grid;
       position: relative;
       width: 100%;
       transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1048,6 +1049,7 @@
       transform: rotateY(180deg);
     }
     .cloze-face {
+      grid-area: 1 / 1;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
       width: 100%;
@@ -1063,12 +1065,10 @@
       pointer-events: none;
     }
     .cloze-back {
-      position: absolute;
-      inset: 0;
+      position: relative;
       transform: rotateY(180deg);
       background: var(--surface-2);
       border-color: var(--primary);
-      overflow-y: auto;
       z-index: 1;
       pointer-events: none;
     }
@@ -1459,31 +1459,62 @@
     [data-theme="mono_dark"] .quiz-opt.wrong .quiz-opt-letter { color: #09090B; }
     .btn-success { background: var(--success); color: #fff; border: 1.5px solid var(--success); }
     [data-theme="mono_dark"] .btn-success { color: #042F2E; }
-    .dc-input-row {
+    .dc-input-wrap {
+      position: relative;
+      width: 100%;
       display: flex;
       align-items: center;
-      gap: 8px;
-      width: 100%;
-      max-width: 440px;
-      margin-top: 4px;
     }
-    .dc-eye-btn {
-      width: 48px;
-      height: 48px;
-      flex: 0 0 48px;
-      border-radius: 12px;
-      border: 1.5px solid var(--border);
+    .dc-input-wrap .input {
+      padding-right: 64px;
+    }
+    .dc-len-badge {
+      position: absolute;
+      right: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .dc-kbd-toolbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: var(--dc-kb-offset, 0px);
+      z-index: 95;
       background: var(--surface);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+      padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: 12px;
+    }
+    .dc-kbd-toolbar.kb-open {
+      padding-bottom: 6px;
+    }
+    .dc-kbd-btn {
+      min-width: 48px;
+      min-height: 48px;
+      padding: 0 14px;
+      border-radius: 14px;
+      border: 1.5px solid transparent;
+      background: transparent;
       color: var(--text);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
     }
-    .dc-eye-btn:active { transform: scale(0.95); }
-    .dc-eye-btn.active { border-color: var(--primary); background: var(--primary-container); color: var(--on-primary-container); }
-    .dc-eye-btn svg { width: 22px; height: 22px; }
+    .dc-kbd-btn:active { transform: scale(0.94); background: var(--surface-2); }
+    .dc-kbd-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .dc-kbd-btn svg { width: 22px; height: 22px; }
     .dc-peek-banner {
       position: fixed;
       top: calc(env(safe-area-inset-top, 0px) + 12px);
@@ -1842,7 +1873,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.35</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.36</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -1870,7 +1901,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.35';
+      const APP_VERSION = 'p1.0.36';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -2700,6 +2731,11 @@ function doPost(e) {
           });
           saveLocalFallback();
         },
+        async clearActivityLogs() {
+          state.activityLogs = [];
+          saveLocalFallback();
+          render();
+        },
         async updatePreferences(patch, skipRender = false) {
           Object.assign(state.preferences, patch);
           applyThemeAndTypography();
@@ -2719,9 +2755,9 @@ function doPost(e) {
             if (timer) clearTimeout(timer);
           }
         },
-        isValidVietnameseTranslation(candidate, sourceEnglish) {
+        isValidVietnameseTranslation(candidate, sourceEnglish, maxLen = 160) {
           const c = String(candidate || '').trim();
-          if (!c || c.length > 160) return false;
+          if (!c || c.length > maxLen) return false;
           if (c.toLowerCase() === String(sourceEnglish || '').trim().toLowerCase()) return false;
           const lower = c.toLowerCase();
           if (lower.includes('mymemory warning') || lower.includes('query length limit')) return false;
@@ -2750,14 +2786,15 @@ function doPost(e) {
         async translateToVietnamese(text) {
           const cleaned = String(text || '').trim();
           if (!cleaned) return '';
+          const maxLen = Math.max(2400, cleaned.length * 3);
           const gt = await this.fetchJsonWithTimeout(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encodeURIComponent(cleaned)}`);
           if (Array.isArray(gt?.[0])) {
             const res = gt[0].map(seg => (Array.isArray(seg) ? String(seg[0] || '') : '')).join('').trim();
-            if (this.isValidVietnameseTranslation(res, cleaned)) return res;
+            if (this.isValidVietnameseTranslation(res, cleaned, maxLen)) return res;
           }
           const mm = await this.fetchJsonWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(cleaned)}&langpair=en|vi`);
           const mmText = String(mm?.responseData?.translatedText || '').trim();
-          if (this.isValidVietnameseTranslation(mmText, cleaned)) return mmText;
+          if (this.isValidVietnameseTranslation(mmText, cleaned, maxLen)) return mmText;
           return '';
         },
         async suggestWord(word) {
@@ -3908,7 +3945,8 @@ function doPost(e) {
         });
       }
 
-      function openEditWordModal(word) {
+      function openEditWordModal(word, options = {}) {
+        const { onSaved, onClosed, skipRender = false } = options || {};
         openModal('Chỉnh sửa từ vựng', `
           <div class="col">
             <div>
@@ -3946,7 +3984,10 @@ function doPost(e) {
             </div>
           </div>
         `, () => {
-          document.getElementById('m-cancel').onclick = closeModal;
+          document.getElementById('m-cancel').onclick = () => {
+            closeModal();
+            if (typeof onClosed === 'function') onClosed();
+          };
           document.getElementById('ew-translate-ex').onclick = async () => {
             const exVal = document.getElementById('ew-ex').value.trim();
             if (!exVal) return showToast('Vui lòng nhập câu ví dụ trước');
@@ -3963,8 +4004,7 @@ function doPost(e) {
             const en = document.getElementById('ew-en').value.trim();
             const vi = document.getElementById('ew-vi').value.trim();
             if (!en || !vi) return showToast('Vui lòng nhập đầy đủ từ và nghĩa');
-            closeModal();
-            await Store.updateWord(word.id, {
+            const patch = {
               bookId: Number(document.getElementById('ew-book').value),
               english: en,
               vietnamese: vi,
@@ -3972,7 +4012,17 @@ function doPost(e) {
               partOfSpeech: document.getElementById('ew-pos').value.trim(),
               example: document.getElementById('ew-ex').value.trim(),
               exampleTranslation: document.getElementById('ew-ex-vi').value.trim()
-            });
+            };
+            closeModal();
+            if (skipRender) {
+              const idx = state.words.findIndex(x => x.id === word.id);
+              if (idx >= 0) Object.assign(state.words[idx], patch, { updatedAt: Date.now() });
+              saveLocalFallback();
+            } else {
+              await Store.updateWord(word.id, patch);
+            }
+            const updatedWord = { ...word, ...patch };
+            if (typeof onSaved === 'function') onSaved(updatedWord);
             showToast(`Đã cập nhật "${en}"`);
           };
         });
@@ -4519,30 +4569,26 @@ function doPost(e) {
         ];
 
         const segments = [];
-        const vietnameseSegments = [];
+        const offlineVnSentences = [];
         const blanks = [];
+        const fullEnglishParts = [];
         let carry = '';
-        let vnCarry = '';
         sel.forEach((w, i) => {
           const eng = (w.english || '').trim();
+          const vnShort = String(w.vietnamese || '').split(/[,;]/)[0].trim() || eng;
           const ex = (w.example || '').trim();
           const exVi = (w.exampleTranslation || '').trim();
-          let pre = '', suf = '', vPre = '', vSuf = '';
+          let pre = '', suf = '', vnSentence = '';
           const wordRe = eng ? new RegExp(`\\b${escapeRe(eng)}\\b`, 'i') : null;
           const match = ex && wordRe ? ex.match(wordRe) : null;
           if (match && match.index != null) {
             pre = ex.slice(0, match.index);
             suf = ex.slice(match.index + match[0].length);
             if (!/[.!?]$/.test(suf.trim())) suf += '.';
-            if (exVi) {
-              vPre = `${exVi} — (`;
-              vSuf = ').';
-            } else {
-              vPre = 'Trong câu ví dụ này, từ cần điền mang nghĩa là ';
-              vSuf = '.';
-            }
+            vnSentence = exVi || '';
           } else {
             const pos = (w.partOfSpeech || '').toLowerCase();
+            let vPre = '', vSuf = '';
             if (pos.includes('adv')) {
               [pre, suf] = advTemplates[i % advTemplates.length];
               [vPre, vSuf] = vnAdv[i % vnAdv.length];
@@ -4556,19 +4602,33 @@ function doPost(e) {
               [pre, suf] = nounTemplates[i % nounTemplates.length];
               [vPre, vSuf] = vnNoun[i % vnNoun.length];
             }
+            vnSentence = `${vPre}${vnShort}${vSuf}`;
           }
           segments.push(i === 0 ? pre : `${carry} ${pre}`);
-          vietnameseSegments.push(i === 0 ? vPre : `${vnCarry} ${vPre}`);
+          fullEnglishParts.push(`${pre}${eng}${suf}`);
+          if (vnSentence) offlineVnSentences.push(vnSentence);
           carry = suf;
-          vnCarry = vSuf;
           blanks.push({ index: i + 1, wordId: w.id, answerEnglish: eng, hintVietnamese: w.vietnamese, ipa: w.ipa });
         });
         segments.push(carry);
-        vietnameseSegments.push(vnCarry);
+
+        const fullEnglish = fullEnglishParts.join(' ').replace(/\s{2,}/g, ' ').trim();
+        let vietnameseTranslation = '';
+        try {
+          vietnameseTranslation = await Store.translateToVietnamese(fullEnglish);
+        } catch (_) {
+          vietnameseTranslation = '';
+        }
+        if (!vietnameseTranslation) {
+          vietnameseTranslation = offlineVnSentences.length === sel.length
+            ? offlineVnSentences.join(' ')
+            : `Nghĩa các chỗ trống: ${blanks.map(b => `(${b.index}) ${b.hintVietnamese}`).join(' · ')}`;
+        }
+
         ps.cloze = {
           title: `Đoạn văn luyện tập (${sel.length} chỗ trống)`,
           segments,
-          vietnameseSegments,
+          vietnameseTranslation,
           blanks,
           wordBank: sel.map(w => w.english).sort(() => Math.random() - 0.5),
           vietnameseSummary: blanks.map(b => `(${b.index}) ${b.hintVietnamese}`).join(' · ')
@@ -5928,38 +5988,31 @@ function doPost(e) {
             </div>
           `;
         } else if (cfg.mode === 'dictation') {
+          const normDict = (s) => String(s || '').trim().replace(/\s+/g, ' ');
           const dictVal = (ps.dictInputsByIdx || {})[ps.index] || '';
           const dictChecked = (ps.dictCheckedByIdx || {})[ps.index] ?? null;
           const isChecked = dictChecked !== null;
           const cardCls = isChecked ? (dictChecked ? 'ps-card-correct' : 'ps-card-wrong') : '';
           const inputCls = isChecked ? (dictChecked ? 'is-correct' : 'is-wrong') : '';
           const promptColor = isChecked ? (dictChecked ? 'color: var(--success);' : 'color: var(--danger);') : '';
+          const expectedLen = normDict(w.english).length;
+          const typedLen = normDict(dictVal).length;
           body = `
             <div class="dc-peek-banner" id="dc-peek-banner" aria-live="polite">${ICONS.eye}<span id="dc-peek-text">${esc(w.english)}</span></div>
-            <div class="col ${animCls}" style="gap: 11px;">
-              <div class="card col ps-card-block ${cardCls}" style="align-items: center; text-align: center; padding: 20px 16px; gap: 10px;">
-                <div style="font-size: 1.5rem; font-weight: 800; line-height: 1.3; ${promptColor}">${esc(w.vietnamese || w.english)}</div>
-                ${cfg.showIpa && w.ipa ? `<div class="small" style="color: var(--primary); font-weight: 600;">${esc(w.ipa)}</div>` : ''}
-                <div class="row" style="margin: 2px 0; gap: 10px;">
-                  <button class="btn btn-primary" id="dc-play">${ICONS.volume} Nghe từ</button>
-                  <button class="btn btn-outline" id="dc-slow">Chậm</button>
-                </div>
-                <div class="dc-input-row">
-                  <input class="input ${inputCls}" id="dc-input" style="flex: 1; text-align: center; font-size: 1.08rem; font-weight: 700;" value="${esc(dictVal)}" ${isChecked ? 'readonly' : ''} autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Đáp án nghe chép" />
-                  <button type="button" class="dc-eye-btn" id="dc-peek" title="Xem nhanh đáp án trong 2 giây" aria-label="Xem nhanh đáp án trong 2 giây">${ICONS.eye}</button>
-                </div>
-                ${isChecked ? `
-                  <div class="ps-feedback-box ${dictChecked ? 'ok' : 'bad'}">
-                    ${dictChecked ? 'Chính xác!' : `Chưa đúng — Đáp án đúng: ${esc(w.english)}`}
-                  </div>
-                  <button class="btn btn-primary" id="dc-next" style="width: 100%;">${ps.index + 1 >= words.length ? 'Hoàn thành' : 'Từ tiếp theo'}</button>
-                ` : `
-                  <div class="row" style="width: 100%; justify-content: center; gap: 10px;">
-                    <button class="btn btn-outline" id="dc-hint">Gợi ý chữ</button>
-                    <button class="btn btn-primary" id="dc-check">Kiểm tra</button>
-                  </div>
-                `}
+            <div class="col ${animCls}" id="dc-stage-col" style="gap: 12px; padding-bottom: 76px;">
+              <div class="card col ps-card-block ${cardCls}" id="dc-prompt-card" style="align-items: center; text-align: center; padding: 22px 18px; gap: 8px;">
+                <div id="dc-meaning" style="font-size: 1.5rem; font-weight: 800; line-height: 1.3; ${promptColor}">${esc(w.vietnamese || w.english)}</div>
+                <div id="dc-ipa" class="small" style="color: var(--primary); font-weight: 600; ${cfg.showIpa && w.ipa ? '' : 'display:none;'}">${esc(w.ipa || '')}</div>
               </div>
+              <div class="dc-input-wrap">
+                <input class="input ${inputCls}" id="dc-input" style="flex: 1; text-align: center; font-size: 1.08rem; font-weight: 700;" value="${esc(dictVal)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="Đáp án nghe chép" />
+                <span class="dc-len-badge" id="dc-len-badge">${typedLen}/${expectedLen}</span>
+              </div>
+            </div>
+            <div class="dc-kbd-toolbar" id="dc-kbd-toolbar" role="toolbar" aria-label="Thanh công cụ chính tả">
+              <button type="button" class="dc-kbd-btn" id="dc-peek" title="Xem nhanh đáp án trong 2 giây" aria-label="Xem nhanh đáp án trong 2 giây">${ICONS.eye}</button>
+              <button type="button" class="dc-kbd-btn" id="dc-toolbar-speak" title="Nghe phát âm" aria-label="Nghe phát âm">${ICONS.volume}</button>
+              <button type="button" class="dc-kbd-btn" id="dc-toolbar-edit" title="Chỉnh sửa từ ngay tại chỗ" aria-label="Chỉnh sửa từ ngay tại chỗ">${ICONS.edit}</button>
             </div>
           `;
         } else if (cfg.mode === 'cloze' && ps.cloze) {
@@ -5977,21 +6030,20 @@ function doPost(e) {
             }
             return `<span>${esc(seg)}</span><input class="cloze-blank ${cls}" data-cloze-idx="${b.index}" value="${esc(val)}" aria-label="Chỗ trống ${b.index}" ${ps.clozeGraded ? 'readonly' : ''} />`;
           }).join('');
-          const vnSegments = Array.isArray(c.vietnameseSegments) && c.vietnameseSegments.length === c.blanks.length + 1
-            ? c.vietnameseSegments
-            : null;
-          const vnPassageHtml = vnSegments
-            ? vnSegments.map((seg, i) => {
-                const b = c.blanks[i];
-                if (!b) return `<span>${esc(seg)}</span>`;
-                const val = ps.clozeAnswers[b.index] || '';
-                let vnCls = '';
-                if (ps.clozeGraded) {
-                  vnCls = val.trim().toLowerCase() === b.answerEnglish.trim().toLowerCase() ? 'ok' : 'bad';
-                }
-                return `<span>${esc(seg)}</span><span class="cloze-vn-blank ${vnCls}">(${b.index}) ${esc(b.hintVietnamese)}</span>`;
-              }).join('')
+          const vnPassageHtml = c.vietnameseTranslation
+            ? `<span>${esc(c.vietnameseTranslation)}</span>`
             : `<span>${esc(c.vietnameseSummary || '')}</span>`;
+          const vnLegendHtml = c.blanks.map(b => {
+            const val = ps.clozeAnswers[b.index] || '';
+            let vnCls = '';
+            if (ps.clozeGraded) {
+              vnCls = val.trim().toLowerCase() === b.answerEnglish.trim().toLowerCase() ? 'ok' : 'bad';
+            }
+            const labelText = ps.clozeGraded
+              ? `${b.hintVietnamese} — ${b.answerEnglish}`
+              : b.hintVietnamese;
+            return `<div class="small" style="display:flex; gap:6px; align-items:baseline;"><span class="cloze-vn-blank ${vnCls}">(${b.index})</span><span>${esc(labelText)}</span></div>`;
+          }).join('');
           const clozeCardCls = ps.clozeGraded
             ? (clozeOkCount === c.blanks.length ? 'ps-card-correct' : 'ps-card-wrong')
             : '';
@@ -6011,8 +6063,11 @@ function doPost(e) {
                       <div class="section-title" style="color: var(--primary); flex: 1;">Bản dịch đoạn văn</div>
                       <button type="button" class="cloze-flip-btn" id="cl-flip-to-en">Đoạn gốc</button>
                     </div>
-                    <div style="line-height: 2.0; font-size: 1rem;">${vnPassageHtml}</div>
-                    ${c.vietnameseSummary ? `<div class="small muted" style="padding-top: 8px; border-top: 1px solid var(--border);">${esc(c.vietnameseSummary)}</div>` : ''}
+                    <div style="line-height: 1.85; font-size: 1rem;">${vnPassageHtml}</div>
+                    <div class="col" style="gap: 6px; padding-top: 10px; border-top: 1px solid var(--border);">
+                      <div class="xs muted" style="font-weight: 700;">Nghĩa các chỗ trống:</div>
+                      ${vnLegendHtml}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -6052,6 +6107,25 @@ function doPost(e) {
             clearTimeout(window.__dcPeekTimer);
             window.__dcPeekTimer = null;
           }
+          if (window.__dcAdvanceTimer) {
+            clearTimeout(window.__dcAdvanceTimer);
+            window.__dcAdvanceTimer = null;
+          }
+          if (window.__dcViewportCleanup) {
+            window.__dcViewportCleanup();
+            window.__dcViewportCleanup = null;
+          }
+        };
+
+        const cleanupDictTimersOnly = () => {
+          if (window.__dcPeekTimer) {
+            clearTimeout(window.__dcPeekTimer);
+            window.__dcPeekTimer = null;
+          }
+          if (window.__dcAdvanceTimer) {
+            clearTimeout(window.__dcAdvanceTimer);
+            window.__dcAdvanceTimer = null;
+          }
         };
 
         document.getElementById('ps-exit').onclick = () => {
@@ -6062,12 +6136,21 @@ function doPost(e) {
           render();
         };
 
+        let syncDictationInPlace = null;
+
         const goPrev = () => {
-          clearPendingFcAdvance();
           if (ps.index <= 0) return;
           ps.index--;
           ps.navDir = 'prev';
           ps.flipped = false;
+          if (cfg.mode === 'dictation' && typeof syncDictationInPlace === 'function') {
+            cleanupDictTimersOnly();
+            if (runMode === 'initial') Store.savePracticeDraft();
+            syncDictationInPlace(true);
+            if (cfg.autoPlay && words[ps.index]) speakText(words[ps.index].english, cfg);
+            return;
+          }
+          clearPendingFcAdvance();
           if (cfg.mode === 'quiz') prepareQuizOptions(ps.index);
           if (runMode === 'initial') Store.savePracticeDraft();
           render();
@@ -6075,11 +6158,18 @@ function doPost(e) {
         };
 
         const goNext = async () => {
-          clearPendingFcAdvance();
           if (ps.index + 1 < words.length) {
             ps.index++;
             ps.navDir = 'next';
             ps.flipped = false;
+            if (cfg.mode === 'dictation' && typeof syncDictationInPlace === 'function') {
+              cleanupDictTimersOnly();
+              if (runMode === 'initial') Store.savePracticeDraft();
+              syncDictationInPlace(true);
+              if (cfg.autoPlay && words[ps.index]) speakText(words[ps.index].english, cfg);
+              return;
+            }
+            clearPendingFcAdvance();
             if (cfg.mode === 'quiz') prepareQuizOptions(ps.index);
             if (runMode === 'initial') Store.savePracticeDraft();
             render();
@@ -6089,6 +6179,7 @@ function doPost(e) {
               || (cfg.mode === 'quiz' && ps.quizPickedByIdx[ps.index] != null)
               || (cfg.mode === 'dictation' && ps.dictCheckedByIdx[ps.index] != null);
             if (currentAnswered) {
+              clearPendingFcAdvance();
               await finishSession();
             }
           }
@@ -6098,7 +6189,7 @@ function doPost(e) {
           const mainArea = document.getElementById('main-area');
           const handleEmptyTap = (e) => {
             if (!state.practiceSession || state.practiceSession !== ps || ps.done) return;
-            if (e.target.closest('button, input, textarea, select, label, a, .quiz-opt, .flashcard-stage, .ps-card-block, .row-between')) {
+            if (e.target.closest('button, input, textarea, select, label, a, .quiz-opt, .flashcard-stage, .ps-card-block, .row-between, .dc-kbd-toolbar, .dc-input-wrap')) {
               return;
             }
             const rect = (mainArea || root).getBoundingClientRect();
@@ -6161,56 +6252,205 @@ function doPost(e) {
           });
           document.getElementById('qz-next')?.addEventListener('click', () => goNext());
         } else if (cfg.mode === 'dictation') {
-          document.getElementById('dc-play').onclick = () => speakText(w.english, cfg);
-          document.getElementById('dc-slow').onclick = () => speakText(w.english, { ...cfg, rate: 0.68 });
-          document.getElementById('dc-peek')?.addEventListener('click', (e) => {
+          const normDict = (s) => String(s || '').trim().replace(/\s+/g, ' ');
+          const inp = document.getElementById('dc-input');
+          const toolbar = document.getElementById('dc-kbd-toolbar');
+
+          const syncToolbarAboveKeyboard = () => {
+            if (!toolbar) return;
+            const vv = window.visualViewport;
+            if (vv) {
+              const kbOffset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+              toolbar.style.setProperty('--dc-kb-offset', `${Math.round(kbOffset)}px`);
+              toolbar.classList.toggle('kb-open', kbOffset > 40);
+            }
+          };
+          if (window.__dcViewportCleanup) window.__dcViewportCleanup();
+          if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', syncToolbarAboveKeyboard);
+            window.visualViewport.addEventListener('scroll', syncToolbarAboveKeyboard);
+            syncToolbarAboveKeyboard();
+            window.__dcViewportCleanup = () => {
+              window.visualViewport?.removeEventListener('resize', syncToolbarAboveKeyboard);
+              window.visualViewport?.removeEventListener('scroll', syncToolbarAboveKeyboard);
+            };
+          }
+
+          const hidePeekBanner = () => {
+            if (window.__dcPeekTimer) { clearTimeout(window.__dcPeekTimer); window.__dcPeekTimer = null; }
+            document.getElementById('dc-peek-banner')?.classList.remove('show');
+            document.getElementById('dc-peek')?.classList.remove('active');
+          };
+
+          // In-place DOM sync so <input id="dc-input"> is NEVER unmounted and iOS/mobile keyboard stays open across questions
+          syncDictationInPlace = (refocus = false) => {
+            const curWord = words[ps.index];
+            if (!curWord) return;
+            hidePeekBanner();
+            ps.correct = computeCorrectCount();
+            const headerSub = root.querySelector('.row-between .xs.muted');
+            if (headerSub) headerSub.textContent = `Câu ${ps.index + 1} / ${words.length}`;
+            const headerBadge = root.querySelector('.badge.primary');
+            if (headerBadge) headerBadge.textContent = `Đúng ${ps.correct}`;
+            const progFill = root.querySelector('.progress-fill');
+            if (progFill) progFill.style.width = `${Math.round(((ps.index + 1) * 100) / words.length)}%`;
+
+            const checkedVal = ps.dictCheckedByIdx[ps.index] ?? null;
+            const isChecked = checkedVal !== null;
+            const curInput = ps.dictInputsByIdx[ps.index] || '';
+            const cardEl = document.getElementById('dc-prompt-card');
+            const meaningEl = document.getElementById('dc-meaning');
+            const ipaEl = document.getElementById('dc-ipa');
+            const lenEl = document.getElementById('dc-len-badge');
+            const peekTextEl = document.getElementById('dc-peek-text');
+
+            if (cardEl) {
+              cardEl.classList.remove('ps-card-correct', 'ps-card-wrong');
+              if (isChecked) cardEl.classList.add(checkedVal ? 'ps-card-correct' : 'ps-card-wrong');
+            }
+            if (meaningEl) {
+              meaningEl.textContent = curWord.vietnamese || curWord.english;
+              meaningEl.style.color = isChecked ? (checkedVal ? 'var(--success)' : 'var(--danger)') : '';
+            }
+            if (ipaEl) {
+              ipaEl.textContent = curWord.ipa || '';
+              ipaEl.style.display = (cfg.showIpa && curWord.ipa) ? '' : 'none';
+            }
+            if (peekTextEl) peekTextEl.textContent = curWord.english;
+            if (inp) {
+              if (inp.value !== curInput) inp.value = curInput;
+              inp.classList.remove('is-correct', 'is-wrong');
+              if (isChecked) inp.classList.add(checkedVal ? 'is-correct' : 'is-wrong');
+              if (refocus) {
+                inp.focus({ preventScroll: true });
+              }
+            }
+            if (lenEl) {
+              lenEl.textContent = `${normDict(curInput).length}/${normDict(curWord.english).length}`;
+              lenEl.style.color = isChecked ? (checkedVal ? 'var(--success)' : 'var(--danger)') : 'var(--muted)';
+            }
+          };
+
+          const evaluateCurrent = (rawValue) => {
+            if (ps.dictCheckedByIdx[ps.index] != null) return;
+            const curWord = words[ps.index];
+            if (!curWord) return;
+            const typed = normDict(rawValue);
+            const expected = normDict(curWord.english);
+            if (!typed) return;
+            const ok = typed.toLowerCase() === expected.toLowerCase();
+            const evaluatedIdx = ps.index;
+            ps.dictCheckedByIdx[evaluatedIdx] = ok;
+            syncDictationInPlace(false);
+            if (window.__dcAdvanceTimer) clearTimeout(window.__dcAdvanceTimer);
+            window.__dcAdvanceTimer = setTimeout(() => {
+              window.__dcAdvanceTimer = null;
+              if (state.practiceSession === ps && !ps.done && ps.index === evaluatedIdx) {
+                goNext();
+              }
+            }, ok ? 750 : 950);
+          };
+
+          const keepPinnedFocus = (e) => {
             e.preventDefault();
+          };
+          const peekBtn = document.getElementById('dc-peek');
+          const speakBtn = document.getElementById('dc-toolbar-speak');
+          const editBtn = document.getElementById('dc-toolbar-edit');
+          peekBtn?.addEventListener('mousedown', keepPinnedFocus);
+          speakBtn?.addEventListener('mousedown', keepPinnedFocus);
+
+          peekBtn?.addEventListener('click', (e) => {
+            e.preventDefault();
+            const curWord = words[ps.index];
             const banner = document.getElementById('dc-peek-banner');
-            const eyeBtn = document.getElementById('dc-peek');
             const textEl = document.getElementById('dc-peek-text');
-            if (!banner) return;
-            if (textEl) textEl.textContent = w.english;
+            if (!banner || !curWord) return;
+            if (textEl) textEl.textContent = curWord.english;
             if (window.__dcPeekTimer) clearTimeout(window.__dcPeekTimer);
             banner.classList.add('show');
-            eyeBtn?.classList.add('active');
+            peekBtn.classList.add('active');
             window.__dcPeekTimer = setTimeout(() => {
               banner.classList.remove('show');
-              eyeBtn?.classList.remove('active');
+              peekBtn.classList.remove('active');
               window.__dcPeekTimer = null;
             }, 2000);
+            inp?.focus({ preventScroll: true });
           });
-          const inp = document.getElementById('dc-input');
-          // Keep question card pinned cleanly at top when virtual keyboard opens on iOS/mobile
-          inp.onfocus = () => {
-            const keepPinned = () => {
-              window.scrollTo(0, 0);
-              const mainEl = document.querySelector('.main-area');
-              if (mainEl) mainEl.scrollTop = 0;
+
+          speakBtn?.addEventListener('click', (e) => {
+            e.preventDefault();
+            const curWord = words[ps.index];
+            if (curWord) speakText(curWord.english, cfg);
+            inp?.focus({ preventScroll: true });
+          });
+
+          editBtn?.addEventListener('click', (e) => {
+            e.preventDefault();
+            cleanupDictTimersOnly();
+            const curWord = words[ps.index];
+            if (!curWord) return;
+            const prevEnglish = curWord.english;
+            openEditWordModal(curWord, {
+              skipRender: true,
+              onSaved: (updated) => {
+                words[ps.index] = updated;
+                ps.words = words;
+                if (Array.isArray(ps.originalWords)) {
+                  ps.originalWords = ps.originalWords.map(item => item.id === updated.id ? updated : item);
+                }
+                if (normDict(updated.english).toLowerCase() !== normDict(prevEnglish).toLowerCase()) {
+                  delete ps.dictCheckedByIdx[ps.index];
+                  ps.dictInputsByIdx[ps.index] = '';
+                }
+                syncDictationInPlace(true);
+              },
+              onClosed: () => {
+                inp?.focus({ preventScroll: true });
+              }
+            });
+          });
+
+          if (inp) {
+            inp.onfocus = () => {
+              const keepPinned = () => {
+                window.scrollTo(0, 0);
+                const mainEl = document.querySelector('.main-area');
+                if (mainEl) mainEl.scrollTop = 0;
+                syncToolbarAboveKeyboard();
+              };
+              requestAnimationFrame(keepPinned);
+              setTimeout(keepPinned, 80);
+              setTimeout(keepPinned, 220);
             };
-            requestAnimationFrame(keepPinned);
-            setTimeout(keepPinned, 80);
-            setTimeout(keepPinned, 220);
-          };
-          inp.oninput = () => {
-            if (ps.dictCheckedByIdx[ps.index] != null) return;
-            ps.dictInputsByIdx[ps.index] = inp.value;
-          };
-          const doCheck = () => {
-            if (ps.dictCheckedByIdx[ps.index] != null) return;
-            const curVal = ps.dictInputsByIdx[ps.index] || '';
-            if (!curVal.trim()) return;
-            ps.dictCheckedByIdx[ps.index] = curVal.trim().toLowerCase() === w.english.trim().toLowerCase();
-            render();
-          };
-          inp.onkeydown = (e) => { if (e.key === 'Enter' && ps.dictCheckedByIdx[ps.index] == null) doCheck(); };
-          document.getElementById('dc-hint')?.addEventListener('click', () => {
-            const target = w.english.trim();
-            const curVal = ps.dictInputsByIdx[ps.index] || '';
-            ps.dictInputsByIdx[ps.index] = target.slice(0, Math.min(target.length, curVal.length + 1));
-            render();
-          });
-          document.getElementById('dc-check')?.addEventListener('click', doCheck);
-          document.getElementById('dc-next')?.addEventListener('click', () => goNext());
+            inp.oninput = () => {
+              if (ps.dictCheckedByIdx[ps.index] != null) {
+                inp.value = ps.dictInputsByIdx[ps.index] || '';
+                return;
+              }
+              const curWord = words[ps.index];
+              if (!curWord) return;
+              ps.dictInputsByIdx[ps.index] = inp.value;
+              const typed = normDict(inp.value);
+              const expected = normDict(curWord.english);
+              const lenEl = document.getElementById('dc-len-badge');
+              if (lenEl) lenEl.textContent = `${typed.length}/${expected.length}`;
+              if (expected.length > 0 && typed.length >= expected.length) {
+                evaluateCurrent(inp.value);
+              }
+            };
+            inp.onkeydown = (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                if (ps.dictCheckedByIdx[ps.index] == null) {
+                  evaluateCurrent(inp.value);
+                } else {
+                  goNext();
+                }
+              }
+            };
+            requestAnimationFrame(() => inp.focus({ preventScroll: true }));
+          }
         } else if (cfg.mode === 'cloze' && ps.cloze) {
           document.getElementById('cl-flip-to-vn')?.addEventListener('click', () => {
             ps.clozeFlipped = true;
@@ -6653,6 +6893,15 @@ function doPost(e) {
               <span class="muted" style="width: 20px; height: 20px; display: grid; place-items: center;">${ICONS.chevRight}</span>
             </button>
 
+            <button type="button" class="settings-row" id="set-row-reset-calendar">
+              <span class="settings-row-icon">${ICONS.calendar}</span>
+              <span class="grow">
+                <div class="section-title" style="font-size: 1rem;">Đặt lại lịch</div>
+                <div class="small muted">Xóa toàn bộ lịch sử hoạt động trước đó</div>
+              </span>
+              <span class="muted" style="width: 20px; height: 20px; display: grid; place-items: center;">${ICONS.chevRight}</span>
+            </button>
+
             <button type="button" class="settings-row" id="set-row-version">
               <span class="settings-row-icon">${ICONS.catInfo}</span>
               <span class="grow">
@@ -6668,7 +6917,29 @@ function doPost(e) {
         document.getElementById('set-row-sheet').onclick = openGoogleSheetModal;
         document.getElementById('set-row-voice').onclick = openVoiceModal;
         document.getElementById('set-row-backup').onclick = openBackupModal;
+        document.getElementById('set-row-reset-calendar').onclick = openResetCalendarModal;
         document.getElementById('set-row-version').onclick = openVersionModal;
+      }
+
+      function openResetCalendarModal() {
+        openModal('Đặt lại lịch hoạt động?', `
+          <div class="col" style="gap: 14px;">
+            <div class="small muted" style="line-height: 1.55;">
+              Thao tác này sẽ xóa toàn bộ lịch sử học tập và hoạt động trước đó trên lịch. Từ vựng và sách của bạn vẫn được giữ nguyên.
+            </div>
+            <div class="row-between" style="gap: 10px;">
+              <button type="button" class="btn btn-outline" id="rc-cancel" style="flex: 1;">Hủy</button>
+              <button type="button" class="btn" id="rc-confirm" style="flex: 1; background: var(--danger); color: #fff; border-color: var(--danger);">Xóa hoạt động</button>
+            </div>
+          </div>
+        `, () => {
+          document.getElementById('rc-cancel').onclick = closeModal;
+          document.getElementById('rc-confirm').onclick = async () => {
+            closeModal();
+            await Store.clearActivityLogs();
+            showToast('Đã đặt lại lịch và xóa toàn bộ hoạt động trước đó');
+          };
+        });
       }
 
       function openAppearanceModal() {

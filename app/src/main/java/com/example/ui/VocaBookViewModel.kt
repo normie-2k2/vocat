@@ -415,6 +415,13 @@ class VocaBookViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun resetActivityCalendar() {
+        viewModelScope.launch {
+            repository.clearAllActivityLogs()
+            showMessage("Đã đặt lại lịch và xóa toàn bộ hoạt động trước đó")
+        }
+    }
+
     fun savePracticeDraft(draft: SavedPracticeDraft) {
         viewModelScope.launch {
             preferencesRepository.setSavedPracticeDraftJson(draft.toJson())

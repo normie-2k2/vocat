@@ -204,26 +204,32 @@ class LocalSampleAiVocabularyRepository(
             "englishPassage" to Schema.string(
                 description = "A meaningful, cohesive, grammatically accurate English paragraph containing every target vocabulary word in its exact given form, where each target word is replaced by its numbered placeholder {{1}}, {{2}}, ... {{N}}."
             ),
-            "vietnamesePassage" to Schema.string(
-                description = "A smooth, natural Vietnamese translation of the entire English paragraph, placing the matching placeholder {{1}}, {{2}}, ... {{N}} where each corresponding target word meaning appears."
+            "vietnameseTranslation" to Schema.string(
+                description = "A complete, fluent, natural, accurate Vietnamese translation of the ENTIRE completed English paragraph (with every target word translated naturally into Vietnamese in context; DO NOT include {{1}} placeholders, brackets, or untranslated English target words)."
             ),
-            "blankVietnameseHints" to Schema.array(
-                items = Schema.string(),
-                description = "Contextual Vietnamese meaning for each blank 1..N in ascending order."
+            "blankHints" to Schema.array(
+                items = Schema.obj(
+                    properties = mapOf(
+                        "slot" to Schema.integer(description = "The 1-based placeholder number from the input vocabulary list (e.g. 1, 2, 3)."),
+                        "vietnamese" to Schema.string(description = "Short, accurate contextual Vietnamese meaning of this target word in the passage.")
+                    )
+                ),
+                description = "Contextual Vietnamese meaning for each numbered vocabulary slot."
             )
         ),
-        optionalProperties = listOf("blankVietnameseHints")
+        optionalProperties = listOf("blankHints")
     )
 
     private val clozeSystemInstruction = content {
         text(
             """
-            You are an expert English language teacher creating fill-in-the-blank (cloze) reading passages for Vietnamese learners.
-            Rules:
-            1. Write ONE cohesive, meaningful, natural, and strictly grammatically correct English paragraph (a short realistic story or everyday mini-article).
-            2. Every single target word MUST fit naturally and grammatically in its EXACT given form/spelling (do NOT require conjugation, pluralization, or changing the word's spelling; construct the surrounding grammar so the exact given word form is 100% grammatically correct).
-            3. Replace each target word in englishPassage with its exact placeholder {{1}}, {{2}}, ..., {{N}} matching its numbered index in the list. Use each placeholder exactly once. Never write the raw target English word next to its placeholder.
-            4. Write a smooth, natural, accurate Vietnamese translation of the entire paragraph in vietnamesePassage, placing the same placeholders {{1}}, {{2}}, ..., {{N}} at the exact positions of the corresponding translated words (do not write the Vietnamese meaning text right beside the placeholder; the app renders the meaning inside each placeholder).
+            You are an expert English-Vietnamese language teacher creating fill-in-the-blank (cloze) reading passages for Vietnamese learners.
+            Follow these rules strictly:
+            1. Write ONE cohesive, meaningful, natural, and strictly grammatically correct English paragraph (3 to 6 sentences) about a realistic everyday topic or short story.
+            2. Every target word MUST fit naturally and grammatically in its EXACT given form and spelling (do NOT require conjugation, pluralization, or changing spelling; design each sentence so the exact given form is 100% grammatically right).
+            3. In englishPassage, replace each target word with its exact numbered placeholder {{1}}, {{2}}, ..., {{N}} matching its number in the input list. Use each placeholder exactly once. Never leave the raw English target word next to its placeholder.
+            4. In vietnameseTranslation, write a COMPLETE, smooth, natural, faithful Vietnamese translation of the ENTIRE completed English paragraph (after mentally filling in all target words). NEVER put {{1}}, {{2}}, brackets, blank lines, or raw English target words inside vietnameseTranslation. Every sentence in englishPassage MUST be accurately translated in vietnameseTranslation.
+            5. In blankHints, provide the short contextual Vietnamese meaning for each numbered slot {"slot": k, "vietnamese": "..."}.
             """.trimIndent()
         )
     }
@@ -316,7 +322,8 @@ class LocalSampleAiVocabularyRepository(
             Requirements:
             - Cohesive story or real-world paragraph with natural flow (3 to 6 sentences).
             - Use every placeholder {{1}} through {{${selected.size}}} exactly once in englishPassage.
-            - Provide a natural Vietnamese translation in vietnamesePassage using the matching placeholders {{1}}..{{${selected.size}}}.
+            - In vietnameseTranslation, provide a COMPLETE, natural, fluent Vietnamese translation of the ENTIRE completed English passage (no {{1}} placeholders, no raw English words left untranslated).
+            - In blankHints, list {"slot": number, "vietnamese": "contextual meaning"} for each slot 1..${selected.size}.
             - Return valid JSON matching the schema.
         """.trimIndent()
 
@@ -331,6 +338,28 @@ class LocalSampleAiVocabularyRepository(
             buffer.toString()
         }
 
+        val parsed = parseGeminiClozeJson(jsonString, selected)
+        if (parsed.vietnameseTranslation.isNotBlank()) {
+            return parsed
+        }
+
+        // Fallback if model unexpectedly returned empty vietnameseTranslation: translate the full completed English passage
+        val fullEnglish = buildString {
+            parsed.segments.forEachIndexed { idx, seg ->
+                append(seg)
+                parsed.blanks.getOrNull(idx)?.let { append(it.answerEnglish) }
+            }
+        }.trim()
+        val translatedFallback = runCatching {
+            googleTranslateService.translateSentenceToVietnamese(fullEnglish)
+        }.getOrDefault("")
+        return parsed.copy(vietnameseTranslation = translatedFallback)
+    }
+
+    internal fun parseGeminiClozeJson(
+        jsonString: String,
+        selected: List<WordEntity>
+    ): ClozePassageResult {
         if (jsonString.isBlank()) {
             throw IllegalStateException("Gemini trả về nội dung trống. Vui lòng thử lại.")
         }
@@ -340,14 +369,26 @@ class LocalSampleAiVocabularyRepository(
             "Reading Cloze (${selected.size} từ cần điền)"
         }
         val englishPassage = json.optString("englishPassage").trim()
-        val vietnamesePassageRaw = json.optString("vietnamesePassage").trim()
-        val hintsArray = json.optJSONArray("blankVietnameseHints")
+        val vietnameseRaw = json.optString("vietnameseTranslation").trim()
+            .ifBlank { json.optString("vietnamesePassage").trim() }
+
         val aiHintsByOriginalIdx = mutableMapOf<Int, String>()
+        val hintsArray = json.optJSONArray("blankHints") ?: json.optJSONArray("blankVietnameseHints")
         if (hintsArray != null) {
             for (i in 0 until hintsArray.length()) {
-                val hint = hintsArray.optString(i).trim()
-                if (hint.isNotEmpty()) {
-                    aiHintsByOriginalIdx[i + 1] = hint
+                val obj = hintsArray.optJSONObject(i)
+                if (obj != null) {
+                    val slot = obj.optInt("slot", -1)
+                    val vn = obj.optString("vietnamese").trim()
+                        .ifBlank { obj.optString("meaning").trim() }
+                    if (slot in 1..selected.size && vn.isNotEmpty()) {
+                        aiHintsByOriginalIdx[slot] = vn
+                    }
+                } else {
+                    val plain = hintsArray.optString(i).trim()
+                    if (plain.isNotEmpty()) {
+                        aiHintsByOriginalIdx[i + 1] = plain
+                    }
                 }
             }
         }
@@ -356,57 +397,80 @@ class LocalSampleAiVocabularyRepository(
             throw IllegalStateException("Gemini chưa tạo được đoạn văn tiếng Anh. Vui lòng thử lại.")
         }
 
-        val markerRegex = Regex("\\{\\{\\s*(\\d+)\\s*\\}\\}")
+        val markerRegex = Regex("\\{\\{\\s*(\\d+)\\s*\\}\\}|\\{\\s*(\\d+)\\s*\\}|\\[\\s*(\\d+)\\s*\\]")
         val matches = markerRegex.findAll(englishPassage).toList()
 
         val segments = mutableListOf<String>()
         val blanks = mutableListOf<ClozeBlank>()
-        val originalToNewIndex = mutableMapOf<Int, Int>()
+        val originalToBlank = mutableMapOf<Int, ClozeBlank>()
         val usedWordIds = hashSetOf<Long>()
+        val currentSegment = StringBuilder()
         var cursor = 0
 
         for (match in matches) {
-            val origNum = match.groupValues[1].toIntOrNull() ?: continue
-            val word = selected.getOrNull(origNum - 1) ?: continue
-            if (!usedWordIds.add(word.id)) {
-                continue
+            val origNum = (1..3).firstNotNullOfOrNull { g ->
+                match.groupValues.getOrNull(g)?.takeIf { it.isNotEmpty() }?.toIntOrNull()
             }
-            segments.add(englishPassage.substring(cursor, match.range.first))
+            val word = origNum?.let { selected.getOrNull(it - 1) }
+
+            currentSegment.append(englishPassage.substring(cursor, match.range.first))
             cursor = match.range.last + 1
-            val newIdx = blanks.size + 1
-            originalToNewIndex[origNum] = newIdx
-            val resolvedHint = aiHintsByOriginalIdx[origNum]?.ifBlank { null }
-                ?: word.vietnamese.trim().ifBlank { word.english.trim() }
-            blanks.add(
-                ClozeBlank(
+
+            if (origNum != null && word != null && usedWordIds.add(word.id)) {
+                segments.add(currentSegment.toString())
+                currentSegment.clear()
+                val newIdx = blanks.size + 1
+                val resolvedHint = aiHintsByOriginalIdx[origNum]?.ifBlank { null }
+                    ?: word.vietnamese.trim().ifBlank { word.english.trim() }
+                val blank = ClozeBlank(
                     index = newIdx,
                     wordId = word.id,
                     answerEnglish = word.english.trim(),
                     hintVietnamese = resolvedHint,
                     ipa = word.ipa.trim()
                 )
-            )
+                blanks.add(blank)
+                originalToBlank[origNum] = blank
+            } else if (word != null) {
+                // Duplicate marker: inline the plain word so raw {{k}} never leaks into UI
+                currentSegment.append(word.english.trim())
+            }
         }
-        segments.add(englishPassage.substring(cursor))
+        currentSegment.append(englishPassage.substring(cursor))
+        segments.add(currentSegment.toString())
 
         if (blanks.isEmpty()) {
             throw IllegalStateException("Đoạn văn từ Gemini chưa chứa chỗ trống hợp lệ. Vui lòng thử lại.")
         }
 
-        // Remap {{origNum}} markers in vietnamesePassage to match the sequential blank index 1..blanks.size
-        val remappedVnPassage = if (vietnamesePassageRaw.isNotBlank()) {
-            markerRegex.replace(vietnamesePassageRaw) { m ->
-                val origNum = m.groupValues[1].toIntOrNull()
-                val mappedIdx = origNum?.let { originalToNewIndex[it] }
-                if (mappedIdx != null) {
-                    "{{$mappedIdx}}"
-                } else {
-                    val fallbackWord = origNum?.let { selected.getOrNull(it - 1) }
-                    fallbackWord?.vietnamese?.trim().orEmpty()
+        // Sanitize Vietnamese translation: replace any accidental {{k}}/{k}/[k] markers cleanly and fix punctuation spacing
+        val cleanedVietnamese = if (vietnameseRaw.isNotBlank()) {
+            val replaced = markerRegex.replace(vietnameseRaw) { m ->
+                val origNum = (1..3).firstNotNullOfOrNull { g ->
+                    m.groupValues.getOrNull(g)?.takeIf { it.isNotEmpty() }?.toIntOrNull()
                 }
+                val hint = origNum?.let { originalToBlank[it]?.hintVietnamese }
+                    ?: origNum?.let { selected.getOrNull(it - 1)?.vietnamese?.trim() }
+                hint.orEmpty()
             }
+            replaced
+                .replace(Regex("\\s{2,}"), " ")
+                .replace(Regex("\\s+([,.;:!?])"), "$1")
+                .trim()
         } else {
             ""
+        }
+
+        val fullEnglishCheck = buildString {
+            segments.forEachIndexed { idx, seg ->
+                append(seg)
+                blanks.getOrNull(idx)?.let { append(it.answerEnglish) }
+            }
+        }.trim()
+        val finalVietnamese = if (cleanedVietnamese.equals(fullEnglishCheck, ignoreCase = true)) {
+            ""
+        } else {
+            cleanedVietnamese
         }
 
         val vnHints = blanks.map { "(${it.index}) ${it.hintVietnamese}" }
@@ -415,9 +479,9 @@ class LocalSampleAiVocabularyRepository(
             title = title,
             segments = segments,
             blanks = blanks,
-            vietnameseSummary = "Gợi ý nghĩa theo chỗ trống: ${vnHints.joinToString(" · ")}",
+            vietnameseSummary = "Nghĩa các chỗ trống: ${vnHints.joinToString(" · ")}",
             vietnameseSegments = emptyList(),
-            vietnameseTranslation = remappedVnPassage,
+            vietnameseTranslation = finalVietnamese,
             wordBank = blanks.map { it.answerEnglish }.shuffled(),
             isAiGenerated = true,
             notice = null

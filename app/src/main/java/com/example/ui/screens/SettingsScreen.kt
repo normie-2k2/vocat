@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -128,6 +129,7 @@ fun SettingsScreen(
     onGenerateCsvBackup: suspend () -> String,
     onImportBackupContent: (String, Boolean) -> Unit,
     onImportExcelBytes: (ByteArray, String) -> Unit,
+    onResetActivityCalendar: () -> Unit = {},
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -140,6 +142,7 @@ fun SettingsScreen(
     var publicSheetUrlInput by remember { mutableStateOf(preferences.publicSheetUrl) }
     var appsScriptUrlInput by remember { mutableStateOf(preferences.appsScriptUrl) }
     var showAppsScriptCodeDialog by remember { mutableStateOf(false) }
+    var showResetCalendarDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(preferences.publicSheetUrl) {
         if (publicSheetUrlInput.isBlank() && preferences.publicSheetUrl.isNotBlank()) {
@@ -299,6 +302,17 @@ fun SettingsScreen(
 
             item {
                 CompactSettingsRow(
+                    icon = CatIcons.CalendarOutlined,
+                    title = "Đặt lại lịch",
+                    summary = "Xóa toàn bộ lịch sử hoạt động trước đó",
+                    testTag = "settings_row_reset_calendar",
+                    isDark = isDark,
+                    onClick = { showResetCalendarDialog = true }
+                )
+            }
+
+            item {
+                CompactSettingsRow(
                     icon = CatIcons.Info,
                     title = "Phiên bản",
                     summary = BuildConfig.VERSION_NAME,
@@ -310,6 +324,47 @@ fun SettingsScreen(
             }
 
         }
+    }
+
+    if (showResetCalendarDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetCalendarDialog = false },
+            title = {
+                Text(
+                    text = "Đặt lại lịch hoạt động?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "Thao tác này sẽ xóa toàn bộ lịch sử học tập và hoạt động trước đó trên lịch. Từ vựng và sách của bạn vẫn được giữ nguyên."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showResetCalendarDialog = false
+                        onResetActivityCalendar()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ),
+                    modifier = Modifier.testTag("reset_calendar_confirm_button")
+                ) {
+                    Text("Xóa hoạt động")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showResetCalendarDialog = false },
+                    modifier = Modifier.testTag("reset_calendar_cancel_button")
+                ) {
+                    Text("Hủy")
+                }
+            },
+            modifier = Modifier.testTag("reset_calendar_confirm_dialog")
+        )
     }
 
     // Floating ModalBottomSheet for each setting

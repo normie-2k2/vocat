@@ -331,6 +331,10 @@ class VocaBookRepository(
         )
     }
 
+    suspend fun clearAllActivityLogs() {
+        dao.clearActivityLogs()
+    }
+
     suspend fun exportJson(): String {
         return syncManager.exportToJson(
             shelves = dao.getShelvesOnce(),

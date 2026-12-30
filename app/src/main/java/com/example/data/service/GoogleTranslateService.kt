@@ -32,11 +32,11 @@ class GoogleTranslateService {
         if (cleaned.isEmpty()) return@withContext ""
         val googleResult = runCatching { fetchGoogleTranslate(cleaned).primaryMeaning.trim() }
             .getOrDefault("")
-        if (isValidVietnameseTranslation(googleResult, cleaned)) {
+        if (isValidVietnameseTranslation(googleResult, cleaned, maxLength = 2400)) {
             return@withContext googleResult
         }
         val fallback = runCatching { fetchMyMemoryTranslate(cleaned) }.getOrDefault("")
-        if (isValidVietnameseTranslation(fallback, cleaned)) fallback else ""
+        if (isValidVietnameseTranslation(fallback, cleaned, maxLength = 2400)) fallback else ""
     }
 
     suspend fun lookupEnglishToVietnamese(rawWord: String): GoogleTranslateLookup = withContext(Dispatchers.IO) {
@@ -97,9 +97,13 @@ class GoogleTranslateService {
         }
     }
 
-    private fun isValidVietnameseTranslation(candidate: String, sourceEnglish: String): Boolean {
+    private fun isValidVietnameseTranslation(
+        candidate: String,
+        sourceEnglish: String,
+        maxLength: Int = 160
+    ): Boolean {
         val c = candidate.trim()
-        if (c.isEmpty() || c.length > 160) return false
+        if (c.isEmpty() || c.length > maxLength) return false
         if (c.equals(sourceEnglish.trim(), ignoreCase = true)) return false
         val lower = c.lowercase()
         if (lower.contains("mymemory warning") || lower.contains("query length limit")) return false

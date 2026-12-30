@@ -385,6 +385,16 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                                             onCompleteSession = { title, correct, total ->
                                                 viewModel.logPracticeSession(title, correct, total)
                                             },
+                                            onUpdateWord = { updated ->
+                                                viewModel.updateWord(updated)
+                                                activePracticeSession = activePracticeSession?.let { current ->
+                                                    current.copy(
+                                                        words = current.words.map { w ->
+                                                            if (w.id == updated.id) updated else w
+                                                        }
+                                                    )
+                                                }
+                                            },
                                             onExit = {
                                                 viewModel.stopSpeaking()
                                                 viewModel.resetClozeState()
@@ -545,6 +555,7 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
                                                 onImportExcelBytes = { bytes, fileName ->
                                                     viewModel.importExcelFile(bytes, fileName)
                                                 },
+                                                onResetActivityCalendar = { viewModel.resetActivityCalendar() },
                                                 onShowMessage = { viewModel.showMessage(it) }
                                             )
                                         }
