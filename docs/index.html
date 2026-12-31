@@ -2098,6 +2098,43 @@
     .mascot-switch.on .mascot-switch-knob {
       transform: translateX(20px);
     }
+    .mascot-fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 54;
+    }
+    .mascot-fx-canvas.is-laser-active {
+      pointer-events: auto;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .mascot-toy-chip {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      left: 50%;
+      transform: translateX(-50%);
+      min-height: 48px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--text);
+      color: var(--bg);
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+      z-index: 58;
+    }
+    .mascot-toy-chip.show {
+      display: inline-flex;
+    }
   </style>
 </head>
 <body>
@@ -2108,7 +2145,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.42</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.43</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -2142,7 +2179,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.42';
+      const APP_VERSION = 'p1.0.43';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -8587,30 +8624,58 @@ function doPost(e) {
           chill: './mascot-cat-chill.png',
           smile: './mascot-pose-smile.png',
           plead: './mascot-pose-plead.png',
+          sitBlink: './mascot-pose-sit_blink.png',
+          sitTilt: './mascot-pose-sit_tilt.png',
+          sitSide: './mascot-pose-sit_side.png',
+          sitHappy: './mascot-pose-sit_happy.png',
           walk1: './mascot-pose-walk1.png',
+          walk1b: './mascot-pose-walk1b.png',
           walk2: './mascot-pose-walk2.png',
+          walk2b: './mascot-pose-walk2b.png',
           walk3: './mascot-pose-walk3.png',
+          walk3b: './mascot-pose-walk3b.png',
           walk4: './mascot-pose-walk4.png',
+          walk4b: './mascot-pose-walk4b.png',
           meow: './mascot-pose-meow.png',
           leap: './mascot-pose-leap.png',
           leapUp: './mascot-pose-leap_up.png',
           leapDown: './mascot-pose-leap_down.png',
           gallop: './mascot-pose-gallop.png',
+          gallop2: './mascot-pose-gallop2.png',
+          roll0: './mascot-pose-roll0.png',
           roll: './mascot-pose-roll.png',
           roll2: './mascot-pose-roll2.png',
+          roll3: './mascot-pose-roll3.png',
           stretch0: './mascot-pose-stretch0.png',
+          stretch0b: './mascot-pose-stretch0b.png',
           stretch1: './mascot-pose-stretch1.png',
+          stretch1b: './mascot-pose-stretch1b.png',
           stretch2: './mascot-pose-stretch2.png',
+          groom0: './mascot-pose-groom0.png',
           groom1: './mascot-pose-groom1.png',
           groom2: './mascot-pose-groom2.png',
+          groom2b: './mascot-pose-groom2b.png',
+          groom3b: './mascot-pose-groom3b.png',
           groom3: './mascot-pose-groom3.png',
           stalk1: './mascot-pose-stalk1.png',
           stalk2: './mascot-pose-stalk2.png',
-          sitSide: './mascot-pose-sit_side.png',
-          sitHappy: './mascot-pose-sit_happy.png',
+          slide1: './mascot-pose-slide1.png',
+          slide2: './mascot-pose-slide2.png',
           run: './mascot-pose-run.png'
         };
+        const WALK_CYCLE_8 = [
+          POSES.walk1, POSES.walk1b, POSES.walk2, POSES.walk2b,
+          POSES.walk3, POSES.walk3b, POSES.walk4, POSES.walk4b
+        ];
+        const GALLOP_CYCLE_4 = [POSES.gallop, POSES.gallop2, POSES.leap, POSES.run];
+        const ROLL_CYCLE_4 = [POSES.roll0, POSES.roll, POSES.roll2, POSES.roll3];
+        const STRETCH_CYCLE_5 = [POSES.stretch0, POSES.stretch0b, POSES.stretch1, POSES.stretch1b, POSES.stretch2];
+        const GROOM_CYCLE_6 = [POSES.groom0, POSES.groom1, POSES.groom2, POSES.groom2b, POSES.groom3b, POSES.groom3];
+
         let layer = null;
+        let fxCanvas = null;
+        let fxCtx = null;
+        let toyChipEl = null;
         let shadowEl = null;
         let actorEl = null;
         let spriteEl = null;
@@ -8629,27 +8694,56 @@ function doPost(e) {
         let vx = 48;
         let vy = 0;
         let facing = 1;
-        // Full lifelike cat state machine matching every behavior in the 40s video
-        let mode = 'walk'; // 'walk' | 'idle' | 'sleep' | 'zoomies' | 'stalk' | 'jump' | 'climb' | 'roll' | 'stretch' | 'groom' | 'meow' | 'drag' | 'fall' | 'docked'
-        let modeTimer = 3.2;
+        // Modes: 'idle' | 'sleep' | 'reading_rest' | 'curious' | 'chin_rub' | 'walk' | 'zoomies' | 'chase_toy' | 'stalk' | 'jump' | 'fall' | 'climb' | 'wall_slide' | 'roll' | 'stretch' | 'groom' | 'meow' | 'drag' | 'docked'
+        let mode = 'idle';
+        let modeTimer = 2.6;
+        let modeDuration = 2.6;
         let animClock = 0;
         let walkDistAccum = 0;
-        let idleVariant = 0; // 0: front starry+blink, 1: side curious sit, 2: proud happy sit
+        let idleVariant = 0; // 0: front starry, 1: side sit, 2: proud happy, 3: head tilt
         let flipSpinDeg = 0;
         let sleepZTimer = 0;
         let zoomieSparkTimer = 0;
         let actionFxTimer = 0;
+        let scratchEmitTimer = 0;
         let lastTapMs = 0;
 
-        // Pending crouch-stalk target (anticipation butt-wiggle before leaping!)
-        let stalkTargetX = 0, stalkTargetY = 0, stalkNextMode = 'walk', stalkPeak = 76, stalkDuration = 0.56;
-        let stalkLookUp = false, stalkWithSound = false;
+        // Interactive Toy state ('none' | 'laser' | 'yarn')
+        let toyMode = 'none';
+        let laserX = 160;
+        let laserY = 300;
+        let lastLaserTouchMs = 0;
+        let yarnX = 140;
+        let yarnY = 200;
+        let yarnVx = 190;
+        let yarnVy = -140;
+        let yarnSpinDeg = 0;
+        let yarnBatCooldown = 0;
+        const wallScratches = [];
+
+        // Passive reading-rest & touch curiosity telemetry
+        let lastUserScrollMs = 0;
+        let lastUserTapX = -1;
+        let lastUserTapY = -1;
+        let lastUserTapMs = 0;
+        let lastReactedTapMs = 0;
+        let curiousTargetX = -1;
+
+        // Pending crouch-stalk target
+        let stalkTargetX = 0, stalkTargetY = 0, stalkNextMode = 'idle', stalkPeak = 76, stalkDuration = 0.56;
+        let stalkLookUp = false, stalkWithSound = false, stalkTargetEl = null;
 
         // Authentic cat meow, chirp & purr audio clips
         let meowAudio = null;
         let chirpAudio = null;
         let purrAudio = null;
         let lastSoundMs = 0;
+
+        function setMode(next, dur = 2.0) {
+          mode = next;
+          modeTimer = dur;
+          modeDuration = Math.max(0.1, dur);
+        }
 
         function playMeow(vol = 0.42) {
           if (isPracticeActive()) return;
@@ -8688,7 +8782,7 @@ function doPost(e) {
           } catch (_) {}
         }
 
-        function playPurr(vol = 0.38) {
+        function playPurr(vol = 0.36) {
           if (isPracticeActive()) return;
           const now = Date.now();
           if (now - lastSoundMs < 550) return;
@@ -8708,9 +8802,9 @@ function doPost(e) {
         // Jump arc
         let jumpStartX = 0, jumpStartY = 0, jumpTargetX = 0, jumpTargetY = 0;
         let jumpElapsed = 0, jumpDuration = 0.55, jumpPeak = 76;
-        let jumpNextMode = 'walk';
+        let jumpNextMode = 'idle';
 
-        // Wall climb
+        // Wall climb / claw slide
         let climbWallSide = 1; // -1 left, 1 right
         let climbDir = -1;
 
@@ -8720,13 +8814,20 @@ function doPost(e) {
         let pleadUntilMs = 0;
         let bubbleUntilMs = 0;
         let lastIdleCheerMs = Date.now();
-        let activeLedge = null; // { left, right, top } or null (floor)
+        let activeLedgeEl = null; // live DOM element reference!
 
-        // Dragging (2D fling)
+        // Unified Tap vs Direct Chin-Rub vs Drag-Fling pointer state
         let pointerId = null;
         let dragStartClientX = 0, dragStartClientY = 0;
         let dragOffsetX = 0, dragOffsetY = 0;
         let hasDragged = false;
+        let isChinRubbing = false;
+        let rubAccumX = 0;
+        let rubLastDir = 0;
+        let rubReversals = 0;
+        let rubRewarded = false;
+        let rubHeartAccum = 0;
+        let rubTilt = 0;
         let dragVx = 0;
         let dragVy = 0;
         let lastDragClientX = 0;
@@ -8748,8 +8849,8 @@ function doPost(e) {
         ];
         const IDLE_CHATS = [
           'Meo~ Hôm nay học thêm vài từ mới nhé! ★',
-          'Chạm mình để xem rửa mặt, lăn bụng & nhảy vồ nè! ♥',
-          'Chạm đúp để mình nhảy vồ nhào lộn xem nha! ★',
+          'Chà nhẹ lên mình để gãi cằm, hoặc bật tia Laser chơi nè! ♥',
+          'Kéo thả mình vào cạnh bên để xem trượt móng siêu đỉnh! ★',
           'Làm bài tập để kiếm hạt cá cho mình đi! 🐟'
         ];
         const HUNGRY_CHATS = [
@@ -8777,22 +8878,28 @@ function doPost(e) {
           return Boolean(state.tab === 'practice' && state.practiceSession && !state.practiceSession.done);
         }
 
+        function getLedgeMetrics(el) {
+          if (!el || !el.isConnected) return null;
+          const { vw, floorY, minY } = getViewportBounds();
+          const r = el.getBoundingClientRect();
+          if (r.width < 96 || r.height < 40 || r.top < minY + 46 || r.top > floorY + 18 || r.right <= 40 || r.left >= vw - 40) {
+            return null;
+          }
+          const left = Math.max(8, r.left + 8);
+          const right = Math.min(vw - SIZE - 8, r.right - SIZE - 8);
+          if (right <= left + 10) return null;
+          return { el, left, right, top: Math.max(minY, Math.min(floorY, r.top - SIZE + 8)) };
+        }
+
         function scanVisiblePerches() {
           if (isPracticeActive()) return [];
-          const { vw, floorY, minY } = getViewportBounds();
           const nodes = document.querySelectorAll('#app-root .card, #app-root .book-card, #app-root .word-card-v2, #app-root .kpi-card, #app-root .settings-row, #app-root .practice-card, #app-root .shelf-card');
           const ledges = [];
           nodes.forEach(el => {
-            const r = el.getBoundingClientRect();
-            if (r.width >= 96 && r.height >= 44 && r.top >= minY + 56 && r.top <= floorY - 12 && r.right > 40 && r.left < vw - 40) {
-              ledges.push({
-                left: Math.max(8, r.left + 8),
-                right: Math.min(vw - SIZE - 8, r.right - SIZE - 8),
-                top: r.top - SIZE + 8
-              });
-            }
+            const m = getLedgeMetrics(el);
+            if (m) ledges.push(m);
           });
-          return ledges.filter(l => l.right > l.left + 12);
+          return ledges;
         }
 
         function spawnParticles(symbols) {
@@ -8813,6 +8920,42 @@ function doPost(e) {
               life: 0.95 + Math.random() * 0.35
             });
           });
+        }
+
+        function spawnWallScratch(isRight) {
+          const { vw } = getViewportBounds();
+          wallScratches.push({
+            x: isRight ? vw - 6 : 6,
+            y: y + SIZE * 0.36,
+            isRight,
+            life: 1.0
+          });
+          while (wallScratches.length > 14) wallScratches.shift();
+        }
+
+        function syncToyUi() {
+          if (fxCanvas) {
+            fxCanvas.classList.toggle('is-laser-active', toyMode === 'laser');
+          }
+          if (toyChipEl) {
+            if (toyMode === 'laser') {
+              toyChipEl.textContent = '✦ Chạm kéo tia Laser • Dừng chơi ✕';
+              toyChipEl.classList.add('show');
+            } else if (toyMode === 'yarn') {
+              toyChipEl.textContent = '● Đang vờn cuộn len • Dừng chơi ✕';
+              toyChipEl.classList.add('show');
+            } else {
+              toyChipEl.classList.remove('show');
+            }
+          }
+        }
+
+        function stopToy(announce = false) {
+          if (toyMode === 'none') return;
+          toyMode = 'none';
+          syncToyUi();
+          if (mode === 'chase_toy') setMode('idle', 2.4);
+          if (announce) say('Chơi vui quá~ Quay lại học cùng bạn nha! ♥', true, 2200);
         }
 
         function say(text, happy = true, durationMs = 3200) {
@@ -8837,7 +8980,7 @@ function doPost(e) {
           if (popoverOpen) renderCarePopover();
         }
 
-        function startJumpTo(tx, ty, nextMode = 'walk', peak = 76, duration = 0.56) {
+        function startJumpTo(tx, ty, nextMode = 'idle', peak = 76, duration = 0.56, targetEl = null) {
           jumpStartX = x;
           jumpStartY = y;
           jumpTargetX = tx;
@@ -8846,33 +8989,51 @@ function doPost(e) {
           jumpDuration = duration;
           jumpPeak = peak;
           jumpNextMode = nextMode;
+          activeLedgeEl = targetEl;
           facing = tx >= x ? 1 : -1;
-          mode = 'jump';
+          setMode('jump', duration + 0.2);
         }
 
-        // Real-cat crouch-stalk butt-wiggle anticipation before jumping!
-        function startStalkAndJumpTo(tx, ty, nextMode = 'walk', peak = 78, duration = 0.58, withSound = false) {
+        function startStalkAndJumpTo(tx, ty, nextMode = 'idle', peak = 78, duration = 0.58, withSound = false, targetEl = null) {
           stalkTargetX = tx;
           stalkTargetY = ty;
           stalkNextMode = nextMode;
           stalkPeak = peak;
           stalkDuration = duration;
+          stalkTargetEl = targetEl;
           stalkLookUp = ty < y - 24;
           stalkWithSound = withSound;
           facing = tx >= x ? 1 : -1;
           vx = 0;
           vy = 0;
-          mode = 'stalk';
-          modeTimer = 0.58;
+          setMode('stalk', 0.54);
+        }
+
+        function beginWallClawSlide(wallSide, announce = false) {
+          const { vw } = getViewportBounds();
+          climbWallSide = wallSide;
+          x = wallSide > 0 ? vw - SIZE - 4 : 4;
+          activeLedgeEl = null;
+          vx = 0;
+          vy = 56;
+          facing = wallSide;
+          scratchEmitTimer = 0.08;
+          setMode('wall_slide', 2.8);
+          squashTimer = 0.18;
+          spawnWallScratch(wallSide > 0);
+          if (announce) {
+            say('Xoẹt xoẹt~ Bám móng trượt cạnh tường nè! ✦', true, 2200);
+            playChirp(0.36);
+          }
         }
 
         function triggerGrooming(withSound = true) {
           if (!state.preferences.mascotEnabled || isPracticeActive()) return;
           closeCarePopover();
-          mode = 'groom';
+          stopToy(false);
           vx = 0;
           vy = 0;
-          modeTimer = 3.4;
+          setMode('groom', 3.6);
           actionFxTimer = 0.45;
           squashTimer = 0.16;
           say('Liếm chân rửa mặt sạch sẽ học bài nào~ ♥', true, 2600);
@@ -8883,10 +9044,10 @@ function doPost(e) {
         function triggerBellyRoll(withSound = true) {
           if (!state.preferences.mascotEnabled || isPracticeActive()) return;
           closeCarePopover();
-          mode = 'roll';
+          stopToy(false);
           vx = 0;
           vy = 0;
-          modeTimer = 2.7;
+          setMode('roll', 2.8);
           actionFxTimer = 0.3;
           squashTimer = 0.20;
           say('Gừ gừ~ Lăn ngửa bụng làm nũng nè! ♥', true, 2500);
@@ -8897,10 +9058,10 @@ function doPost(e) {
         function triggerStretchKnead(withSound = true) {
           if (!state.preferences.mascotEnabled || isPracticeActive()) return;
           closeCarePopover();
-          mode = 'stretch';
+          stopToy(false);
           vx = 0;
           vy = 0;
-          modeTimer = 3.0;
+          setMode('stretch', 3.2);
           actionFxTimer = 0.4;
           squashTimer = 0.20;
           say('Vươn vai cào nhẹ thư giãn cái nào~ ^_^', true, 2500);
@@ -8908,52 +9069,68 @@ function doPost(e) {
           if (withSound) playPurr();
         }
 
-        function triggerPlayfulLeap(withSound = true) {
+        function triggerWallSlideShowcase() {
           if (!state.preferences.mascotEnabled || isPracticeActive()) return;
           closeCarePopover();
-          const { vw, floorY } = getViewportBounds();
-          const ledges = scanVisiblePerches();
-          const candidate = ledges.find(l => Math.abs(l.top - y) > 36);
-          if (candidate) {
-            activeLedge = candidate;
-            const tx = (candidate.left + candidate.right) * 0.5;
-            say('Lấy đà nhảy vồ lên ô luôn nè! ★', true, 2200);
-            startStalkAndJumpTo(tx, candidate.top, 'idle', 86, 0.58, withSound);
-          } else {
-            activeLedge = null;
-            const tx = x > vw * 0.5 ? Math.max(14, x - 140) : Math.min(vw - SIZE - 14, x + 140);
-            say('Lấy đà... Nhảy vồ tới đây nè! ★', true, 2200);
-            startStalkAndJumpTo(tx, floorY, 'roll', 110, 0.62, withSound);
-          }
+          stopToy(false);
+          const { vw, floorY, minY } = getViewportBounds();
+          const side = x >= vw * 0.48 ? 1 : -1;
+          y = Math.min(Math.max(minY + 64, 90), Math.max(minY + 20, floorY - 130));
+          beginWallClawSlide(side, true);
+        }
+
+        function startLaserToy() {
+          if (!state.preferences.mascotEnabled || isPracticeActive()) return;
+          closeCarePopover();
+          const { vw, floorY, minY } = getViewportBounds();
+          toyMode = 'laser';
+          activeLedgeEl = null;
+          laserX = Math.max(40, Math.min(vw - 40, vw * 0.35));
+          laserY = Math.max(minY + 60, Math.min(floorY + SIZE * 0.6, floorY + 24));
+          lastLaserTouchMs = 0;
+          setMode('chase_toy', 12);
+          syncToyUi();
+          say('Chấm đỏ kìa! Chạm kéo tia Laser đi nào! ★', true, 2600);
+          playChirp();
+        }
+
+        function startYarnBallToy() {
+          if (!state.preferences.mascotEnabled || isPracticeActive()) return;
+          closeCarePopover();
+          const { vw, floorY, minY } = getViewportBounds();
+          toyMode = 'yarn';
+          activeLedgeEl = null;
+          yarnX = x > vw * 0.5 ? vw * 0.25 : vw * 0.75;
+          yarnY = Math.min(floorY, minY + 120);
+          yarnVx = x > vw * 0.5 ? 190 : -190;
+          yarnVy = -140;
+          yarnBatCooldown = 0;
+          setMode('chase_toy', 12);
+          syncToyUi();
+          say('Cuộn len lăn rồi! Đuổi bắt vờn bóng thôi! ★', true, 2600);
+          playChirp();
         }
 
         function triggerPetMotion() {
           if (!state.preferences.mascotEnabled || isPracticeActive()) return;
+          if (mode === 'chin_rub') return;
           playPurr();
           const r = Math.random();
-          if (r < 0.34) {
-            mode = 'roll';
-            modeTimer = 2.6;
-          } else if (r < 0.68) {
-            mode = 'groom';
-            modeTimer = 3.2;
-          } else {
-            mode = 'stretch';
-            modeTimer = 2.8;
-          }
+          if (r < 0.34) setMode('roll', 2.6);
+          else if (r < 0.68) setMode('groom', 3.3);
+          else setMode('stretch', 2.8);
           actionFxTimer = 0.35;
         }
 
         function triggerZoomies() {
           if (!state.preferences.mascotEnabled || isPracticeActive()) return;
           setTimeout(() => {
-            if (isPracticeActive() || mode === 'drag') return;
+            if (isPracticeActive() || mode === 'drag' || mode === 'chin_rub' || toyMode !== 'none') return;
             closeCarePopover();
-            mode = 'zoomies';
             facing = Math.random() < 0.5 ? -1 : 1;
             vx = facing * 215;
-            modeTimer = 2.2;
-            zoomieSparkTimer = 0.12;
+            setMode('zoomies', 2.0);
+            zoomieSparkTimer = 0.14;
             say('No căng bụng rồi, phi nước đại thôi! ★', true, 2200);
           }, 850);
         }
@@ -9007,6 +9184,7 @@ function doPost(e) {
           if (!carePopoverEl) {
             carePopoverEl = document.createElement('div');
             carePopoverEl.className = 'mascot-care-popover';
+            carePopoverEl.style.width = '296px';
             carePopoverEl.addEventListener('pointerdown', (e) => e.stopPropagation());
             layer.appendChild(carePopoverEl);
           }
@@ -9020,7 +9198,7 @@ function doPost(e) {
                   <div class="xs muted">${esc(m.title)}</div>
                 </div>
               </div>
-              <button type="button" class="icon-btn" id="mcp-close" aria-label="Đóng" style="width: 36px; height: 36px; min-width: 36px; min-height: 36px;">✕</button>
+              <button type="button" class="icon-btn" id="mcp-close" aria-label="Đóng" style="width: 40px; height: 40px; min-width: 40px; min-height: 40px;">✕</button>
             </div>
             <div class="col" style="gap: 6px;">
               <div class="col" style="gap: 3px;">
@@ -9042,16 +9220,21 @@ function doPost(e) {
               <button type="button" class="btn btn-primary" id="mcp-feed" style="flex: 1; min-height: 44px; padding: 8px 10px; font-size: 0.84rem;" ${m.treats <= 0 ? 'disabled' : ''}>Cho ăn 🐟 (${m.treats})</button>
               <button type="button" class="btn btn-outline" id="mcp-pet" style="flex: 1; min-height: 44px; padding: 8px 10px; font-size: 0.84rem;">Vuốt ve ♥</button>
             </div>
-            <div class="row" style="gap: 5px;">
-              <button type="button" class="btn btn-soft" id="mcp-groom" style="flex: 1; min-height: 40px; padding: 6px 4px; font-size: 0.74rem;">Rửa mặt</button>
-              <button type="button" class="btn btn-soft" id="mcp-roll" style="flex: 1; min-height: 40px; padding: 6px 4px; font-size: 0.74rem;">Lăn bụng</button>
-              <button type="button" class="btn btn-soft" id="mcp-stretch" style="flex: 1; min-height: 40px; padding: 6px 4px; font-size: 0.74rem;">Vươn vai</button>
-              <button type="button" class="btn btn-soft" id="mcp-leap" style="flex: 1; min-height: 40px; padding: 6px 4px; font-size: 0.74rem;">Nhảy vồ</button>
+            <div class="row" style="gap: 8px;">
+              <button type="button" class="btn btn-soft" id="mcp-laser" style="flex: 1; min-height: 44px; padding: 6px 8px; font-size: 0.8rem;">✦ Tia Laser</button>
+              <button type="button" class="btn btn-soft" id="mcp-yarn" style="flex: 1; min-height: 44px; padding: 6px 8px; font-size: 0.8rem;">● Cuộn len</button>
             </div>
+            <div class="row" style="gap: 5px;">
+              <button type="button" class="btn btn-soft" id="mcp-groom" style="flex: 1; min-height: 42px; padding: 6px 3px; font-size: 0.72rem;">Rửa mặt</button>
+              <button type="button" class="btn btn-soft" id="mcp-roll" style="flex: 1; min-height: 42px; padding: 6px 3px; font-size: 0.72rem;">Lăn bụng</button>
+              <button type="button" class="btn btn-soft" id="mcp-stretch" style="flex: 1; min-height: 42px; padding: 6px 3px; font-size: 0.72rem;">Vươn vai</button>
+              <button type="button" class="btn btn-soft" id="mcp-slide" style="flex: 1; min-height: 42px; padding: 6px 3px; font-size: 0.72rem;">Trượt tường</button>
+            </div>
+            <div class="xs muted" style="font-size: 0.7rem; line-height: 1.3;">Mẹo: Chà qua lại lên mèo để gãi cằm, hoặc kéo thả vào cạnh bên!</div>
           `;
           const { vw, vh, vTop } = getViewportBounds();
-          const pw = 284;
-          const ph = carePopoverEl.offsetHeight || 250;
+          const pw = 296;
+          const ph = carePopoverEl.offsetHeight || 310;
           let px = x + SIZE * 0.5 - pw * 0.5;
           px = Math.max(10, Math.min(vw - pw - 10, px));
           let py = y - ph - 12;
@@ -9068,79 +9251,73 @@ function doPost(e) {
             petMascotAction();
             closeCarePopover();
           };
+          carePopoverEl.querySelector('#mcp-laser').onclick = () => startLaserToy();
+          carePopoverEl.querySelector('#mcp-yarn').onclick = () => startYarnBallToy();
           carePopoverEl.querySelector('#mcp-groom').onclick = () => triggerGrooming(true);
           carePopoverEl.querySelector('#mcp-roll').onclick = () => triggerBellyRoll(true);
           carePopoverEl.querySelector('#mcp-stretch').onclick = () => triggerStretchKnead(true);
-          carePopoverEl.querySelector('#mcp-leap').onclick = () => triggerPlayfulLeap(true);
+          carePopoverEl.querySelector('#mcp-slide').onclick = () => triggerWallSlideShowcase();
         }
 
+        // Calmer real-cat rhythm (~65% calm sit/groom/stretch/nap vs ~35% active stroll/perch/roll/slide)
         function chooseNextAutonomousAction() {
           const { vw, floorY, minY } = getViewportBounds();
-          const ledges = scanVisiblePerches();
+          const ledges = scanVisiblePerches().filter(l => l.el !== activeLedgeEl && Math.abs(l.top - y) > 28);
           const roll = Math.random();
 
-          if (ledges.length > 0 && roll < 0.24) {
-            const target = ledges[Math.floor(Math.random() * ledges.length)];
-            activeLedge = target;
-            const tx = target.left + Math.random() * Math.max(8, target.right - target.left);
-            startStalkAndJumpTo(tx, target.top, 'idle', 82, 0.58, false);
+          if (roll < 0.20) {
+            idleVariant = (idleVariant + 1 + Math.floor(Math.random() * 3)) % 4;
+            setMode('idle', 2.6 + Math.random() * 2.2);
             return;
           }
-          if (roll < 0.46) {
-            if (activeLedge && Math.random() < 0.35) {
-              activeLedge = null;
+          if (roll < 0.38) {
+            actionFxTimer = 0.5;
+            setMode('groom', 3.4 + Math.random() * 1.2);
+            return;
+          }
+          if (roll < 0.52) {
+            actionFxTimer = 0.5;
+            setMode('stretch', 3.0 + Math.random() * 0.9);
+            return;
+          }
+          if (roll < 0.63) {
+            sleepZTimer = 0.5;
+            setMode('sleep', 4.2 + Math.random() * 2.6);
+            return;
+          }
+          if (roll < 0.76 && ledges.length > 0) {
+            const target = ledges[Math.floor(Math.random() * ledges.length)];
+            const tx = target.left + Math.random() * Math.max(8, target.right - target.left);
+            startStalkAndJumpTo(tx, target.top, 'idle', 82, 0.58, false, target.el);
+            return;
+          }
+          if (roll < 0.87) {
+            if (activeLedgeEl && Math.random() < 0.32) {
               const tx = 14 + Math.random() * Math.max(20, vw - SIZE - 28);
-              startStalkAndJumpTo(tx, floorY, 'walk', 64, 0.54, false);
+              startStalkAndJumpTo(tx, floorY, 'idle', 64, 0.54, false, null);
               return;
             }
-            mode = 'walk';
             facing = Math.random() < 0.5 ? -1 : 1;
-            vx = facing * (46 + Math.random() * 28);
-            modeTimer = 2.2 + Math.random() * 2.4;
+            vx = facing * (46 + Math.random() * 24);
+            setMode('walk', 2.0 + Math.random() * 2.0);
             return;
           }
-          if (roll < 0.60) {
-            mode = 'groom';
-            actionFxTimer = 0.45;
-            modeTimer = 3.0 + Math.random() * 1.0;
-            return;
-          }
-          if (roll < 0.71) {
-            mode = 'roll';
+          if (roll < 0.93) {
             actionFxTimer = 0.35;
-            modeTimer = 2.4 + Math.random() * 1.0;
-            return;
-          }
-          if (roll < 0.82) {
-            mode = 'stretch';
-            actionFxTimer = 0.45;
-            modeTimer = 2.7 + Math.random() * 0.9;
-            return;
-          }
-          if (roll < 0.88) {
-            mode = 'meow';
-            actionFxTimer = 0.35;
-            modeTimer = 1.6 + Math.random() * 0.7;
-            return;
-          }
-          if (roll < 0.94) {
-            activeLedge = null;
-            climbWallSide = Math.random() < 0.5 ? -1 : 1;
-            const wallX = climbWallSide < 0 ? 2 : vw - SIZE - 2;
-            const wallY = Math.max(minY + 90, Math.min(floorY - 60, y - 40 + (Math.random() - 0.5) * 140));
-            climbDir = wallY > floorY * 0.55 ? -1 : 1;
-            startStalkAndJumpTo(wallX, wallY, 'climb', 68, 0.54, false);
+            setMode('roll', 2.6 + Math.random() * 0.9);
             return;
           }
           if (roll < 0.98) {
-            mode = 'sleep';
-            sleepZTimer = 0.4;
-            modeTimer = 3.5 + Math.random() * 2.4;
+            activeLedgeEl = null;
+            climbWallSide = Math.random() < 0.5 ? -1 : 1;
+            const wallX = climbWallSide < 0 ? 4 : vw - SIZE - 4;
+            const wallY = Math.max(minY + 86, Math.min(floorY - 90, y - 50 + (Math.random() - 0.5) * 120));
+            climbDir = -1;
+            startStalkAndJumpTo(wallX, wallY, 'climb', 68, 0.54, false, null);
             return;
           }
-          mode = 'idle';
-          idleVariant = (idleVariant + 1) % 3;
-          modeTimer = 1.8 + Math.random() * 1.8;
+          actionFxTimer = 0.4;
+          setMode('meow', 1.6);
         }
 
         function attachPointerEvents() {
@@ -9158,31 +9335,77 @@ function doPost(e) {
             dragOffsetX = e.clientX - x;
             dragOffsetY = e.clientY - y;
             hasDragged = false;
+            isChinRubbing = false;
+            rubAccumX = 0;
+            rubLastDir = 0;
+            rubReversals = 0;
+            rubRewarded = false;
+            rubHeartAccum = 0;
+            rubTilt = 0;
             dragVx = 0;
             dragVy = 0;
           });
 
           actorEl.addEventListener('pointermove', (e) => {
             if (pointerId !== e.pointerId) return;
-            const dx = e.clientX - dragStartClientX;
-            const dy = e.clientY - dragStartClientY;
-            if (!hasDragged && Math.hypot(dx, dy) > 8) {
-              hasDragged = true;
-              closeCarePopover();
-              mode = 'drag';
-              activeLedge = null;
-              actorEl.classList.add('is-dragging');
-              playMeow(0.34);
-              say('Meo~ Nhấc mình đi chơi hay thả lên ô nào?', false, 1600);
+            const dxTotal = e.clientX - dragStartClientX;
+            const dyTotal = e.clientY - dragStartClientY;
+            const stepX = e.clientX - lastDragClientX;
+            const stepY = e.clientY - lastDragClientY;
+            lastDragClientX = e.clientX;
+            lastDragClientY = e.clientY;
+
+            if (!hasDragged) {
+              if (Math.abs(stepX) > 1.2) {
+                rubAccumX += Math.abs(stepX);
+                const dir = stepX > 0 ? 1 : -1;
+                if (rubLastDir !== 0 && dir !== rubLastDir) rubReversals++;
+                rubLastDir = dir;
+              }
+              // Direct Chin-Scratch detection: back-and-forth horizontal rub right on the cat!
+              if (!isChinRubbing && !isPracticeActive() && rubReversals >= 1 && rubAccumX > 22 && Math.abs(dyTotal) < 36) {
+                isChinRubbing = true;
+                closeCarePopover();
+                vx = 0;
+                vy = 0;
+                setMode('chin_rub', 2.0);
+                playPurr(0.42);
+                say('Gừ gừ~ Gãi cằm đã quá đi mất! ♥', true, 2200);
+                spawnParticles(['♥', '✦']);
+                if (!rubRewarded) {
+                  rubRewarded = true;
+                  petMascotAction();
+                }
+              }
+              if (isChinRubbing) {
+                rubTilt = Math.max(-12, Math.min(12, stepX * 1.1));
+                rubHeartAccum += Math.abs(stepX);
+                if (rubHeartAccum > 42) {
+                  rubHeartAccum = 0;
+                  spawnParticles(['♥', '♪']);
+                  playPurr(0.32);
+                }
+                return;
+              }
+
+              // Pulling past 44px or lifting upward cleanly transitions to Drag & Fling!
+              if (Math.hypot(dxTotal, dyTotal) > 44 || dyTotal < -34) {
+                hasDragged = true;
+                closeCarePopover();
+                setMode('drag', 1);
+                activeLedgeEl = null;
+                actorEl.classList.add('is-dragging');
+                playMeow(0.34);
+                say('Meo~ Nhấc mình đi chơi hay thả vào cạnh tường nào?', false, 1800);
+              }
             }
+
             if (hasDragged) {
               const { vw, vh, vTop } = getViewportBounds();
               const nx = Math.max(4, Math.min(vw - SIZE - 4, e.clientX - dragOffsetX));
               const ny = Math.max(vTop + 4, Math.min(vTop + vh - SIZE - 4, e.clientY - dragOffsetY));
-              dragVx = dragVx * 0.5 + (e.clientX - lastDragClientX) * 28;
-              dragVy = dragVy * 0.5 + (e.clientY - lastDragClientY) * 28;
-              lastDragClientX = e.clientX;
-              lastDragClientY = e.clientY;
+              dragVx = dragVx * 0.5 + stepX * 30;
+              dragVy = dragVy * 0.5 + stepY * 30;
               if (Math.abs(dragVx) > 14) facing = dragVx >= 0 ? 1 : -1;
               x = nx;
               y = ny;
@@ -9194,22 +9417,29 @@ function doPost(e) {
             try { actorEl.releasePointerCapture(pointerId); } catch (_) {}
             pointerId = null;
             actorEl.classList.remove('is-dragging');
+            if (isChinRubbing) {
+              isChinRubbing = false;
+              rubTilt = 0;
+              actionFxTimer = 0.35;
+              setMode('roll', 2.2);
+              return;
+            }
             if (hasDragged) {
               hasDragged = false;
               if (isPracticeActive()) {
-                mode = 'docked';
+                setMode('docked', 1);
               } else {
-                mode = 'fall';
-                vx = Math.max(-560, Math.min(560, dragVx * 0.72));
-                vy = Math.max(-480, Math.min(340, dragVy * 0.72));
+                setMode('fall', 1.4);
+                vx = Math.max(-620, Math.min(620, dragVx * 0.78));
+                vy = Math.max(-520, Math.min(360, dragVy * 0.78));
               }
             } else {
               const nowTap = Date.now();
               if (!isPracticeActive() && nowTap - lastTapMs < 320) {
                 lastTapMs = 0;
                 closeCarePopover();
-                activeLedge = null;
-                mode = 'fall';
+                activeLedgeEl = null;
+                setMode('fall', 1.4);
                 vx = facing * 155;
                 vy = -520;
                 flipSpinDeg = 360;
@@ -9220,8 +9450,7 @@ function doPost(e) {
               }
               lastTapMs = nowTap;
               if (mode === 'sleep') {
-                mode = 'stretch';
-                modeTimer = 2.5;
+                setMode('stretch', 2.8);
                 actionFxTimer = 0.35;
                 squashTimer = 0.22;
                 playPurr();
@@ -9245,6 +9474,92 @@ function doPost(e) {
           actorEl.addEventListener('pointercancel', finishPointer);
         }
 
+        function drawFxCanvas(dt) {
+          if (!fxCanvas || !fxCtx) return;
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          const cw = window.innerWidth;
+          const ch = window.innerHeight;
+          if (fxCanvas.width !== Math.round(cw * dpr) || fxCanvas.height !== Math.round(ch * dpr)) {
+            fxCanvas.width = Math.round(cw * dpr);
+            fxCanvas.height = Math.round(ch * dpr);
+          }
+          fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          fxCtx.clearRect(0, 0, cw, ch);
+
+          const isDark = document.documentElement.getAttribute('data-theme') === 'mono_dark';
+          const lineColor = isDark ? '234,234,234' : '31,35,40';
+
+          // 1. Fade & draw comic wall claw-scratch streaks
+          for (let i = wallScratches.length - 1; i >= 0; i--) {
+            const s = wallScratches[i];
+            s.life -= dt * 0.72;
+            if (s.life <= 0) { wallScratches.splice(i, 1); continue; }
+            const alpha = Math.min(0.7, s.life * 0.65);
+            const dx = s.isRight ? -10 : 10;
+            fxCtx.strokeStyle = `rgba(${lineColor}, ${alpha.toFixed(2)})`;
+            fxCtx.lineWidth = 2.4;
+            fxCtx.lineCap = 'round';
+            for (let k = -1; k <= 1; k++) {
+              const oy = k * 7.5;
+              fxCtx.beginPath();
+              fxCtx.moveTo(s.x, s.y + oy);
+              fxCtx.lineTo(s.x + dx * (1 - 0.15 * k), s.y + oy + 17);
+              fxCtx.stroke();
+            }
+          }
+
+          // 2. Interactive Glowing Laser Dot
+          if (toyMode === 'laser') {
+            fxCtx.beginPath();
+            fxCtx.arc(laserX, laserY, 22, 0, Math.PI * 2);
+            fxCtx.fillStyle = 'rgba(255, 45, 85, 0.34)';
+            fxCtx.fill();
+
+            fxCtx.beginPath();
+            fxCtx.arc(laserX, laserY, 10, 0, Math.PI * 2);
+            fxCtx.fillStyle = 'rgba(255, 45, 85, 0.82)';
+            fxCtx.fill();
+
+            fxCtx.beginPath();
+            fxCtx.arc(laserX, laserY, 4.5, 0, Math.PI * 2);
+            fxCtx.fillStyle = '#ffffff';
+            fxCtx.fill();
+          }
+
+          // 3. Hand-Drawn Spinning Yarn Ball
+          if (toyMode === 'yarn') {
+            const r = 18;
+            const yarnFill = isDark ? '#FFB59E' : '#FF7A59';
+            fxCtx.beginPath();
+            fxCtx.moveTo(yarnX - r * 0.6, yarnY + r * 0.7);
+            fxCtx.quadraticCurveTo(yarnX - r * 1.4, yarnY + r * 1.25, yarnX - r * 1.9, yarnY + r * 0.55);
+            fxCtx.strokeStyle = yarnFill;
+            fxCtx.lineWidth = 3.2;
+            fxCtx.lineCap = 'round';
+            fxCtx.stroke();
+
+            fxCtx.beginPath();
+            fxCtx.arc(yarnX, yarnY, r, 0, Math.PI * 2);
+            fxCtx.fillStyle = yarnFill;
+            fxCtx.fill();
+            fxCtx.strokeStyle = `rgb(${lineColor})`;
+            fxCtx.lineWidth = 2.8;
+            fxCtx.stroke();
+
+            fxCtx.save();
+            fxCtx.translate(yarnX, yarnY);
+            fxCtx.rotate((yarnSpinDeg * Math.PI) / 180);
+            fxCtx.strokeStyle = `rgba(${lineColor}, 0.85)`;
+            fxCtx.lineWidth = 2.2;
+            fxCtx.beginPath();
+            fxCtx.moveTo(-r * 0.72, -r * 0.25); fxCtx.lineTo(r * 0.72, r * 0.25);
+            fxCtx.moveTo(-r * 0.35, -r * 0.72); fxCtx.lineTo(r * 0.45, r * 0.68);
+            fxCtx.moveTo(-r * 0.65, r * 0.45); fxCtx.lineTo(r * 0.60, -r * 0.52);
+            fxCtx.stroke();
+            fxCtx.restore();
+          }
+        }
+
         function tick(ts) {
           rafId = requestAnimationFrame(tick);
           if (!state.preferences.mascotEnabled || !actorEl) return;
@@ -9253,6 +9568,7 @@ function doPost(e) {
           lastFrameTs = ts;
           animClock += dt;
           if (flipSpinDeg > 0) flipSpinDeg = Math.max(0, flipSpinDeg - dt * 760);
+          if (yarnBatCooldown > 0) yarnBatCooldown = Math.max(0, yarnBatCooldown - dt);
 
           const { vw, floorY, minY } = getViewportBounds();
           const now = Date.now();
@@ -9267,108 +9583,255 @@ function doPost(e) {
           // Practice-safe top-right docking
           const practiceOn = isPracticeActive();
           if (practiceOn && mode !== 'drag') {
+            if (toyMode !== 'none') stopToy(false);
             mode = 'docked';
-            activeLedge = null;
+            activeLedgeEl = null;
             const dockX = Math.max(8, vw - SIZE - 8);
             const dockY = minY + 4;
             x += (dockX - x) * Math.min(1, dt * 10);
             y += (dockY - y) * Math.min(1, dt * 10);
           } else if (!practiceOn && mode === 'docked') {
-            mode = 'fall';
+            setMode('fall', 1.2);
             vy = 0;
             vx = -30;
           }
 
-          if (mode === 'walk') {
-            walkDistAccum += Math.abs(vx * dt) * 0.095;
-            x += vx * dt;
-            const minX = activeLedge ? activeLedge.left : 10;
-            const maxX = activeLedge ? activeLedge.right : Math.max(12, vw - SIZE - 10);
-            const targetY = activeLedge ? activeLedge.top : floorY;
-            y += (targetY - y) * Math.min(1, dt * 14);
-            if (x <= minX) { x = minX; facing = 1; vx = Math.abs(vx); }
-            if (x >= maxX) { x = maxX; facing = -1; vx = -Math.abs(vx); }
-            modeTimer -= dt;
-            if (modeTimer <= 0 && !popoverOpen) {
-              const r = Math.random();
-              if (r < 0.28) {
-                mode = 'meow';
-                actionFxTimer = 0.35;
-                modeTimer = 1.45;
-              } else if (r < 0.54) {
-                mode = 'groom';
-                actionFxTimer = 0.45;
-                modeTimer = 3.0;
-              } else if (r < 0.74) {
-                mode = 'stretch';
-                actionFxTimer = 0.4;
-                modeTimer = 2.6;
+          // Live DOM ledge synchronization (cat rides perched cards smoothly while scrolling!)
+          function syncActiveLedgeOrFall() {
+            if (!activeLedgeEl) return false;
+            const lm = getLedgeMetrics(activeLedgeEl);
+            if (!lm || x < lm.left - 24 || x > lm.right + 24) {
+              activeLedgeEl = null;
+              setMode('fall', 1.2);
+              vy = -100;
+              vx = facing * 55;
+              return true;
+            }
+            y += (lm.top - y) * Math.min(1, dt * 22);
+            x = Math.max(lm.left, Math.min(lm.right, x));
+            return false;
+          }
+
+          // Active Toy physics
+          if (!practiceOn && toyMode === 'laser') {
+            if (now - lastLaserTouchMs > 2400) {
+              const t = animClock * 1.65;
+              const dlx = Math.max(28, Math.min(vw - 28, vw * 0.5 + Math.sin(t) * (vw * 0.34)));
+              const dly = Math.max(minY + 60, Math.min(floorY + SIZE * 0.7, floorY + SIZE * 0.5 - Math.abs(Math.sin(t * 1.4)) * 115));
+              laserX += (dlx - laserX) * Math.min(1, dt * 4.5);
+              laserY += (dly - laserY) * Math.min(1, dt * 4.5);
+            }
+            if (mode !== 'chase_toy' && mode !== 'jump' && mode !== 'fall' && mode !== 'drag' && mode !== 'chin_rub') {
+              setMode('chase_toy', 12);
+            }
+          } else if (!practiceOn && toyMode === 'yarn') {
+            const yarnFloor = floorY + SIZE - 20;
+            yarnVy += 1180 * dt;
+            yarnX += yarnVx * dt;
+            yarnY += yarnVy * dt;
+            yarnSpinDeg = (yarnSpinDeg + yarnVx * dt * 1.15) % 360;
+            if (yarnX < 22) { yarnX = 22; yarnVx = Math.abs(yarnVx) * 0.86; }
+            else if (yarnX > vw - 22) { yarnX = vw - 22; yarnVx = -Math.abs(yarnVx) * 0.86; }
+            if (yarnY > yarnFloor) {
+              yarnY = yarnFloor;
+              yarnVy = -Math.abs(yarnVy) * 0.68;
+              if (Math.abs(yarnVy) < 90) yarnVy = 0;
+              yarnVx *= Math.max(0.5, 1 - dt * 0.55);
+            } else if (yarnY < minY + 24) {
+              yarnY = minY + 24;
+              yarnVy = Math.abs(yarnVy) * 0.6;
+            }
+            if (mode !== 'chase_toy' && mode !== 'jump' && mode !== 'fall' && mode !== 'drag' && mode !== 'chin_rub') {
+              setMode('chase_toy', 12);
+            }
+          }
+
+          // Calm Reading Mode: when user scrolls content (no toy), tuck gently into bottom corner
+          const isUserScrolling = !practiceOn && toyMode === 'none' && lastUserScrollMs > 0 && (now - lastUserScrollMs) < 5500;
+          if (isUserScrolling && mode !== 'reading_rest' && mode !== 'drag' && mode !== 'chin_rub' && mode !== 'jump' && mode !== 'fall') {
+            activeLedgeEl = null;
+            vx = 0;
+            vy = 0;
+            setMode('reading_rest', 4.5);
+          }
+
+          // Passive Touch Curiosity: react gently to taps elsewhere on screen
+          if (!practiceOn && toyMode === 'none' && !isUserScrolling && !popoverOpen &&
+              lastUserTapMs > lastReactedTapMs && (now - lastUserTapMs) < 900 &&
+              (mode === 'idle' || mode === 'reading_rest')) {
+            const distToCat = Math.hypot(lastUserTapX - (x + SIZE * 0.5), lastUserTapY - (y + SIZE * 0.5));
+            lastReactedTapMs = lastUserTapMs;
+            if (distToCat > SIZE * 0.9) {
+              facing = lastUserTapX > (x + SIZE * 0.5) ? 1 : -1;
+              curiousTargetX = Math.max(12, Math.min(vw - SIZE - 12, lastUserTapX - SIZE * 0.5));
+              setMode('curious', 1.35);
+              squashTimer = 0.14;
+            }
+          }
+
+          if (mode === 'reading_rest') {
+            const cornerX = x > vw * 0.45 ? Math.max(12, vw - SIZE - 14) : 14;
+            const dxC = cornerX - x;
+            const dyC = floorY - y;
+            if (Math.abs(dxC) > 10 || Math.abs(dyC) > 10) {
+              facing = dxC >= 0 ? 1 : -1;
+              x += dxC * Math.min(1, dt * 3.8);
+              y += dyC * Math.min(1, dt * 4.5);
+              walkDistAccum += Math.abs(dxC) * dt * 0.16;
+            } else {
+              facing = x < vw * 0.5 ? 1 : -1;
+            }
+            if (!isUserScrolling) {
+              modeTimer -= dt;
+              if (modeTimer <= 0) { idleVariant = 0; setMode('idle', 2.4 + Math.random() * 1.6); }
+            }
+          } else if (mode === 'curious') {
+            if (!syncActiveLedgeOrFall()) {
+              modeTimer -= dt;
+              if (modeTimer <= 0 && !popoverOpen) {
+                const distX = Math.abs(curiousTargetX - x);
+                if (curiousTargetX >= 0 && distX >= 70 && distX <= 260 && Math.random() < 0.42) {
+                  facing = curiousTargetX > x ? 1 : -1;
+                  vx = facing * 64;
+                  setMode('walk', Math.max(0.8, Math.min(1.9, distX / 70)));
+                } else {
+                  idleVariant = 3;
+                  setMode('idle', 2.2 + Math.random() * 1.8);
+                }
+                curiousTargetX = -1;
+              }
+            }
+          } else if (mode === 'chase_toy') {
+            if (toyMode === 'none') {
+              setMode('idle', 2.2);
+            } else {
+              const tx = Math.max(10, Math.min(vw - SIZE - 10, (toyMode === 'laser' ? laserX : yarnX) - SIZE * 0.5));
+              const ty = toyMode === 'laser' ? laserY : yarnY;
+              const dx = tx - x;
+              const dist = Math.abs(dx);
+              facing = dx >= 0 ? 1 : -1;
+              if (y < floorY - 6) y = Math.min(floorY, y + 400 * dt);
+              else y = floorY;
+              if (dist > 22) {
+                const desiredSpd = (dist > 105 ? 240 : 125) * (dx >= 0 ? 1 : -1);
+                vx += (desiredSpd - vx) * Math.min(1, dt * 9);
+                x = Math.max(10, Math.min(vw - SIZE - 10, x + vx * dt));
+                walkDistAccum += Math.abs(vx * dt) * 0.14;
               } else {
-                chooseNextAutonomousAction();
+                vx *= 0.8;
+                if (toyMode === 'laser' && ty < floorY - 38 && Math.random() < 0.08) {
+                  startJumpTo(tx, Math.max(minY + 20, ty - SIZE * 0.35), 'chase_toy', 80, 0.48, null);
+                  spawnParticles(['★', '✦']);
+                }
+                if (toyMode === 'yarn' && yarnBatCooldown <= 0 && Math.abs(yarnY - (y + SIZE * 0.65)) < 70) {
+                  yarnBatCooldown = 0.55;
+                  const dir = x < vw * 0.5 ? 1 : -1;
+                  yarnVx = dir * (230 + Math.random() * 190);
+                  yarnVy = -(350 + Math.random() * 200);
+                  squashTimer = 0.20;
+                  spawnParticles(['★', '✦', '♪']);
+                  playChirp(0.32);
+                }
+              }
+            }
+          } else if (mode === 'walk') {
+            if (!syncActiveLedgeOrFall()) {
+              walkDistAccum += Math.abs(vx * dt) * 0.155;
+              x += vx * dt;
+              const lm = activeLedgeEl ? getLedgeMetrics(activeLedgeEl) : null;
+              const minX = lm ? lm.left : 10;
+              const maxX = lm ? lm.right : Math.max(12, vw - SIZE - 10);
+              const targetY = lm ? lm.top : floorY;
+              y += (targetY - y) * Math.min(1, dt * 16);
+              if (x <= minX) {
+                x = minX;
+                if (!lm && Math.random() < 0.38) {
+                  climbWallSide = -1;
+                  climbDir = -1;
+                  setMode('climb', 1.5 + Math.random() * 1.1);
+                } else { facing = 1; vx = Math.abs(vx); }
+              } else if (x >= maxX) {
+                x = maxX;
+                if (!lm && Math.random() < 0.38) {
+                  climbWallSide = 1;
+                  climbDir = -1;
+                  setMode('climb', 1.5 + Math.random() * 1.1);
+                } else { facing = -1; vx = -Math.abs(vx); }
+              }
+              modeTimer -= dt;
+              if (modeTimer <= 0 && !popoverOpen) {
+                const r = Math.random();
+                if (r < 0.28) { actionFxTimer = 0.45; setMode('groom', 3.2); }
+                else if (r < 0.50) { actionFxTimer = 0.4; setMode('stretch', 2.8); }
+                else if (r < 0.66) { actionFxTimer = 0.35; setMode('meow', 1.5); }
+                else { idleVariant = Math.floor(Math.random() * 4); setMode('idle', 2.4 + Math.random() * 2.0); }
               }
             }
           } else if (mode === 'stalk') {
-            const targetY = activeLedge ? activeLedge.top : floorY;
-            if (!activeLedge) y += (targetY - y) * Math.min(1, dt * 12);
-            modeTimer -= dt;
-            if (modeTimer <= 0) {
-              if (stalkWithSound) playChirp();
-              spawnParticles(['★', '✦']);
-              startJumpTo(stalkTargetX, stalkTargetY, stalkNextMode, stalkPeak, stalkDuration);
+            if (!syncActiveLedgeOrFall()) {
+              if (!activeLedgeEl) y += (floorY - y) * Math.min(1, dt * 12);
+              modeTimer -= dt;
+              if (modeTimer <= 0) {
+                if (stalkWithSound) playChirp();
+                spawnParticles(['★', '✦']);
+                startJumpTo(stalkTargetX, stalkTargetY, stalkNextMode, stalkPeak, stalkDuration, stalkTargetEl);
+              }
             }
           } else if (mode === 'roll' || mode === 'stretch' || mode === 'groom' || mode === 'meow') {
-            const targetY = activeLedge ? activeLedge.top : floorY;
-            y += (targetY - y) * Math.min(1, dt * 12);
-            actionFxTimer -= dt;
-            if (actionFxTimer <= 0) {
-              actionFxTimer = mode === 'roll' ? 0.52 : mode === 'groom' ? 0.78 : 0.70;
-              spawnParticles(mode === 'roll' ? ['♥', '★'] : mode === 'meow' ? ['♪', '♥'] : ['♥', '✦']);
-            }
-            modeTimer -= dt;
-            if (modeTimer <= 0 && !popoverOpen) {
-              idleVariant = Math.floor(Math.random() * 3);
-              chooseNextAutonomousAction();
+            if (!syncActiveLedgeOrFall()) {
+              if (!activeLedgeEl) y += (floorY - y) * Math.min(1, dt * 12);
+              actionFxTimer -= dt;
+              if (actionFxTimer <= 0) {
+                actionFxTimer = mode === 'roll' ? 0.52 : mode === 'groom' ? 0.82 : 0.72;
+                spawnParticles(mode === 'roll' ? ['♥', '★'] : mode === 'meow' ? ['♪', '♥'] : ['♥', '✦']);
+              }
+              modeTimer -= dt;
+              if (modeTimer <= 0 && !popoverOpen) {
+                idleVariant = Math.floor(Math.random() * 4);
+                setMode('idle', 2.4 + Math.random() * 2.2);
+              }
             }
           } else if (mode === 'zoomies') {
-            walkDistAccum += Math.abs(vx * dt) * 0.08;
+            walkDistAccum += Math.abs(vx * dt) * 0.14;
             x += vx * dt;
-            const minX = activeLedge ? activeLedge.left : 10;
-            const maxX = activeLedge ? activeLedge.right : Math.max(12, vw - SIZE - 10);
-            const targetY = activeLedge ? activeLedge.top : floorY;
+            const lm = activeLedgeEl ? getLedgeMetrics(activeLedgeEl) : null;
+            const minX = lm ? lm.left : 10;
+            const maxX = lm ? lm.right : Math.max(12, vw - SIZE - 10);
+            const targetY = lm ? lm.top : floorY;
             y += (targetY - y) * Math.min(1, dt * 16);
             if (x <= minX) { x = minX; facing = 1; vx = Math.abs(vx); squashTimer = 0.16; }
             if (x >= maxX) { x = maxX; facing = -1; vx = -Math.abs(vx); squashTimer = 0.16; }
             zoomieSparkTimer -= dt;
             if (zoomieSparkTimer <= 0) {
-              zoomieSparkTimer = 0.22;
+              zoomieSparkTimer = 0.24;
               spawnParticles(['✦', '★']);
             }
             modeTimer -= dt;
             if (modeTimer <= 0) {
-              mode = Math.random() < 0.5 ? 'roll' : 'groom';
               actionFxTimer = 0.35;
-              modeTimer = 2.4;
+              setMode(Math.random() < 0.5 ? 'roll' : 'groom', 2.8);
             }
           } else if (mode === 'sleep') {
-            const targetY = activeLedge ? activeLedge.top : floorY;
-            y += (targetY - y) * Math.min(1, dt * 12);
-            sleepZTimer -= dt;
-            if (sleepZTimer <= 0) {
-              sleepZTimer = 1.4;
-              spawnParticles(['Z']);
-            }
-            modeTimer -= dt;
-            if (modeTimer <= 0 && !popoverOpen) {
-              mode = 'stretch';
-              actionFxTimer = 0.45;
-              squashTimer = 0.16;
-              modeTimer = 2.6;
+            if (!syncActiveLedgeOrFall()) {
+              if (!activeLedgeEl) y += (floorY - y) * Math.min(1, dt * 12);
+              sleepZTimer -= dt;
+              if (sleepZTimer <= 0) {
+                sleepZTimer = 1.45;
+                spawnParticles(['Z']);
+              }
+              modeTimer -= dt;
+              if (modeTimer <= 0 && !popoverOpen) {
+                actionFxTimer = 0.45;
+                squashTimer = 0.16;
+                setMode('stretch', 3.0);
+              }
             }
           } else if (mode === 'idle') {
-            const targetY = activeLedge ? activeLedge.top : floorY;
-            y += (targetY - y) * Math.min(1, dt * 12);
-            modeTimer -= dt;
-            if (modeTimer <= 0 && !popoverOpen) chooseNextAutonomousAction();
+            if (!syncActiveLedgeOrFall()) {
+              if (!activeLedgeEl) y += (floorY - y) * Math.min(1, dt * 12);
+              modeTimer -= dt;
+              if (modeTimer <= 0 && !popoverOpen) chooseNextAutonomousAction();
+            }
           } else if (mode === 'jump') {
             jumpElapsed += dt;
             const t = Math.min(1, jumpElapsed / Math.max(0.15, jumpDuration));
@@ -9384,40 +9847,80 @@ function doPost(e) {
               y = jumpTargetY;
               vy = 0;
               squashTimer = 0.24;
-              mode = jumpNextMode;
-              if (mode === 'walk') {
+              if (jumpNextMode === 'walk') {
                 facing = Math.random() < 0.5 ? -1 : 1;
                 vx = facing * (46 + Math.random() * 24);
-                modeTimer = 2.4 + Math.random() * 2.0;
-              } else if (mode === 'idle') {
-                idleVariant = 2;
-                modeTimer = 1.6 + Math.random() * 1.4;
-              } else if (mode === 'roll') {
+                setMode('walk', 2.2 + Math.random() * 1.8);
+              } else if (jumpNextMode === 'chase_toy') {
+                setMode('chase_toy', 12);
+              } else if (jumpNextMode === 'climb') {
+                setMode('climb', 1.6 + Math.random() * 1.0);
+              } else if (jumpNextMode === 'roll') {
                 actionFxTimer = 0.35;
-                modeTimer = 2.2;
-              } else if (mode === 'climb') {
-                modeTimer = 2.2 + Math.random() * 1.6;
+                setMode('roll', 2.4);
+              } else {
+                idleVariant = 2;
+                setMode('idle', 2.4 + Math.random() * 1.8);
               }
             }
           } else if (mode === 'climb') {
-            walkDistAccum += 36 * dt * 0.08;
-            const wallX = climbWallSide < 0 ? 2 : vw - SIZE - 2;
+            walkDistAccum += 42 * dt * 0.1;
+            const wallX = climbWallSide < 0 ? 4 : vw - SIZE - 4;
             x += (wallX - x) * Math.min(1, dt * 14);
-            y += climbDir * 36 * dt;
-            if (y < minY + 56) { y = minY + 56; climbDir = 1; }
-            if (y > floorY - 30) { y = floorY - 30; climbDir = -1; }
+            y += climbDir * 44 * dt;
             modeTimer -= dt;
-            if (modeTimer <= 0 && !popoverOpen) {
-              const ledges = scanVisiblePerches();
-              if (ledges.length > 0 && Math.random() < 0.65) {
-                const target = ledges[Math.floor(Math.random() * ledges.length)];
-                activeLedge = target;
-                const tx = target.left + Math.random() * Math.max(8, target.right - target.left);
-                startJumpTo(tx, target.top, 'idle', 70, 0.55);
+            if (y <= minY + 56 || modeTimer <= 0) {
+              y = Math.max(minY + 56, y);
+              // Transition naturally from climbing up to claws-out Wall Slide down!
+              if (y < floorY - 86 && Math.random() < 0.72) {
+                beginWallClawSlide(climbWallSide, false);
               } else {
-                activeLedge = null;
-                const tx = 18 + Math.random() * Math.max(20, vw - SIZE - 36);
-                startJumpTo(tx, floorY, 'walk', 64, 0.54);
+                const ledges = scanVisiblePerches();
+                if (ledges.length > 0 && Math.random() < 0.65) {
+                  const target = ledges[Math.floor(Math.random() * ledges.length)];
+                  const tx = target.left + Math.random() * Math.max(8, target.right - target.left);
+                  startJumpTo(tx, target.top, 'idle', 70, 0.55, target.el);
+                } else {
+                  const tx = 18 + Math.random() * Math.max(20, vw - SIZE - 36);
+                  startJumpTo(tx, floorY, 'idle', 64, 0.54, null);
+                }
+              }
+            } else if (y >= floorY) {
+              y = floorY;
+              vy = 0;
+              idleVariant = 1;
+              setMode('idle', 2.2);
+            }
+          } else if (mode === 'wall_slide') {
+            const wallX = climbWallSide < 0 ? 4 : vw - SIZE - 4;
+            x = wallX;
+            vy = Math.min(126, vy + 92 * dt);
+            y += vy * dt;
+            modeTimer -= dt;
+            scratchEmitTimer -= dt;
+            if (scratchEmitTimer <= 0) {
+              scratchEmitTimer = 0.24;
+              spawnWallScratch(climbWallSide > 0);
+              if (Math.random() < 0.45) spawnParticles(['✦']);
+            }
+            if (y >= floorY) {
+              y = floorY;
+              vy = 0;
+              squashTimer = 0.24;
+              facing = -climbWallSide;
+              actionFxTimer = 0.4;
+              setMode('groom', 2.6);
+            } else if (modeTimer <= 0) {
+              const ledges = scanVisiblePerches().filter(l => l.top >= y + 16 && l.top <= y + SIZE + 140);
+              if (ledges.length > 0) {
+                const target = ledges[0];
+                const tx = climbWallSide > 0 ? target.right : target.left;
+                startJumpTo(tx, target.top, 'idle', 60, 0.48, target.el);
+              } else {
+                setMode('fall', 1.2);
+                vx = -climbWallSide * 125;
+                vy = -165;
+                facing = -climbWallSide;
               }
             }
           } else if (mode === 'fall') {
@@ -9425,20 +9928,11 @@ function doPost(e) {
             vy += 1780 * dt;
             y = Math.max(minY, y + vy * dt);
             const nextX = x + vx * dt;
-            const hitLeft = nextX <= 4 && vx < -120 && y < floorY - 40;
-            const hitRight = nextX >= vw - SIZE - 4 && vx > 120 && y < floorY - 40;
+            const hitLeft = nextX <= 4 && vx < -120 && y < floorY - 46;
+            const hitRight = nextX >= vw - SIZE - 4 && vx > 120 && y < floorY - 46;
 
             if (hitLeft || hitRight) {
-              climbWallSide = hitRight ? 1 : -1;
-              x = hitRight ? vw - SIZE - 2 : 2;
-              vx = 0;
-              vy = 0;
-              climbDir = -1;
-              activeLedge = null;
-              squashTimer = 0.22;
-              mode = 'climb';
-              modeTimer = 2.2 + Math.random() * 1.6;
-              celebrate('Bám tường siêu dính nè! ✦', ['✦']);
+              beginWallClawSlide(hitRight ? 1 : -1, true);
             } else {
               if (nextX <= 4 || nextX >= vw - SIZE - 4) {
                 vx = -vx * 0.45;
@@ -9448,10 +9942,10 @@ function doPost(e) {
               vx *= 0.98;
 
               let landedLedge = null;
-              if (vy > 0) {
+              if (vy > 0 && toyMode === 'none') {
                 const ledges = scanVisiblePerches();
                 for (const l of ledges) {
-                  if (x >= l.left - 18 && x <= l.right + 18 && prevY <= l.top + 12 && y >= l.top) {
+                  if (x >= l.left - 18 && x <= l.right + 18 && prevY <= l.top + 16 && y >= l.top) {
                     landedLedge = l;
                     break;
                   }
@@ -9460,67 +9954,61 @@ function doPost(e) {
               if (landedLedge) {
                 y = landedLedge.top;
                 x = Math.max(landedLedge.left, Math.min(landedLedge.right, x));
-                activeLedge = landedLedge;
+                activeLedgeEl = landedLedge.el;
                 vy = 0;
                 squashTimer = 0.24;
-                if (Math.random() < 0.35) {
-                  mode = 'groom';
+                if (Math.random() < 0.38) {
                   actionFxTimer = 0.45;
-                  modeTimer = 2.8;
+                  setMode('groom', 3.0);
                 } else {
-                  mode = 'idle';
                   idleVariant = 2;
-                  modeTimer = 1.6 + Math.random() * 1.4;
+                  setMode('idle', 2.4 + Math.random() * 1.8);
                 }
                 say('Đáp trúng trên ô luôn nè! ★', true, 1800);
               } else if (y >= floorY) {
                 y = floorY;
-                activeLedge = null;
+                activeLedgeEl = null;
                 vy = 0;
                 squashTimer = 0.24;
-                const lr = Math.random();
-                if (lr < 0.24) {
-                  mode = 'roll';
-                  actionFxTimer = 0.35;
-                  modeTimer = 2.2;
-                } else if (lr < 0.44) {
-                  mode = 'groom';
-                  actionFxTimer = 0.45;
-                  modeTimer = 2.9;
+                if (toyMode !== 'none') {
+                  setMode('chase_toy', 12);
                 } else {
-                  mode = 'walk';
-                  vx = facing * 46;
-                  modeTimer = 2.2 + Math.random() * 2.0;
+                  const lr = Math.random();
+                  if (lr < 0.22) { actionFxTimer = 0.35; setMode('roll', 2.4); }
+                  else if (lr < 0.46) { actionFxTimer = 0.45; setMode('groom', 3.0); }
+                  else { idleVariant = Math.floor(Math.random() * 4); setMode('idle', 2.2 + Math.random() * 2.0); }
                 }
               }
             }
           }
 
           // Periodic gentle idle encouragement or hunger reminder
-          if (!practiceOn && !popoverOpen && mode !== 'sleep' && bubbleUntilMs === 0 && now - lastIdleCheerMs > 24000) {
+          if (!practiceOn && !popoverOpen && toyMode === 'none' && mode !== 'sleep' && mode !== 'reading_rest' && bubbleUntilMs === 0 && now - lastIdleCheerMs > 26000) {
             lastIdleCheerMs = now;
             if (m.hunger <= 30) {
               say(HUNGRY_CHATS[Math.floor(Math.random() * HUNGRY_CHATS.length)], false, 3600);
-            } else if (Math.random() < 0.72) {
+            } else if (Math.random() < 0.65) {
               say(IDLE_CHATS[Math.floor(Math.random() * IDLE_CHATS.length)], true, 3200);
             }
           }
 
-          // Multi-frame lifelike sprite selection (all 4-legged side-view poses face RIGHT naturally!)
-          const walkFrame = ((Math.floor(walkDistAccum) % 4) + 4) % 4;
-          const gallopFrame = Math.floor(animClock * 9.5) % 3;
-          const rollFrame = Math.floor(animClock * 4.5) % 2;
-          const climbFrame = ((Math.floor(walkDistAccum) % 2) + 2) % 2;
+          // Dense 40-frame sprite sequencing
+          const walkIdx = ((Math.floor(walkDistAccum) % WALK_CYCLE_8.length) + WALK_CYCLE_8.length) % WALK_CYCLE_8.length;
+          const gallopIdx = Math.floor(animClock * 11.5) % GALLOP_CYCLE_4.length;
+          const rollIdx = Math.floor(animClock * 6.0) % ROLL_CYCLE_4.length;
+          const slideIdx = Math.floor(animClock * 9.5) % 2;
+          const climbIdx = ((Math.floor(walkDistAccum) % 2) + 2) % 2;
           const naturalBlink = ((animClock * 2.6) % 10) > 9.35;
+          const progress = Math.max(0, Math.min(0.999, 1 - modeTimer / Math.max(0.1, modeDuration)));
 
           let desiredSrc = POSES.happy;
           let isSidePose = false;
 
           if (mode === 'walk') {
-            desiredSrc = walkFrame === 0 ? POSES.walk1 : walkFrame === 1 ? POSES.walk2 : walkFrame === 2 ? POSES.walk3 : POSES.walk4;
+            desiredSrc = WALK_CYCLE_8[walkIdx];
             isSidePose = true;
-          } else if (mode === 'zoomies') {
-            desiredSrc = gallopFrame === 0 ? POSES.gallop : gallopFrame === 1 ? POSES.leap : POSES.run;
+          } else if (mode === 'zoomies' || mode === 'chase_toy') {
+            desiredSrc = Math.abs(vx) < 135 ? WALK_CYCLE_8[walkIdx] : GALLOP_CYCLE_4[gallopIdx];
             isSidePose = true;
           } else if (mode === 'stalk') {
             desiredSrc = stalkLookUp ? POSES.stalk2 : POSES.stalk1;
@@ -9529,38 +10017,57 @@ function doPost(e) {
             desiredSrc = vy < -140 ? POSES.leapUp : vy > 150 ? POSES.leapDown : POSES.leap;
             isSidePose = true;
           } else if (mode === 'roll') {
-            desiredSrc = rollFrame === 0 ? POSES.roll : POSES.roll2;
+            desiredSrc = ROLL_CYCLE_4[rollIdx];
             isSidePose = true;
           } else if (mode === 'stretch') {
-            desiredSrc = modeTimer > 2.0 ? POSES.stretch0 : modeTimer > 1.05 ? POSES.stretch1 : POSES.stretch2;
+            desiredSrc = STRETCH_CYCLE_5[Math.min(STRETCH_CYCLE_5.length - 1, Math.floor(progress * STRETCH_CYCLE_5.length))];
             isSidePose = true;
           } else if (mode === 'groom') {
-            desiredSrc = modeTimer < 0.9 ? POSES.groom3 : (Math.floor(animClock * 3.8) % 2 === 0 ? POSES.groom1 : POSES.groom2);
+            const gIdx = progress < 0.14 ? 0 : progress > 0.80 ? 5 : 1 + (Math.floor(animClock * 4.5) % 4);
+            desiredSrc = GROOM_CYCLE_6[gIdx];
             isSidePose = true;
           } else if (mode === 'meow') {
             desiredSrc = Math.floor(animClock * 3.5) % 2 === 0 ? POSES.meow : POSES.sitHappy;
             isSidePose = true;
           } else if (mode === 'climb') {
-            desiredSrc = climbFrame === 0 ? POSES.leapUp : POSES.stretch0;
+            desiredSrc = climbIdx === 0 ? POSES.leapUp : POSES.stretch0;
             isSidePose = true;
+          } else if (mode === 'wall_slide') {
+            desiredSrc = slideIdx === 0 ? POSES.slide1 : POSES.slide2;
+            isSidePose = true;
+          } else if (mode === 'chin_rub') {
+            const alt = Math.floor(animClock * 5.0) % 2 === 0;
+            desiredSrc = alt ? POSES.groom3 : POSES.smile;
+            isSidePose = alt;
+          } else if (mode === 'curious') {
+            desiredSrc = naturalBlink ? POSES.sitBlink : POSES.sitTilt;
+          } else if (mode === 'reading_rest') {
+            if (naturalBlink) { desiredSrc = POSES.sitBlink; }
+            else if (Math.floor(animClock * 0.45) % 3 === 1) { desiredSrc = POSES.groom3b; isSidePose = true; }
+            else { desiredSrc = POSES.sitSide; isSidePose = true; }
           } else if (mode === 'drag') {
             desiredSrc = POSES.plead;
           } else if (mode === 'sleep') {
             desiredSrc = POSES.chill;
           } else if (mode === 'docked') {
             if (now < pleadUntilMs || m.hunger <= 35) desiredSrc = POSES.plead;
-            else if (now < happyUntilMs || naturalBlink) desiredSrc = POSES.smile;
+            else if (now < happyUntilMs) desiredSrc = POSES.smile;
+            else if (naturalBlink) desiredSrc = POSES.sitBlink;
             else desiredSrc = POSES.happy;
           } else {
             if (now < pleadUntilMs || m.hunger <= 35) {
               desiredSrc = POSES.plead;
+            } else if (naturalBlink && (idleVariant === 0 || idleVariant === 3)) {
+              desiredSrc = POSES.sitBlink;
             } else if (idleVariant === 1) {
               desiredSrc = POSES.sitSide;
               isSidePose = true;
             } else if (idleVariant === 2) {
               desiredSrc = POSES.sitHappy;
               isSidePose = true;
-            } else if (now < happyUntilMs || naturalBlink) {
+            } else if (idleVariant === 3) {
+              desiredSrc = POSES.sitTilt;
+            } else if (now < happyUntilMs) {
               desiredSrc = POSES.smile;
             } else {
               desiredSrc = POSES.happy;
@@ -9575,7 +10082,7 @@ function doPost(e) {
             hungryEl.style.display = m.hunger <= 30 ? 'block' : 'none';
           }
 
-          // Organic motion transforms tailored to each real-cat animation
+          // Organic secondary motion
           let scaleX = isSidePose ? (facing < 0 ? -1 : 1) : (facing < 0 ? 1 : -1);
           let scaleY = 1;
           let rotDeg = 0;
@@ -9584,21 +10091,37 @@ function doPost(e) {
           if (mode === 'docked') {
             scaleX = 0.78;
             scaleY = 0.78;
-            bobY = Math.sin(animClock * 3.4) * 2.4;
+            bobY = Math.sin(animClock * 3.4) * 2.2;
           } else if (mode === 'walk') {
-            bobY = -Math.abs(Math.sin(walkDistAccum * 1.6)) * 3.6;
-            rotDeg = Math.sin(walkDistAccum * 1.6) * 3.0;
-          } else if (mode === 'zoomies') {
-            bobY = -Math.abs(Math.sin(animClock * 17.5)) * 8.0;
-            rotDeg = Math.sin(animClock * 17.5) * 7.5;
+            bobY = -Math.abs(Math.sin(walkDistAccum * 0.9)) * 2.8;
+            rotDeg = Math.sin(walkDistAccum * 0.9) * 2.4;
+          } else if (mode === 'zoomies' || mode === 'chase_toy') {
+            bobY = -Math.abs(Math.sin(animClock * 17.5)) * 7.5;
+            rotDeg = Math.sin(animClock * 17.5) * 6.5;
           } else if (mode === 'stalk') {
             bobY = 4.5;
-            rotDeg = Math.sin(animClock * 24) * 4.2; // playful butt-wiggle anticipation!
+            rotDeg = Math.sin(animClock * 24) * 4.2;
             scaleX *= (1.08 + Math.sin(animClock * 24) * 0.05);
             scaleY *= 0.88;
+          } else if (mode === 'wall_slide') {
+            rotDeg = (climbWallSide < 0 ? 36 : -36) + Math.sin(animClock * 28) * 2.6;
+            scaleX = climbWallSide < 0 ? -0.94 : 0.94;
+            scaleY = 1.10 + Math.abs(Math.sin(animClock * 22)) * 0.04;
+            bobY = Math.sin(animClock * 28) * 1.6;
+          } else if (mode === 'chin_rub') {
+            rotDeg = rubTilt + Math.sin(animClock * 18) * 3.4;
+            bobY = 2 - Math.abs(Math.sin(animClock * 14)) * 2.2;
+            scaleX *= 1.06;
+            scaleY *= (0.95 + Math.sin(animClock * 14) * 0.03);
+          } else if (mode === 'curious') {
+            rotDeg = Math.sin(animClock * 4.5) * 4.5;
+          } else if (mode === 'reading_rest') {
+            bobY = 1.5;
+            rotDeg = Math.sin(animClock * 1.8) * 1.8;
+            scaleY *= (1 + Math.sin(animClock * 2.6) * 0.024);
           } else if (mode === 'roll') {
             bobY = 3 - Math.abs(Math.sin(animClock * 8.5)) * 2.5;
-            rotDeg = Math.sin(animClock * 8.5) * 14;
+            rotDeg = Math.sin(animClock * 8.5) * 13;
           } else if (mode === 'stretch') {
             bobY = 3;
             const st = Math.abs(Math.sin(animClock * 3.8));
@@ -9606,27 +10129,27 @@ function doPost(e) {
             scaleY *= (0.94 - st * 0.04);
           } else if (mode === 'groom') {
             bobY = 2 - Math.abs(Math.sin(animClock * 5.2)) * 1.4;
-            rotDeg = Math.sin(animClock * 5.2) * 3.2;
+            rotDeg = Math.sin(animClock * 5.2) * 3.0;
           } else if (mode === 'meow') {
-            rotDeg = Math.sin(animClock * 6.5) * 4.0;
+            rotDeg = Math.sin(animClock * 6.5) * 3.8;
           } else if (mode === 'sleep') {
             bobY = 4;
             scaleX *= 1.1;
             scaleY *= (0.88 + Math.sin(animClock * 2.1) * 0.04);
           } else if (mode === 'idle') {
-            const breath = Math.sin(animClock * 3.0) * 0.028;
-            rotDeg = Math.sin(animClock * 2.0) * 2.6;
+            const breath = Math.sin(animClock * 3.0) * 0.025;
+            rotDeg = Math.sin(animClock * 2.0) * 2.4;
             scaleX *= (1 - breath * 0.4);
             scaleY *= (1 + breath);
           } else if (mode === 'climb') {
-            rotDeg = (climbWallSide < 0 ? 28 : -28) + Math.sin(animClock * 11) * 5;
+            rotDeg = (climbWallSide < 0 ? 28 : -28) + Math.sin(animClock * 11) * 4.5;
             scaleX = climbWallSide < 0 ? -1 : 1;
           } else if (mode === 'drag') {
             rotDeg = Math.max(-26, Math.min(26, -dragVx * 0.14));
             scaleX *= 0.94;
             scaleY *= 1.08;
           } else if (mode === 'jump' || mode === 'fall') {
-            rotDeg = Math.max(-12, Math.min(12, vy * 0.015 * facing));
+            rotDeg = Math.max(-12, Math.min(12, vy * 0.014 * facing));
           }
           rotDeg += flipSpinDeg;
 
@@ -9638,7 +10161,7 @@ function doPost(e) {
           }
 
           if (shadowEl) {
-            const showShadow = mode !== 'climb' && mode !== 'drag';
+            const showShadow = mode !== 'climb' && mode !== 'wall_slide' && mode !== 'drag';
             shadowEl.style.display = showShadow ? 'block' : 'none';
             if (showShadow) {
               const airborne = mode === 'jump' || mode === 'fall';
@@ -9651,7 +10174,9 @@ function doPost(e) {
           actorEl.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + bobY).toFixed(1)}px, 0) rotate(${rotDeg.toFixed(1)}deg) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
           if (bubbleUntilMs > 0) positionBubble();
 
-          // Update particles
+          drawFxCanvas(dt);
+
+          // Update floating particles
           for (let i = particles.length - 1; i >= 0; i--) {
             const pt = particles[i];
             pt.age += dt;
@@ -9674,15 +10199,18 @@ function doPost(e) {
           if (!layer) return;
           const on = state.preferences.mascotEnabled !== false;
           layer.style.display = on ? 'block' : 'none';
-          if (!on) closeCarePopover();
+          if (!on) {
+            closeCarePopover();
+            stopToy(false);
+          }
         }
 
         function onViewRendered() {
           if (!started) return;
           syncEnabled();
-          if (activeLedge && !isPracticeActive()) {
-            activeLedge = null;
-            mode = 'fall';
+          if (activeLedgeEl && !activeLedgeEl.isConnected && !isPracticeActive()) {
+            activeLedgeEl = null;
+            setMode('fall', 1.2);
             vy = 0;
           }
         }
@@ -9692,7 +10220,7 @@ function doPost(e) {
           layer = document.getElementById('mascot-layer');
           if (!layer) return;
           started = true;
-          // Preload all 26 lifelike animation sprites so transitions are 100% instant
+          // Preload all 42 dense smooth animation sprites so transitions are 100% instant
           Object.values(POSES).forEach((src) => {
             const img = new Image();
             img.src = src;
@@ -9700,6 +10228,29 @@ function doPost(e) {
           const { vw, floorY } = getViewportBounds();
           x = Math.max(16, vw - SIZE - 26);
           y = floorY;
+
+          fxCanvas = document.createElement('canvas');
+          fxCanvas.className = 'mascot-fx-canvas';
+          fxCtx = fxCanvas.getContext('2d');
+          const moveLaser = (e) => {
+            if (toyMode !== 'laser') return;
+            e.preventDefault();
+            const b = getViewportBounds();
+            laserX = Math.max(24, Math.min(b.vw - 24, e.clientX));
+            laserY = Math.max(b.minY + 24, Math.min(b.floorY + SIZE * 0.78, e.clientY));
+            lastLaserTouchMs = Date.now();
+          };
+          fxCanvas.addEventListener('pointerdown', moveLaser);
+          fxCanvas.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') moveLaser(e); });
+
+          toyChipEl = document.createElement('button');
+          toyChipEl.type = 'button';
+          toyChipEl.className = 'mascot-toy-chip';
+          toyChipEl.setAttribute('aria-label', 'Dừng chơi đồ chơi');
+          toyChipEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            stopToy(true);
+          });
 
           shadowEl = document.createElement('div');
           shadowEl.className = 'mascot-shadow';
@@ -9728,9 +10279,22 @@ function doPost(e) {
 
           actorEl.appendChild(spriteEl);
           actorEl.appendChild(hungryEl);
+          layer.appendChild(fxCanvas);
           layer.appendChild(shadowEl);
           layer.appendChild(actorEl);
           layer.appendChild(bubbleEl);
+          layer.appendChild(toyChipEl);
+
+          // Passive non-blocking scroll & tap listeners for Calm Reading Mode & Touch Curiosity
+          const onScrollSignal = () => { lastUserScrollMs = Date.now(); };
+          window.addEventListener('scroll', onScrollSignal, { passive: true, capture: true });
+          document.getElementById('main-area')?.addEventListener('scroll', onScrollSignal, { passive: true });
+          document.addEventListener('pointerdown', (e) => {
+            if (e.target && (actorEl.contains(e.target) || (carePopoverEl && carePopoverEl.contains(e.target)) || (toyChipEl && toyChipEl.contains(e.target)))) return;
+            lastUserTapX = e.clientX;
+            lastUserTapY = e.clientY;
+            lastUserTapMs = Date.now();
+          }, { passive: true });
 
           attachPointerEvents();
           syncEnabled();
@@ -9756,7 +10320,10 @@ function doPost(e) {
           triggerGrooming,
           triggerBellyRoll,
           triggerStretchKnead,
-          triggerPlayfulLeap,
+          triggerWallSlideShowcase,
+          startLaserToy,
+          startYarnBallToy,
+          stopToy,
           playMeow,
           playChirp,
           playPurr

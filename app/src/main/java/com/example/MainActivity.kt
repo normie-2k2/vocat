@@ -61,11 +61,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.math.hypot
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.local.PracticeConfig
@@ -175,7 +179,39 @@ fun VocaBookApp(viewModel: VocaBookViewModel = viewModel()) {
             LocalOverscrollFactory provides null,
             LocalMascotPerchRegistry provides perchRegistry
         ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(perchRegistry) {
+                    awaitPointerEventScope {
+                        var downX = 0f
+                        var downY = 0f
+                        var tracking = false
+                        var scrolled = false
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull() ?: continue
+                            if (change.pressed && !change.previousPressed) {
+                                downX = change.position.x
+                                downY = change.position.y
+                                tracking = true
+                                scrolled = false
+                            } else if (change.pressed && tracking) {
+                                if (abs(change.position.y - downY) > 20f) {
+                                    scrolled = true
+                                    perchRegistry.recordUserScroll()
+                                }
+                            } else if (!change.pressed && change.previousPressed && tracking) {
+                                val dist = hypot(change.position.x - downX, change.position.y - downY)
+                                if (!scrolled && dist < 18f) {
+                                    perchRegistry.recordUserTap(change.position.x, change.position.y)
+                                }
+                                tracking = false
+                            }
+                        }
+                    }
+                }
+        ) {
             val useNavigationRail = maxWidth >= 600.dp
             val activeLayer = when {
                 activePracticeSession != null -> AppLayer.PRACTICE_SESSION
