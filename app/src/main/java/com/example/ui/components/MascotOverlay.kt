@@ -33,7 +33,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -99,11 +98,13 @@ private enum class MascotBehavior {
     SLEEPING,
     WALKING,
     ZOOMIES,
+    STALKING,
     JUMPING,
     FALLING,
     CLIMBING_WALL,
     ROLLING,
     STRETCHING,
+    GROOMING,
     MEOWING,
     DRAGGED,
     EATING,
@@ -142,22 +143,37 @@ private val DARK_MODE_INVERT_FILTER = ColorFilter.colorMatrix(
 private class MascotAudioPlayer(
     private val soundPool: SoundPool?,
     private val meowSoundId: Int,
-    private val purrSoundId: Int
+    private val purrSoundId: Int,
+    private val chirpSoundId: Int
 ) {
     private var lastPlayedMs = 0L
 
     fun playMeow(volume: Float = 0.42f) {
         val now = System.currentTimeMillis()
-        if (now - lastPlayedMs < 450L) return
+        if (now - lastPlayedMs < 420L) return
         lastPlayedMs = now
         runCatching {
-            if (meowSoundId != 0) {
-                soundPool?.play(meowSoundId, volume, volume, 1, 0, 1.0f)
+            val id = if (chirpSoundId != 0 && Random.nextBoolean()) chirpSoundId else meowSoundId
+            if (id != 0) {
+                val rate = 0.96f + Random.nextFloat() * 0.08f
+                soundPool?.play(id, volume, volume, 1, 0, rate)
             }
         }
     }
 
-    fun playPurr(volume: Float = 0.40f) {
+    fun playChirp(volume: Float = 0.42f) {
+        val now = System.currentTimeMillis()
+        if (now - lastPlayedMs < 420L) return
+        lastPlayedMs = now
+        runCatching {
+            val id = if (chirpSoundId != 0) chirpSoundId else meowSoundId
+            if (id != 0) {
+                soundPool?.play(id, volume, volume, 1, 0, 1.0f)
+            }
+        }
+    }
+
+    fun playPurr(volume: Float = 0.38f) {
         val now = System.currentTimeMillis()
         if (now - lastPlayedMs < 550L) return
         lastPlayedMs = now
@@ -200,7 +216,7 @@ fun MascotOverlay(
     val latestPreferences by rememberUpdatedState(preferences)
     val latestHasBottomNav by rememberUpdatedState(hasBottomNav)
 
-    // Non-blocking authentic cat meow & purr sounds extracted from the reference video
+    // Authentic cat meow, playful chirp & warm purr sounds from the reference video
     val audioPlayer = remember(context) {
         runCatching {
             val attrs = AudioAttributes.Builder()
@@ -213,16 +229,17 @@ fun MascotOverlay(
                 .build()
             val meowId = pool.load(context, R.raw.mascot_meow, 1)
             val purrId = pool.load(context, R.raw.mascot_purr, 1)
-            MascotAudioPlayer(pool, meowId, purrId)
+            val chirpId = pool.load(context, R.raw.mascot_chirp, 1)
+            MascotAudioPlayer(pool, meowId, purrId, chirpId)
         }.getOrElse {
-            MascotAudioPlayer(null, 0, 0)
+            MascotAudioPlayer(null, 0, 0, 0)
         }
     }
     DisposableEffect(audioPlayer) {
         onDispose { audioPlayer.release() }
     }
 
-    val catSizeDp = if (isPracticeActive) 56.dp else 76.dp
+    val catSizeDp = if (isPracticeActive) 56.dp else 78.dp
     val catSizePx = with(density) { catSizeDp.toPx() }
     val bottomNavPx = with(density) { if (hasBottomNav) 80.dp.toPx() else 12.dp.toPx() }
 
@@ -246,6 +263,8 @@ fun MascotOverlay(
         var activeLedge by remember { mutableStateOf<Rect?>(null) }
         var stateTimer by remember { mutableFloatStateOf(1.6f) }
         var animPhase by remember { mutableFloatStateOf(0f) }
+        var walkDistAccum by remember { mutableFloatStateOf(0f) }
+        var idleVariant by remember { mutableIntStateOf(0) } // 0: front starry+blink, 1: side curious sit, 2: proud happy sit
         var squashX by remember { mutableFloatStateOf(1f) }
         var squashY by remember { mutableFloatStateOf(1f) }
         var dragTilt by remember { mutableFloatStateOf(0f) }
@@ -256,6 +275,13 @@ fun MascotOverlay(
         var actionParticleTimer by remember { mutableFloatStateOf(0f) }
         var startZoomiesAfterEat by remember { mutableStateOf(false) }
         var showCareCard by remember { mutableStateOf(false) }
+
+        // Pending target for authentic cat crouch-stalk anticipation before pouncing!
+        var stalkTargetX by remember { mutableFloatStateOf(0f) }
+        var stalkTargetY by remember { mutableFloatStateOf(0f) }
+        var stalkTargetLedge by remember { mutableStateOf<Rect?>(null) }
+        var stalkLookUp by remember { mutableStateOf(false) }
+        var stalkWithSound by remember { mutableStateOf(false) }
 
         var speechText by remember { mutableStateOf<String?>(null) }
         var speechExpireMs by remember { mutableLongStateOf(0L) }
@@ -274,7 +300,7 @@ fun MascotOverlay(
                     MascotParticle(
                         id = System.nanoTime() + i,
                         symbol = symbols[i % symbols.size],
-                        x = baseX + Random.nextFloat() * 34f - 17f,
+                        x = baseX + Random.nextFloat() * 36f - 18f,
                         y = baseY + Random.nextFloat() * 14f - 7f,
                         vx = Random.nextFloat() * 90f - 45f,
                         vy = -(95f + Random.nextFloat() * 85f),
@@ -297,18 +323,48 @@ fun MascotOverlay(
             }
         }
 
-        fun startJumpTo(targetX: Float, targetY: Float, targetLedge: Rect?) {
+        fun launchJumpTo(targetX: Float, targetY: Float, targetLedge: Rect?) {
             val dx = targetX - posX
             val dy = targetY - posY
-            val flightTime = (0.42f + (abs(dx) / 900f).coerceAtMost(0.28f))
+            val flightTime = (0.44f + (abs(dx) / 860f).coerceAtMost(0.28f))
             val gravity = 1950f
             velX = dx / flightTime
             velY = (dy - 0.5f * gravity * flightTime * flightTime) / flightTime
             facingRight = dx >= 0f
             activeLedge = targetLedge
             behavior = MascotBehavior.JUMPING
-            squashX = 0.86f
-            squashY = 1.18f
+            squashX = 0.84f
+            squashY = 1.22f
+        }
+
+        // Authentic real-cat anticipation: crouch + butt-wiggle before leaping!
+        fun startStalkAndJumpTo(targetX: Float, targetY: Float, targetLedge: Rect?, withSound: Boolean = false) {
+            stalkTargetX = targetX
+            stalkTargetY = targetY
+            stalkTargetLedge = targetLedge
+            stalkLookUp = targetY < posY - 24f
+            stalkWithSound = withSound
+            facingRight = targetX >= posX
+            velX = 0f
+            velY = 0f
+            behavior = MascotBehavior.STALKING
+            stateTimer = 0.58f
+            squashX = 1.12f
+            squashY = 0.88f
+        }
+
+        fun triggerGrooming(withSound: Boolean) {
+            showCareCard = false
+            behavior = MascotBehavior.GROOMING
+            velX = 0f
+            velY = 0f
+            stateTimer = 3.4f
+            actionParticleTimer = 0.45f
+            squashX = 1.05f
+            squashY = 0.96f
+            say("Liếm chân rửa mặt sạch sẽ học bài nào~ ♥", 2_600L, MascotExpression.PURR_SMILE)
+            spawnParticles(listOf("♥", "✦"), 5)
+            if (withSound && !latestPracticeActive) audioPlayer.playPurr()
         }
 
         fun triggerBellyRoll(withSound: Boolean) {
@@ -316,7 +372,7 @@ fun MascotOverlay(
             behavior = MascotBehavior.ROLLING
             velX = 0f
             velY = 0f
-            stateTimer = 2.6f
+            stateTimer = 2.7f
             actionParticleTimer = 0.3f
             squashX = 1.12f
             squashY = 0.88f
@@ -330,7 +386,7 @@ fun MascotOverlay(
             behavior = MascotBehavior.STRETCHING
             velX = 0f
             velY = 0f
-            stateTimer = 2.8f
+            stateTimer = 3.0f
             actionParticleTimer = 0.4f
             squashX = 1.16f
             squashY = 0.88f
@@ -341,17 +397,25 @@ fun MascotOverlay(
 
         fun triggerPlayfulLeap(withSound: Boolean) {
             showCareCard = false
-            activeLedge = null
-            behavior = MascotBehavior.JUMPING
-            val dir = if (posX > stageW * 0.55f) -1f else 1f
-            facingRight = dir > 0f
-            velX = dir * 210f
-            velY = -580f
-            squashX = 0.84f
-            squashY = 1.22f
-            say("Meo~! Nhảy vồ tới đây nè! ★", 2_200L, MascotExpression.HAPPY_SPARKLE)
-            spawnParticles(listOf("★", "✦", "♪"), 6)
-            if (withSound && !latestPracticeActive) audioPlayer.playMeow()
+            val marginPx = with(density) { 10.dp.toPx() }
+            val maxX = (stageW - catSizePx - marginPx).coerceAtLeast(marginPx)
+            val ledges = perchRegistry?.snapshotVisibleLedges(
+                stageWidth = stageW,
+                stageHeight = stageH,
+                topSafePx = topMinY + catSizePx * 0.65f,
+                bottomSafePx = floorY + catSizePx * 0.85f
+            ).orEmpty()
+            val candidate = ledges.firstOrNull { abs((it.top - catSizePx + 6f) - posY) > 36f }
+            if (candidate != null) {
+                val tx = ((candidate.left + candidate.right) * 0.5f - catSizePx * 0.5f).coerceIn(marginPx, maxX)
+                val ty = (candidate.top - catSizePx + 6f).coerceIn(topMinY, floorY)
+                say("Lấy đà nhảy vồ lên ô luôn nè! ★", 2_200L, MascotExpression.HAPPY_SPARKLE)
+                startStalkAndJumpTo(tx, ty, candidate, withSound = withSound)
+            } else {
+                val targetX = if (posX > stageW * 0.5f) (posX - 150f).coerceAtLeast(marginPx) else (posX + 150f).coerceAtMost(maxX)
+                say("Lấy đà... Nhảy vồ tới đây nè! ★", 2_200L, MascotExpression.HAPPY_SPARKLE)
+                startStalkAndJumpTo(targetX, (posY - 120f).coerceAtLeast(topMinY + 30f), null, withSound = withSound)
+            }
         }
 
         // React to external cues (cheering right/wrong answers, word added, fed, level up, petted)
@@ -379,7 +443,7 @@ fun MascotOverlay(
                     reactionHoldSec = 1.7f
                     behavior = MascotBehavior.CELEBRATING
                     spawnParticles(listOf("🐟", "★", "♥", "♪"), 9)
-                    if (!latestPracticeActive) audioPlayer.playMeow()
+                    if (!latestPracticeActive) audioPlayer.playChirp()
                 }
                 MascotCueType.WORD_ADDED -> {
                     say(cue.message, 2_800L, MascotExpression.HAPPY_SPARKLE)
@@ -387,9 +451,9 @@ fun MascotOverlay(
                     squashY = 1.18f
                     reactionHoldSec = 1.1f
                     if (!latestPracticeActive) behavior = MascotBehavior.MEOWING
-                    stateTimer = 1.4f
+                    stateTimer = 1.5f
                     spawnParticles(listOf("🐟", "♪", "✦"), 5)
-                    if (!latestPracticeActive) audioPlayer.playMeow()
+                    if (!latestPracticeActive) audioPlayer.playChirp()
                 }
                 MascotCueType.FED -> {
                     say(cue.message, 2_800L, MascotExpression.PURR_SMILE)
@@ -409,7 +473,7 @@ fun MascotOverlay(
                     startZoomiesAfterEat = true
                     if (!latestPracticeActive) behavior = MascotBehavior.CELEBRATING
                     spawnParticles(listOf("★", "✦", "♥", "🐟"), 10)
-                    if (!latestPracticeActive) audioPlayer.playMeow()
+                    if (!latestPracticeActive) audioPlayer.playChirp()
                 }
                 MascotCueType.PETTED -> {
                     say(cue.message, 2_600L, MascotExpression.PURR_SMILE)
@@ -417,14 +481,21 @@ fun MascotOverlay(
                     squashY = 0.88f
                     reactionHoldSec = 1.2f
                     if (!latestPracticeActive) {
-                        if (Random.nextBoolean()) {
-                            behavior = MascotBehavior.ROLLING
-                            stateTimer = 2.4f
-                        } else {
-                            behavior = MascotBehavior.STRETCHING
-                            stateTimer = 2.5f
+                        when (Random.nextInt(3)) {
+                            0 -> {
+                                behavior = MascotBehavior.ROLLING
+                                stateTimer = 2.6f
+                            }
+                            1 -> {
+                                behavior = MascotBehavior.GROOMING
+                                stateTimer = 3.2f
+                            }
+                            else -> {
+                                behavior = MascotBehavior.STRETCHING
+                                stateTimer = 2.7f
+                            }
                         }
-                        actionParticleTimer = 0.3f
+                        actionParticleTimer = 0.35f
                         audioPlayer.playPurr()
                     }
                     spawnParticles(listOf("♥", "✦", "♪"), 6)
@@ -451,13 +522,13 @@ fun MascotOverlay(
                 facingRight = false
             } else if (behavior == MascotBehavior.PRACTICE_DOCKED) {
                 behavior = MascotBehavior.FALLING
-                velX = -60f
+                velX = -65f
                 velY = 0f
                 stateTimer = 1.2f
             }
         }
 
-        // 60fps autonomous physics, video actions (walk, leap, belly roll, stretch, meow), climbing & particles
+        // 60fps lifelike cat physics, 4-frame walk, crouch-stalk anticipation, grooming, climbing & particles
         LaunchedEffect(stageW, stageH, catSizePx, floorY) {
             var lastFrameNs = 0L
             val gravity = 1950f
@@ -569,23 +640,44 @@ fun MascotOverlay(
                                     startZoomiesAfterEat = false
                                     behavior = MascotBehavior.ZOOMIES
                                     facingRight = Random.nextBoolean()
-                                    velX = (if (facingRight) 1f else -1f) * 240f
+                                    velX = (if (facingRight) 1f else -1f) * 245f
                                     stateTimer = 2.2f
-                                    say("No căng bụng rồi, chạy tung tăng thôi! ★", 2_200L, MascotExpression.HAPPY_SPARKLE)
+                                    say("No căng bụng rồi, phi nước đại thôi! ★", 2_200L, MascotExpression.HAPPY_SPARKLE)
                                 } else {
-                                    behavior = MascotBehavior.IDLE
-                                    stateTimer = 1.4f
+                                    // Real cats often groom their paws after eating or playing!
+                                    behavior = MascotBehavior.GROOMING
+                                    actionParticleTimer = 0.5f
+                                    stateTimer = 3.0f
                                 }
                             }
                         }
 
-                        MascotBehavior.ROLLING, MascotBehavior.STRETCHING, MascotBehavior.MEOWING -> {
+                        MascotBehavior.STALKING -> {
+                            if (!checkActiveLedgeOrFall()) {
+                                stateTimer -= dt
+                                if (stateTimer <= 0f) {
+                                    if (stalkWithSound && !latestPracticeActive) {
+                                        audioPlayer.playChirp()
+                                    }
+                                    spawnParticles(listOf("★", "✦"), 3)
+                                    launchJumpTo(stalkTargetX, stalkTargetY, stalkTargetLedge)
+                                }
+                            }
+                        }
+
+                        MascotBehavior.ROLLING, MascotBehavior.STRETCHING, MascotBehavior.GROOMING, MascotBehavior.MEOWING -> {
                             if (!checkActiveLedgeOrFall()) {
                                 actionParticleTimer -= dt
                                 if (actionParticleTimer <= 0f) {
-                                    actionParticleTimer = if (behavior == MascotBehavior.ROLLING) 0.55f else 0.72f
+                                    actionParticleTimer = when (behavior) {
+                                        MascotBehavior.ROLLING -> 0.52f
+                                        MascotBehavior.GROOMING -> 0.78f
+                                        MascotBehavior.STRETCHING -> 0.70f
+                                        else -> 0.65f
+                                    }
                                     val syms = when (behavior) {
                                         MascotBehavior.ROLLING -> listOf("♥", "★")
+                                        MascotBehavior.GROOMING -> listOf("♥", "✦")
                                         MascotBehavior.STRETCHING -> listOf("♥", "✦")
                                         else -> listOf("♪", "♥")
                                     }
@@ -594,9 +686,10 @@ fun MascotOverlay(
                                 stateTimer -= dt
                                 if (stateTimer <= 0f) {
                                     behavior = MascotBehavior.IDLE
-                                    squashX = 0.92f
-                                    squashY = 1.08f
-                                    stateTimer = 1.2f + Random.nextFloat() * 1.3f
+                                    idleVariant = Random.nextInt(3)
+                                    squashX = 0.94f
+                                    squashY = 1.06f
+                                    stateTimer = 1.2f + Random.nextFloat() * 1.4f
                                 }
                             }
                         }
@@ -610,21 +703,23 @@ fun MascotOverlay(
                                 }
                                 stateTimer -= dt
                                 if (stateTimer <= 0f) {
-                                    // Wake up with a cute video cat stretch!
+                                    // Real cats wake up with a big satisfying stretch!
                                     behavior = MascotBehavior.STRETCHING
                                     actionParticleTimer = 0.45f
                                     squashX = 1.14f
                                     squashY = 0.88f
-                                    stateTimer = 2.1f
+                                    stateTimer = 2.6f
                                 }
                             }
                         }
 
                         MascotBehavior.ZOOMIES -> {
+                            val step = abs(velX * dt)
+                            walkDistAccum += step * 0.055f
                             posX += velX * dt
                             zoomieParticleTimer -= dt
                             if (zoomieParticleTimer <= 0f) {
-                                zoomieParticleTimer = 0.24f
+                                zoomieParticleTimer = 0.22f
                                 spawnParticles(listOf("✦", "★"), 1)
                             }
                             val ledge = activeLedge
@@ -664,10 +759,10 @@ fun MascotOverlay(
                             stateTimer -= dt
                             if (stateTimer <= 0f) {
                                 velX = 0f
-                                // Finish zoomies with a playful belly-up roll!
-                                behavior = MascotBehavior.ROLLING
+                                // Catch breath with a playful belly-up roll or paw grooming!
+                                behavior = if (Random.nextBoolean()) MascotBehavior.ROLLING else MascotBehavior.GROOMING
                                 actionParticleTimer = 0.35f
-                                stateTimer = 2.0f
+                                stateTimer = 2.4f
                             }
                         }
 
@@ -682,7 +777,7 @@ fun MascotOverlay(
                                     } else {
                                         val idleLines = listOf(
                                             "Meo~ Hôm nay học thêm vài từ mới cùng mình nhé!",
-                                            "Chạm vào mình để xem lăn bụng & vươn vai nè! ♥",
+                                            "Chạm mình để xem rửa mặt, lăn bụng & nhảy vồ nè! ♥",
                                             "Cố lên bạn ơi, mình luôn cổ vũ bạn đó! ★",
                                             "Chạm đúp để mình nhảy vồ nhào lộn xem nha!"
                                         )
@@ -697,8 +792,8 @@ fun MascotOverlay(
                                         abs(targetY - posY) > 26f
                                     }
                                     when {
-                                        // 26%: 4-legged mid-air pounce onto a visible card ledge!
-                                        roll < 0.26f && candidateLedges.isNotEmpty() -> {
+                                        // 24%: Crouch-stalk wiggle -> 3-phase leap onto a visible card ledge!
+                                        roll < 0.24f && candidateLedges.isNotEmpty() -> {
                                             val chosen = candidateLedges[Random.nextInt(candidateLedges.size)]
                                             val minLedgeX = (chosen.left + 8f).coerceIn(marginPx, maxX)
                                             val maxLedgeX = (chosen.right - catSizePx - 8f).coerceIn(minLedgeX, maxX)
@@ -708,38 +803,44 @@ fun MascotOverlay(
                                                 minLedgeX
                                             }
                                             val targetY = (chosen.top - catSizePx + 6f).coerceIn(topMinY, currentFloorY)
-                                            startJumpTo(targetX, targetY, chosen)
+                                            startStalkAndJumpTo(targetX, targetY, chosen, withSound = false)
                                         }
-                                        // 24%: 4-legged side-view walk across current card ledge or floor!
-                                        roll < 0.50f -> {
+                                        // 22%: Silky 4-frame quadruped stroll across current ledge or floor!
+                                        roll < 0.46f -> {
                                             val dir = if (posX < marginPx + 44f) 1f
                                             else if (posX > maxX - 44f) -1f
                                             else if (Random.nextBoolean()) 1f else -1f
                                             facingRight = dir > 0f
-                                            velX = dir * (82f + Random.nextFloat() * 40f)
+                                            velX = dir * (78f + Random.nextFloat() * 44f)
                                             behavior = MascotBehavior.WALKING
-                                            stateTimer = 1.6f + Random.nextFloat() * 2.1f
+                                            stateTimer = 1.8f + Random.nextFloat() * 2.2f
                                         }
-                                        // 13%: Belly-up playful roll kicking paws!
-                                        roll < 0.63f -> {
+                                        // 14%: Authentic paw-licking & face-washing grooming!
+                                        roll < 0.60f -> {
+                                            behavior = MascotBehavior.GROOMING
+                                            actionParticleTimer = 0.45f
+                                            stateTimer = 3.0f + Random.nextFloat() * 1.0f
+                                        }
+                                        // 11%: Belly-up playful roll kicking paws!
+                                        roll < 0.71f -> {
                                             behavior = MascotBehavior.ROLLING
                                             actionParticleTimer = 0.35f
-                                            stateTimer = 2.2f + Random.nextFloat() * 1.1f
-                                        }
-                                        // 13%: Front-paw scratching & happy ^_^ cat stretch!
-                                        roll < 0.76f -> {
-                                            behavior = MascotBehavior.STRETCHING
-                                            actionParticleTimer = 0.45f
                                             stateTimer = 2.4f + Random.nextFloat() * 1.0f
                                         }
-                                        // 8%: Standing 4-legged happy meow turning head to user!
-                                        roll < 0.84f -> {
-                                            behavior = MascotBehavior.MEOWING
-                                            actionParticleTimer = 0.35f
-                                            stateTimer = 1.6f + Random.nextFloat() * 0.8f
+                                        // 11%: Paw-scratching & happy ^_^ deep cat stretch!
+                                        roll < 0.82f -> {
+                                            behavior = MascotBehavior.STRETCHING
+                                            actionParticleTimer = 0.45f
+                                            stateTimer = 2.7f + Random.nextFloat() * 0.9f
                                         }
-                                        // 8%: Climb left/right screen wall!
-                                        roll < 0.92f && (posX < marginPx + 58f || posX > maxX - 58f) -> {
+                                        // 6%: Proud happy meow turning head to user!
+                                        roll < 0.88f -> {
+                                            behavior = MascotBehavior.MEOWING
+                                            actionParticleTimer = 0.4f
+                                            stateTimer = 1.6f + Random.nextFloat() * 0.7f
+                                        }
+                                        // 6%: Upright wall climb along screen edge!
+                                        roll < 0.94f && (posX < marginPx + 62f || posX > maxX - 62f) -> {
                                             climbWallRight = posX > stageW * 0.5f
                                             posX = if (climbWallRight) maxX else marginPx
                                             activeLedge = null
@@ -748,8 +849,8 @@ fun MascotOverlay(
                                             behavior = MascotBehavior.CLIMBING_WALL
                                             stateTimer = 1.6f + Random.nextFloat() * 1.4f
                                         }
-                                        // 6%: Cozy catnap with Zzz (wakes up stretching!)
-                                        roll < 0.96f -> {
+                                        // 4%: Cozy catnap with Zzz (wakes up stretching!)
+                                        roll < 0.98f -> {
                                             behavior = MascotBehavior.SLEEPING
                                             sleepParticleTimer = 0.4f
                                             stateTimer = 3.5f + Random.nextFloat() * 2.4f
@@ -757,10 +858,11 @@ fun MascotOverlay(
                                         activeLedge != null -> {
                                             activeLedge = null
                                             val targetX = (posX + (Random.nextFloat() * 140f - 70f)).coerceIn(marginPx, maxX)
-                                            startJumpTo(targetX, currentFloorY, null)
+                                            startStalkAndJumpTo(targetX, currentFloorY, null, withSound = false)
                                         }
                                         else -> {
-                                            stateTimer = 1.3f + Random.nextFloat() * 1.2f
+                                            idleVariant = (idleVariant + 1) % 3
+                                            stateTimer = 1.4f + Random.nextFloat() * 1.2f
                                         }
                                     }
                                 }
@@ -768,6 +870,8 @@ fun MascotOverlay(
                         }
 
                         MascotBehavior.WALKING -> {
+                            // Sync 4-frame quadruped gait cadence directly to actual distance travelled!
+                            walkDistAccum += abs(velX * dt) * 0.048f
                             posX += velX * dt
                             val ledge = activeLedge
                             if (ledge != null) {
@@ -814,28 +918,35 @@ fun MascotOverlay(
                             stateTimer -= dt
                             if (stateTimer <= 0f) {
                                 velX = 0f
-                                // Frequently pause like in the video: turn head smiling & meowing, or stretch!
+                                // Natural post-walk pause: meow smiling, groom paw, stretch, or sit curiously!
                                 val nextPick = Random.nextFloat()
                                 when {
-                                    nextPick < 0.35f -> {
+                                    nextPick < 0.28f -> {
                                         behavior = MascotBehavior.MEOWING
                                         actionParticleTimer = 0.35f
-                                        stateTimer = 1.4f
+                                        stateTimer = 1.45f
                                     }
-                                    nextPick < 0.55f -> {
+                                    nextPick < 0.54f -> {
+                                        behavior = MascotBehavior.GROOMING
+                                        actionParticleTimer = 0.45f
+                                        stateTimer = 3.0f
+                                    }
+                                    nextPick < 0.74f -> {
                                         behavior = MascotBehavior.STRETCHING
                                         actionParticleTimer = 0.4f
-                                        stateTimer = 2.2f
+                                        stateTimer = 2.6f
                                     }
                                     else -> {
                                         behavior = MascotBehavior.IDLE
-                                        stateTimer = 1.2f + Random.nextFloat() * 1.8f
+                                        idleVariant = Random.nextInt(3)
+                                        stateTimer = 1.4f + Random.nextFloat() * 1.6f
                                     }
                                 }
                             }
                         }
 
                         MascotBehavior.CLIMBING_WALL -> {
+                            walkDistAccum += abs(velY * dt) * 0.045f
                             posX = if (climbWallRight) maxX else marginPx
                             posY += velY * dt
                             stateTimer -= dt
@@ -846,9 +957,10 @@ fun MascotOverlay(
                             } else if (posY >= currentFloorY) {
                                 posY = currentFloorY
                                 velY = 0f
-                                squashX = 1.16f
-                                squashY = 0.85f
+                                squashX = 1.18f
+                                squashY = 0.84f
                                 behavior = MascotBehavior.IDLE
+                                idleVariant = 1
                                 stateTimer = 1.4f
                             } else if (stateTimer <= 0f) {
                                 val nearbyLedge = ledges.minByOrNull { abs(it.top - (posY + catSizePx)) }
@@ -857,7 +969,7 @@ fun MascotOverlay(
                                     val maxLX = (nearbyLedge.right - catSizePx - 8f).coerceIn(minLX, maxX)
                                     val targetX = if (climbWallRight) maxLX else minLX
                                     val targetY = (nearbyLedge.top - catSizePx + 6f).coerceIn(topMinY, currentFloorY)
-                                    startJumpTo(targetX, targetY, nearbyLedge)
+                                    launchJumpTo(targetX, targetY, nearbyLedge)
                                 } else {
                                     behavior = MascotBehavior.FALLING
                                     velX = if (climbWallRight) -135f else 135f
@@ -908,10 +1020,12 @@ fun MascotOverlay(
                                         velX = 0f
                                         velY = 0f
                                         activeLedge = landedLedge
-                                        squashX = 1.22f
-                                        squashY = 0.80f
-                                        behavior = MascotBehavior.IDLE
-                                        stateTimer = 1.3f + Random.nextFloat() * 1.6f
+                                        squashX = 1.24f
+                                        squashY = 0.78f
+                                        // Perched proudly on the card ledge!
+                                        behavior = if (Random.nextFloat() < 0.35f) MascotBehavior.GROOMING else MascotBehavior.IDLE
+                                        idleVariant = 2 // proud happy sit!
+                                        stateTimer = if (behavior == MascotBehavior.GROOMING) 2.8f else (1.4f + Random.nextFloat() * 1.6f)
                                         spawnParticles(listOf("✦"), 2)
                                     }
                                 }
@@ -921,16 +1035,25 @@ fun MascotOverlay(
                                     velX = 0f
                                     velY = 0f
                                     activeLedge = null
-                                    squashX = 1.22f
-                                    squashY = 0.80f
-                                    // Occasionally roll playfully upon landing just like in the video!
-                                    if (Random.nextFloat() < 0.28f) {
-                                        behavior = MascotBehavior.ROLLING
-                                        actionParticleTimer = 0.35f
-                                        stateTimer = 2.0f
-                                    } else {
-                                        behavior = MascotBehavior.IDLE
-                                        stateTimer = 1.2f + Random.nextFloat() * 1.6f
+                                    squashX = 1.24f
+                                    squashY = 0.78f
+                                    val landRoll = Random.nextFloat()
+                                    when {
+                                        landRoll < 0.24f -> {
+                                            behavior = MascotBehavior.ROLLING
+                                            actionParticleTimer = 0.35f
+                                            stateTimer = 2.2f
+                                        }
+                                        landRoll < 0.44f -> {
+                                            behavior = MascotBehavior.GROOMING
+                                            actionParticleTimer = 0.45f
+                                            stateTimer = 2.9f
+                                        }
+                                        else -> {
+                                            behavior = MascotBehavior.IDLE
+                                            idleVariant = Random.nextInt(3)
+                                            stateTimer = 1.3f + Random.nextFloat() * 1.6f
+                                        }
                                     }
                                 }
                             }
@@ -953,84 +1076,134 @@ fun MascotOverlay(
             )
         }
 
-        // Determine active expression for sitting / docked states
+        // Determine active expression for sitting / docked states (includes natural brief blinks every ~3.5s!)
+        val naturalBlink = ((animPhase * 0.42f) % 10f) > 9.35f
         val activeExpression = expressionOverride ?: when {
             behavior == MascotBehavior.SLEEPING -> MascotExpression.CHILL_SLEEPY
             preferences.mascotHunger < 40 -> MascotExpression.PLEADING_EYES
             behavior == MascotBehavior.EATING || behavior == MascotBehavior.CELEBRATING -> MascotExpression.PURR_SMILE
-            behavior == MascotBehavior.IDLE && sin(animPhase * 0.26f) > 0.72f -> MascotExpression.PURR_SMILE
+            behavior == MascotBehavior.IDLE && naturalBlink -> MascotExpression.PURR_SMILE
             else -> MascotExpression.HAPPY_SPARKLE
         }
 
-        // Pick authentic video pose drawable + orientation (all 4-legged video poses naturally face RIGHT!)
-        val walkStepA = ((animPhase * 0.9f).toInt() % 2 == 0)
-        val zoomStepA = ((animPhase * 1.55f).toInt() % 2 == 0)
-        val stretchDeepPurr = (stateTimer < 1.35f)
+        // Multi-frame lifelike sprite selection (all 4-legged side-view poses naturally face RIGHT!)
+        val walkFrame = ((walkDistAccum.toInt() % 4) + 4) % 4
+        val gallopFrame = ((animPhase * 1.65f).toInt() % 3)
+        val rollFrame = ((animPhase * 0.85f).toInt() % 2)
+        val climbFrame = ((walkDistAccum.toInt() % 2) + 2) % 2
+
         val (poseDrawableRes, isSideViewPose) = when (behavior) {
-            MascotBehavior.WALKING ->
-                (if (walkStepA) R.drawable.mascot_pose_walk1 else R.drawable.mascot_pose_walk2) to true
-            MascotBehavior.ZOOMIES ->
-                (if (zoomStepA) R.drawable.mascot_pose_run else R.drawable.mascot_pose_leap) to true
-            MascotBehavior.JUMPING, MascotBehavior.FALLING ->
-                R.drawable.mascot_pose_leap to true
+            MascotBehavior.WALKING -> when (walkFrame) {
+                0 -> R.drawable.mascot_pose_walk1
+                1 -> R.drawable.mascot_pose_walk2
+                2 -> R.drawable.mascot_pose_walk3
+                else -> R.drawable.mascot_pose_walk4
+            } to true
+
+            MascotBehavior.ZOOMIES -> when (gallopFrame) {
+                0 -> R.drawable.mascot_pose_gallop
+                1 -> R.drawable.mascot_pose_leap
+                else -> R.drawable.mascot_pose_run
+            } to true
+
+            MascotBehavior.STALKING ->
+                (if (stalkLookUp) R.drawable.mascot_pose_stalk2 else R.drawable.mascot_pose_stalk1) to true
+
+            MascotBehavior.JUMPING, MascotBehavior.FALLING -> when {
+                velY < -140f -> R.drawable.mascot_pose_leap_up
+                velY > 150f -> R.drawable.mascot_pose_leap_down
+                else -> R.drawable.mascot_pose_leap
+            } to true
+
             MascotBehavior.ROLLING ->
-                R.drawable.mascot_pose_roll to true
-            MascotBehavior.STRETCHING ->
-                (if (stretchDeepPurr) R.drawable.mascot_pose_stretch2 else R.drawable.mascot_pose_stretch1) to true
+                (if (rollFrame == 0) R.drawable.mascot_pose_roll else R.drawable.mascot_pose_roll2) to true
+
+            MascotBehavior.STRETCHING -> when {
+                stateTimer > 2.0f -> R.drawable.mascot_pose_stretch0
+                stateTimer > 1.05f -> R.drawable.mascot_pose_stretch1
+                else -> R.drawable.mascot_pose_stretch2
+            } to true
+
+            MascotBehavior.GROOMING -> when {
+                stateTimer < 0.9f -> R.drawable.mascot_pose_groom3
+                ((animPhase * 0.75f).toInt() % 2 == 0) -> R.drawable.mascot_pose_groom1
+                else -> R.drawable.mascot_pose_groom2
+            } to true
+
             MascotBehavior.MEOWING ->
-                R.drawable.mascot_pose_meow to true
+                (if (((animPhase * 0.7f).toInt() % 2) == 0) R.drawable.mascot_pose_meow else R.drawable.mascot_pose_sit_happy) to true
+
             MascotBehavior.CLIMBING_WALL ->
-                (if (walkStepA) R.drawable.mascot_pose_stretch1 else R.drawable.mascot_pose_leap) to true
+                (if (climbFrame == 0) R.drawable.mascot_pose_leap_up else R.drawable.mascot_pose_stretch0) to true
+
             MascotBehavior.DRAGGED ->
                 R.drawable.mascot_pose_plead to false
+
             MascotBehavior.EATING ->
-                (if (walkStepA) R.drawable.mascot_pose_smile else R.drawable.mascot_pose_meow) to (!walkStepA)
+                (if (rollFrame == 0) R.drawable.mascot_pose_smile else R.drawable.mascot_pose_sit_happy) to (rollFrame != 0)
+
             MascotBehavior.CELEBRATING ->
-                (if (zoomStepA) R.drawable.mascot_pose_leap else R.drawable.mascot_pose_meow) to true
+                (if (gallopFrame == 0) R.drawable.mascot_pose_leap else if (gallopFrame == 1) R.drawable.mascot_pose_sit_happy else R.drawable.mascot_pose_meow) to true
+
             MascotBehavior.SLEEPING ->
                 R.drawable.mascot_cat_chill to false
-            MascotBehavior.IDLE, MascotBehavior.PRACTICE_DOCKED -> when (activeExpression) {
+
+            MascotBehavior.PRACTICE_DOCKED -> when (activeExpression) {
                 MascotExpression.PURR_SMILE -> R.drawable.mascot_pose_smile to false
                 MascotExpression.PLEADING_EYES -> R.drawable.mascot_pose_plead to false
                 MascotExpression.CHILL_SLEEPY -> R.drawable.mascot_cat_chill to false
                 MascotExpression.HAPPY_SPARKLE -> R.drawable.mascot_cat_happy to false
             }
+
+            MascotBehavior.IDLE -> when {
+                activeExpression == MascotExpression.PLEADING_EYES -> R.drawable.mascot_pose_plead to false
+                activeExpression == MascotExpression.PURR_SMILE && idleVariant == 0 -> R.drawable.mascot_pose_smile to false
+                idleVariant == 1 -> R.drawable.mascot_pose_sit_side to true
+                idleVariant == 2 -> R.drawable.mascot_pose_sit_happy to true
+                else -> R.drawable.mascot_cat_happy to false
+            }
         }
 
-        // Dynamic body motion & elastic feel tailored to each video pose
+        // Organic secondary motion tailored to each real-cat animation
         val waddleRotation = when (behavior) {
-            MascotBehavior.WALKING -> sin(animPhase * 2.2f) * 4.5f
-            MascotBehavior.ZOOMIES -> sin(animPhase * 4.0f) * 8.5f
-            MascotBehavior.CLIMBING_WALL -> (if (climbWallRight) -64f else 64f) + sin(animPhase * 2.8f) * 6f
-            MascotBehavior.ROLLING -> sin(animPhase * 2.6f) * 14f
-            MascotBehavior.STRETCHING -> sin(animPhase * 1.4f) * 3.5f
-            MascotBehavior.MEOWING -> sin(animPhase * 2.0f) * 4.5f
+            MascotBehavior.WALKING -> sin(walkDistAccum * 1.6f) * 3.2f
+            MascotBehavior.ZOOMIES -> sin(animPhase * 4.0f) * 7.5f
+            MascotBehavior.STALKING -> sin(animPhase * 5.2f) * 4.2f // real-cat butt wiggle anticipation!
+            MascotBehavior.CLIMBING_WALL -> (if (climbWallRight) -28f else 28f) + sin(animPhase * 2.8f) * 5f
+            MascotBehavior.ROLLING -> sin(animPhase * 2.8f) * 14f
+            MascotBehavior.STRETCHING -> sin(animPhase * 1.4f) * 3.0f
+            MascotBehavior.GROOMING -> sin(animPhase * 1.8f) * 3.2f
+            MascotBehavior.MEOWING -> sin(animPhase * 2.0f) * 4.0f
             MascotBehavior.DRAGGED -> dragTilt
-            MascotBehavior.CELEBRATING -> sin(animPhase * 3.0f) * 8f
+            MascotBehavior.CELEBRATING -> sin(animPhase * 3.0f) * 7f
             MascotBehavior.EATING -> sin(animPhase * 3.2f) * 4.5f
             MascotBehavior.SLEEPING -> sin(animPhase * 0.45f) * 1.5f
-            MascotBehavior.IDLE, MascotBehavior.PRACTICE_DOCKED -> sin(animPhase * 0.75f) * 3.2f
-            MascotBehavior.JUMPING, MascotBehavior.FALLING -> (velY * 0.022f * if (facingRight) 1f else -1f).coerceIn(-18f, 18f)
+            MascotBehavior.IDLE, MascotBehavior.PRACTICE_DOCKED -> sin(animPhase * 0.72f) * 2.8f
+            MascotBehavior.JUMPING, MascotBehavior.FALLING -> (velY * 0.015f * if (facingRight) 1f else -1f).coerceIn(-12f, 12f)
         } + flipSpinDeg
 
         val bobOffsetY = when (behavior) {
-            MascotBehavior.WALKING -> -abs(sin(animPhase * 2.2f)) * 4.5f
-            MascotBehavior.ZOOMIES -> -abs(sin(animPhase * 4.0f)) * 9f
+            MascotBehavior.WALKING -> -abs(sin(walkDistAccum * 1.6f)) * 3.8f
+            MascotBehavior.ZOOMIES -> -abs(sin(animPhase * 4.0f)) * 8.5f
+            MascotBehavior.STALKING -> 4.5f
             MascotBehavior.CELEBRATING -> -abs(sin(animPhase * 2.8f)) * 12f
             MascotBehavior.EATING -> -abs(sin(animPhase * 3.2f)) * 4f
-            MascotBehavior.ROLLING -> 3f - abs(sin(animPhase * 2.6f)) * 2.5f
+            MascotBehavior.ROLLING -> 3f - abs(sin(animPhase * 2.8f)) * 2.5f
             MascotBehavior.STRETCHING -> 3f
+            MascotBehavior.GROOMING -> 2f - abs(sin(animPhase * 1.8f)) * 1.5f
             MascotBehavior.SLEEPING -> 4f
             MascotBehavior.PRACTICE_DOCKED -> if (reactionHoldSec > 0f) -abs(sin(animPhase * 3.0f)) * 9f else -sin(animPhase * 0.7f) * 1.8f
             else -> 0f
         }
         val extraScaleX = when (behavior) {
             MascotBehavior.SLEEPING -> 1.12f
+            MascotBehavior.STALKING -> 1.08f + sin(animPhase * 5.2f) * 0.05f
             MascotBehavior.STRETCHING -> 1.06f + abs(sin(animPhase * 1.2f)) * 0.08f
             else -> 1f
         }
         val breatheScaleY = when (behavior) {
-            MascotBehavior.IDLE -> 1f + sin(animPhase * 0.8f) * 0.028f
+            MascotBehavior.IDLE, MascotBehavior.GROOMING -> 1f + sin(animPhase * 0.85f) * 0.026f
+            MascotBehavior.STALKING -> 0.88f
             MascotBehavior.SLEEPING -> 0.88f + sin(animPhase * 0.55f) * 0.04f
             MascotBehavior.STRETCHING -> 0.94f - abs(sin(animPhase * 1.2f)) * 0.04f
             else -> 1f
@@ -1089,7 +1262,7 @@ fun MascotOverlay(
 
         // Soft grounded contact shadow when perched on floor or card ledges
         if (behavior != MascotBehavior.CLIMBING_WALL && behavior != MascotBehavior.DRAGGED) {
-            val shadowScale = if (behavior == MascotBehavior.JUMPING || behavior == MascotBehavior.FALLING) 0.55f else 1f
+            val shadowScale = if (behavior == MascotBehavior.JUMPING || behavior == MascotBehavior.FALLING) 0.52f else 1f
             Box(
                 modifier = Modifier
                     .offset {
@@ -1121,7 +1294,7 @@ fun MascotOverlay(
                                 behavior = MascotBehavior.STRETCHING
                                 squashX = 1.12f
                                 squashY = 0.88f
-                                stateTimer = 2.2f
+                                stateTimer = 2.4f
                                 actionParticleTimer = 0.35f
                                 audioPlayer.playPurr()
                                 say("Ơ! Vươn vai dậy học bài cùng bạn nè~ ^_^", 2_300L, MascotExpression.PURR_SMILE)
@@ -1145,7 +1318,7 @@ fun MascotOverlay(
                                 flipSpinDeg = 360f
                                 squashX = 0.82f
                                 squashY = 1.24f
-                                audioPlayer.playMeow()
+                                audioPlayer.playChirp()
                                 say("Meo~! Nhảy vồ nhào lộn siêu đỉnh nè! ★", 2_200L, MascotExpression.HAPPY_SPARKLE)
                                 spawnParticles(listOf("★", "✦", "♥", "♪"), 6)
                             }
@@ -1223,7 +1396,7 @@ fun MascotOverlay(
             }
         }
 
-        // Compact Care Popover (Feed / Pet / Play Tricks / Fullness / XP & Level)
+        // Compact Care Popover (Feed / Pet / Lifelike Cat Activities / Fullness / XP & Level)
         AnimatedVisibility(
             visible = showCareCard && !isPracticeActive,
             enter = fadeIn() + scaleIn(initialScale = 0.92f),
@@ -1252,7 +1425,7 @@ fun MascotOverlay(
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 360.dp)
+                    .widthIn(max = 368.dp)
                     .testTag("mascot_care_popover")
             ) {
                 Column(
@@ -1271,7 +1444,7 @@ fun MascotOverlay(
                         ) {
                             Image(
                                 painter = painterResource(
-                                    id = if (preferences.mascotHunger < 40) R.drawable.mascot_pose_plead else R.drawable.mascot_pose_smile
+                                    id = if (preferences.mascotHunger < 40) R.drawable.mascot_pose_plead else R.drawable.mascot_pose_groom3
                                 ),
                                 contentDescription = null,
                                 colorFilter = if (isDark) DARK_MODE_INVERT_FILTER else null,
@@ -1431,28 +1604,38 @@ fun MascotOverlay(
                         }
                     }
 
-                    // Interactive video-activity triggers: Belly Roll, Cat Stretch, Pounce Leap
+                    // 4 Interactive lifelike cat activities (Grooming, Belly Roll, Cat Stretch, Crouch-Pounce Leap)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        FilledTonalButton(
+                            onClick = { triggerGrooming(withSound = true) },
+                            shape = MaterialTheme.shapes.small,
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("mascot_trick_groom_button")
+                        ) {
+                            Text(
+                                text = "Rửa mặt",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                         FilledTonalButton(
                             onClick = { triggerBellyRoll(withSound = true) },
                             shape = MaterialTheme.shapes.small,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("mascot_trick_roll_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Pets,
-                                contentDescription = null,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "Lăn bụng",
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1461,14 +1644,14 @@ fun MascotOverlay(
                         FilledTonalButton(
                             onClick = { triggerStretchKnead(withSound = true) },
                             shape = MaterialTheme.shapes.small,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("mascot_trick_stretch_button")
                         ) {
                             Text(
                                 text = "Vươn vai",
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1477,14 +1660,14 @@ fun MascotOverlay(
                         FilledTonalButton(
                             onClick = { triggerPlayfulLeap(withSound = true) },
                             shape = MaterialTheme.shapes.small,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("mascot_trick_leap_button")
                         ) {
                             Text(
                                 text = "Nhảy vồ",
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
