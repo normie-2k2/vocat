@@ -1937,8 +1937,8 @@
       position: absolute;
       left: 0;
       top: 0;
-      width: 66px;
-      height: 66px;
+      width: 74px;
+      height: 74px;
       pointer-events: auto;
       touch-action: none;
       user-select: none;
@@ -1955,7 +1955,7 @@
       position: absolute;
       left: 0;
       top: 0;
-      width: 42px;
+      width: 48px;
       height: 8px;
       border-radius: 999px;
       background: rgba(15, 23, 42, 0.16);
@@ -1966,8 +1966,8 @@
       background: rgba(248, 250, 252, 0.22);
     }
     .mascot-sprite {
-      width: 62px;
-      height: 62px;
+      width: 72px;
+      height: 72px;
       object-fit: contain;
       pointer-events: none;
       display: block;
@@ -2108,7 +2108,7 @@
         <div class="brand-icon">V</div>
         <div>
           <div class="brand-title">VocaBook</div>
-          <div class="brand-sub"><span id="sb-version">p1.0.40</span></div>
+          <div class="brand-sub"><span id="sb-version">p1.0.41</span></div>
         </div>
       </div>
       <nav id="sidebar-nav" class="col" style="gap: 4px;"></nav>
@@ -2142,7 +2142,7 @@
     (() => {
       'use strict';
 
-      const APP_VERSION = 'p1.0.40';
+      const APP_VERSION = 'p1.0.41';
       const STORAGE_KEY = 'vocabook_web_state_v1';
       const IDB_NAME = 'VocaBookWebDB';
       const IDB_STORE = 'kv';
@@ -8553,6 +8553,7 @@ function doPost(e) {
           ];
           MascotEngine.celebrate(lines[Math.floor(Math.random() * lines.length)], ['♥', '🐟', '✦']);
         }
+        MascotEngine.playMeow();
         MascotEngine.triggerZoomies();
         return { ok: true, leveledUp: lvRes.leveledUp };
       }
@@ -8574,12 +8575,27 @@ function doPost(e) {
             'Meo meo~ Cố lên nhé bạn ơi! ★',
             'Êm ái quá, học thêm 1 chút nữa nha! ♥'
           ];
-          MascotEngine.celebrate(lines[Math.floor(Math.random() * lines.length)], ['♥', '✦']);
+          MascotEngine.celebrate(lines[Math.floor(Math.random() * lines.length)], ['♥', '✦', '♪']);
         }
+        MascotEngine.triggerPetMotion();
       }
 
       const MascotEngine = (() => {
-        const SIZE = 66;
+        const SIZE = 74;
+        const POSES = {
+          happy: './mascot-cat-happy.png',
+          chill: './mascot-cat-chill.png',
+          smile: './mascot-pose-smile.png',
+          plead: './mascot-pose-plead.png',
+          walk1: './mascot-pose-walk1.png',
+          walk2: './mascot-pose-walk2.png',
+          meow: './mascot-pose-meow.png',
+          leap: './mascot-pose-leap.png',
+          roll: './mascot-pose-roll.png',
+          stretch1: './mascot-pose-stretch1.png',
+          stretch2: './mascot-pose-stretch2.png',
+          run: './mascot-pose-run.png'
+        };
         let layer = null;
         let shadowEl = null;
         let actorEl = null;
@@ -8596,16 +8612,57 @@ function doPost(e) {
 
         let x = 24;
         let y = 240;
-        let vx = 44;
+        let vx = 48;
         let vy = 0;
         let facing = 1;
-        let mode = 'walk'; // 'walk' | 'idle' | 'sleep' | 'zoomies' | 'jump' | 'climb' | 'drag' | 'fall' | 'docked'
+        // Modes matching every activity from the user's cat video!
+        let mode = 'walk'; // 'walk' | 'idle' | 'sleep' | 'zoomies' | 'jump' | 'climb' | 'roll' | 'stretch' | 'meow' | 'drag' | 'fall' | 'docked'
         let modeTimer = 3.2;
         let animClock = 0;
         let flipSpinDeg = 0;
         let sleepZTimer = 0;
         let zoomieSparkTimer = 0;
+        let actionFxTimer = 0;
         let lastTapMs = 0;
+
+        // Authentic cat meow & purr audio clips
+        let meowAudio = null;
+        let purrAudio = null;
+        let lastSoundMs = 0;
+
+        function playMeow(vol = 0.42) {
+          if (isPracticeActive()) return;
+          const now = Date.now();
+          if (now - lastSoundMs < 450) return;
+          lastSoundMs = now;
+          try {
+            if (!meowAudio) {
+              meowAudio = new Audio('./mascot-meow.mp3');
+              meowAudio.preload = 'auto';
+            }
+            meowAudio.volume = vol;
+            meowAudio.currentTime = 0;
+            const p = meowAudio.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } catch (_) {}
+        }
+
+        function playPurr(vol = 0.40) {
+          if (isPracticeActive()) return;
+          const now = Date.now();
+          if (now - lastSoundMs < 550) return;
+          lastSoundMs = now;
+          try {
+            if (!purrAudio) {
+              purrAudio = new Audio('./mascot-purr.mp3');
+              purrAudio.preload = 'auto';
+            }
+            purrAudio.volume = vol;
+            purrAudio.currentTime = 0;
+            const p = purrAudio.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } catch (_) {}
+        }
 
         // Jump arc
         let jumpStartX = 0, jumpStartY = 0, jumpTargetX = 0, jumpTargetY = 0;
@@ -8616,9 +8673,10 @@ function doPost(e) {
         let climbWallSide = 1; // -1 left, 1 right
         let climbDir = -1;
 
-        // Squash & bounce
+        // Squash & moods
         let squashTimer = 0;
         let happyUntilMs = 0;
+        let pleadUntilMs = 0;
         let bubbleUntilMs = 0;
         let lastIdleCheerMs = Date.now();
         let activeLedge = null; // { left, right, top } or null (floor)
@@ -8648,10 +8706,10 @@ function doPost(e) {
           'Mèo tin bạn làm được câu sau nha!'
         ];
         const IDLE_CHATS = [
-          'Hôm nay học thêm vài từ mới nhé! ★',
-          'Chạm đúp vào mình để xem nhảy nhào lộn nè! ★',
-          'Kéo quăng mình vào mép màn hình để leo tường đi~',
-          'Làm bài tập để kiếm hạt cá cho mình nha! 🐟'
+          'Meo~ Hôm nay học thêm vài từ mới nhé! ★',
+          'Chạm vào mình để xem lăn bụng & vươn vai nè! ♥',
+          'Chạm đúp để mình nhảy vồ nhào lộn xem nha! ★',
+          'Làm bài tập để kiếm hạt cá cho mình đi! 🐟'
         ];
         const HUNGRY_CHATS = [
           'Meo meo... bụng mình kêu rột rột rồi 🐟',
@@ -8706,7 +8764,7 @@ function doPost(e) {
             layer.appendChild(el);
             particles.push({
               el,
-              x: x + SIZE * 0.5 + (Math.random() - 0.5) * 28,
+              x: x + SIZE * 0.5 + (Math.random() - 0.5) * 30,
               y: y + 10 + (Math.random() - 0.5) * 14,
               vx: (Math.random() - 0.5) * 46 + (i - 1) * 10,
               vy: -54 - Math.random() * 44,
@@ -8721,7 +8779,12 @@ function doPost(e) {
           bubbleEl.textContent = text;
           bubbleEl.classList.add('show');
           bubbleUntilMs = Date.now() + durationMs;
-          if (happy) happyUntilMs = Math.max(happyUntilMs, Date.now() + durationMs);
+          if (happy) {
+            happyUntilMs = Math.max(happyUntilMs, Date.now() + durationMs);
+            pleadUntilMs = 0;
+          } else {
+            pleadUntilMs = Math.max(pleadUntilMs, Date.now() + durationMs);
+          }
           positionBubble();
         }
 
@@ -8733,6 +8796,63 @@ function doPost(e) {
           if (popoverOpen) renderCarePopover();
         }
 
+        function triggerBellyRoll(withSound = true) {
+          if (!state.preferences.mascotEnabled || isPracticeActive()) return;
+          closeCarePopover();
+          mode = 'roll';
+          vx = 0;
+          vy = 0;
+          modeTimer = 2.6;
+          actionFxTimer = 0.3;
+          squashTimer = 0.20;
+          say('Gừ gừ~ Lăn ngửa bụng làm nũng nè! ♥', true, 2500);
+          spawnParticles(['♥', '★', '✦']);
+          if (withSound) playPurr();
+        }
+
+        function triggerStretchKnead(withSound = true) {
+          if (!state.preferences.mascotEnabled || isPracticeActive()) return;
+          closeCarePopover();
+          mode = 'stretch';
+          vx = 0;
+          vy = 0;
+          modeTimer = 2.8;
+          actionFxTimer = 0.4;
+          squashTimer = 0.20;
+          say('Vươn vai cào nhẹ thư giãn cái nào~ ^_^', true, 2500);
+          spawnParticles(['♥', '✦']);
+          if (withSound) playPurr();
+        }
+
+        function triggerPlayfulLeap(withSound = true) {
+          if (!state.preferences.mascotEnabled || isPracticeActive()) return;
+          closeCarePopover();
+          const { vw } = getViewportBounds();
+          activeLedge = null;
+          const dir = x > vw * 0.55 ? -1 : 1;
+          facing = dir;
+          mode = 'fall';
+          vx = dir * 210;
+          vy = -510;
+          squashTimer = 0.24;
+          say('Meo~! Nhảy vồ tới đây nè! ★', true, 2200);
+          spawnParticles(['★', '✦', '♪']);
+          if (withSound) playMeow();
+        }
+
+        function triggerPetMotion() {
+          if (!state.preferences.mascotEnabled || isPracticeActive()) return;
+          playPurr();
+          if (Math.random() < 0.5) {
+            mode = 'roll';
+            modeTimer = 2.4;
+          } else {
+            mode = 'stretch';
+            modeTimer = 2.5;
+          }
+          actionFxTimer = 0.35;
+        }
+
         function triggerZoomies() {
           if (!state.preferences.mascotEnabled || isPracticeActive()) return;
           setTimeout(() => {
@@ -8740,7 +8860,7 @@ function doPost(e) {
             closeCarePopover();
             mode = 'zoomies';
             facing = Math.random() < 0.5 ? -1 : 1;
-            vx = facing * 195;
+            vx = facing * 205;
             modeTimer = 2.2;
             zoomieSparkTimer = 0.12;
             say('No căng bụng rồi, chạy tung tăng thôi! ★', true, 2200);
@@ -8803,7 +8923,7 @@ function doPost(e) {
           carePopoverEl.innerHTML = `
             <div class="row-between" style="align-items: center; gap: 8px;">
               <div class="row" style="gap: 8px; align-items: center;">
-                <img src="${m.hunger > 30 ? './mascot-cat-happy.png' : './mascot-cat-chill.png'}" alt="${esc(m.name)}" class="mascot-sprite" style="width: 38px; height: 38px;" />
+                <img src="${m.hunger > 35 ? POSES.smile : POSES.plead}" alt="${esc(m.name)}" class="mascot-sprite" style="width: 40px; height: 40px;" />
                 <div>
                   <div style="font-weight: 800; font-size: 0.96rem;">${esc(m.name)} <span class="badge primary" style="font-size: 0.7rem; padding: 2px 6px;">Lv.${m.level}</span></div>
                   <div class="xs muted">${esc(m.title)}</div>
@@ -8817,7 +8937,7 @@ function doPost(e) {
                   <span style="font-weight: 700;">Độ no</span>
                   <span class="muted">${m.hunger}%</span>
                 </div>
-                <div class="mascot-bar-track"><div class="mascot-bar-fill ${m.hunger <= 25 ? 'is-low' : ''}" style="width: ${m.hunger}%;"></div></div>
+                <div class="mascot-bar-track"><div class="mascot-bar-fill ${m.hunger <= 30 ? 'is-low' : ''}" style="width: ${m.hunger}%;"></div></div>
               </div>
               <div class="col" style="gap: 3px;">
                 <div class="row-between xs">
@@ -8831,10 +8951,15 @@ function doPost(e) {
               <button type="button" class="btn btn-primary" id="mcp-feed" style="flex: 1; min-height: 44px; padding: 8px 10px; font-size: 0.84rem;" ${m.treats <= 0 ? 'disabled' : ''}>Cho ăn 🐟 (${m.treats})</button>
               <button type="button" class="btn btn-outline" id="mcp-pet" style="flex: 1; min-height: 44px; padding: 8px 10px; font-size: 0.84rem;">Vuốt ve ♥</button>
             </div>
+            <div class="row" style="gap: 6px;">
+              <button type="button" class="btn btn-soft" id="mcp-roll" style="flex: 1; min-height: 40px; padding: 6px 6px; font-size: 0.78rem;">Lăn bụng</button>
+              <button type="button" class="btn btn-soft" id="mcp-stretch" style="flex: 1; min-height: 40px; padding: 6px 6px; font-size: 0.78rem;">Vươn vai</button>
+              <button type="button" class="btn btn-soft" id="mcp-leap" style="flex: 1; min-height: 40px; padding: 6px 6px; font-size: 0.78rem;">Nhảy vồ</button>
+            </div>
           `;
           const { vw, vh, vTop } = getViewportBounds();
-          const pw = 264;
-          const ph = carePopoverEl.offsetHeight || 205;
+          const pw = 272;
+          const ph = carePopoverEl.offsetHeight || 248;
           let px = x + SIZE * 0.5 - pw * 0.5;
           px = Math.max(10, Math.min(vw - pw - 10, px));
           let py = y - ph - 12;
@@ -8849,8 +8974,11 @@ function doPost(e) {
           };
           carePopoverEl.querySelector('#mcp-pet').onclick = () => {
             petMascotAction();
-            renderCarePopover();
+            closeCarePopover();
           };
+          carePopoverEl.querySelector('#mcp-roll').onclick = () => triggerBellyRoll(true);
+          carePopoverEl.querySelector('#mcp-stretch').onclick = () => triggerStretchKnead(true);
+          carePopoverEl.querySelector('#mcp-leap').onclick = () => triggerPlayfulLeap(true);
         }
 
         function startJumpTo(tx, ty, nextMode = 'walk', peak = 72, duration = 0.54) {
@@ -8871,15 +8999,47 @@ function doPost(e) {
           const ledges = scanVisiblePerches();
           const roll = Math.random();
 
-          if (ledges.length > 0 && roll < 0.42) {
+          if (ledges.length > 0 && roll < 0.26) {
             const target = ledges[Math.floor(Math.random() * ledges.length)];
             activeLedge = target;
             const tx = target.left + Math.random() * Math.max(8, target.right - target.left);
             startJumpTo(tx, target.top, 'walk', 78, 0.58);
-            modeTimer = 2.6 + Math.random() * 2.4;
+            modeTimer = 2.6 + Math.random() * 2.2;
             return;
           }
-          if (roll < 0.58) {
+          if (roll < 0.50) {
+            if (activeLedge && Math.random() < 0.35) {
+              activeLedge = null;
+              const tx = 14 + Math.random() * Math.max(20, vw - SIZE - 28);
+              startJumpTo(tx, floorY, 'walk', 62, 0.52);
+              modeTimer = 2.6 + Math.random() * 2.0;
+              return;
+            }
+            mode = 'walk';
+            facing = Math.random() < 0.5 ? -1 : 1;
+            vx = facing * (46 + Math.random() * 28);
+            modeTimer = 2.2 + Math.random() * 2.4;
+            return;
+          }
+          if (roll < 0.63) {
+            mode = 'roll';
+            actionFxTimer = 0.35;
+            modeTimer = 2.2 + Math.random() * 1.1;
+            return;
+          }
+          if (roll < 0.76) {
+            mode = 'stretch';
+            actionFxTimer = 0.45;
+            modeTimer = 2.4 + Math.random() * 1.0;
+            return;
+          }
+          if (roll < 0.84) {
+            mode = 'meow';
+            actionFxTimer = 0.35;
+            modeTimer = 1.6 + Math.random() * 0.8;
+            return;
+          }
+          if (roll < 0.92) {
             activeLedge = null;
             climbWallSide = Math.random() < 0.5 ? -1 : 1;
             const wallX = climbWallSide < 0 ? 2 : vw - SIZE - 2;
@@ -8889,28 +9049,14 @@ function doPost(e) {
             modeTimer = 2.4 + Math.random() * 1.8;
             return;
           }
-          if (roll < 0.80) {
-            if (activeLedge && Math.random() < 0.45) {
-              activeLedge = null;
-              const tx = 14 + Math.random() * Math.max(20, vw - SIZE - 28);
-              startJumpTo(tx, floorY, 'walk', 62, 0.52);
-              modeTimer = 2.8 + Math.random() * 2.2;
-              return;
-            }
-            mode = 'walk';
-            facing = Math.random() < 0.5 ? -1 : 1;
-            vx = facing * (42 + Math.random() * 28);
-            modeTimer = 2.2 + Math.random() * 2.6;
-            return;
-          }
-          if (roll < 0.90) {
+          if (roll < 0.97) {
             mode = 'sleep';
             sleepZTimer = 0.4;
-            modeTimer = 4.0 + Math.random() * 2.6;
+            modeTimer = 3.6 + Math.random() * 2.4;
             return;
           }
           mode = 'idle';
-          modeTimer = 2.0 + Math.random() * 2.4;
+          modeTimer = 1.8 + Math.random() * 2.0;
         }
 
         function attachPointerEvents() {
@@ -8942,7 +9088,8 @@ function doPost(e) {
               mode = 'drag';
               activeLedge = null;
               actorEl.classList.add('is-dragging');
-              say('Úi! Nhấc mình lên cao thế! ✦', true, 1600);
+              playMeow(0.34);
+              say('Meo~ Nhấc mình đi chơi hay thả lên ô nào?', false, 1600);
             }
             if (hasDragged) {
               const { vw, vh, vTop } = getViewportBounds();
@@ -8975,24 +9122,26 @@ function doPost(e) {
             } else {
               const nowTap = Date.now();
               if (!isPracticeActive() && nowTap - lastTapMs < 320) {
-                // Double-tap playful somersault high jump!
                 lastTapMs = 0;
                 closeCarePopover();
                 activeLedge = null;
                 mode = 'fall';
-                vx = facing * 135;
+                vx = facing * 155;
                 vy = -520;
                 flipSpinDeg = 360;
                 squashTimer = 0.24;
-                celebrate('Meo~! Nhảy cao nhào lộn luôn nè! ★', ['★', '✦', '♥']);
+                playMeow();
+                celebrate('Meo~! Nhảy vồ nhào lộn siêu đỉnh nè! ★', ['★', '✦', '♥', '♪']);
                 return;
               }
               lastTapMs = nowTap;
               if (mode === 'sleep') {
-                mode = 'idle';
-                modeTimer = 2.0;
+                mode = 'stretch';
+                modeTimer = 2.2;
+                actionFxTimer = 0.35;
                 squashTimer = 0.22;
-                celebrate('Ơ! Gọi mình dậy học bài à? ★', ['!', '★']);
+                playPurr();
+                celebrate('Ơ! Vươn vai dậy học bài cùng bạn nè~ ^_^', ['♥', '★']);
                 return;
               }
               if (isPracticeActive()) {
@@ -9002,6 +9151,7 @@ function doPost(e) {
               if (popoverOpen) closeCarePopover();
               else {
                 popoverOpen = true;
+                playMeow(0.30);
                 renderCarePopover();
               }
             }
@@ -9054,6 +9204,29 @@ function doPost(e) {
             if (x <= minX) { x = minX; facing = 1; vx = Math.abs(vx); }
             if (x >= maxX) { x = maxX; facing = -1; vx = -Math.abs(vx); }
             modeTimer -= dt;
+            if (modeTimer <= 0 && !popoverOpen) {
+              const r = Math.random();
+              if (r < 0.34) {
+                mode = 'meow';
+                actionFxTimer = 0.35;
+                modeTimer = 1.45;
+              } else if (r < 0.56) {
+                mode = 'stretch';
+                actionFxTimer = 0.4;
+                modeTimer = 2.2;
+              } else {
+                chooseNextAutonomousAction();
+              }
+            }
+          } else if (mode === 'roll' || mode === 'stretch' || mode === 'meow') {
+            const targetY = activeLedge ? activeLedge.top : floorY;
+            y += (targetY - y) * Math.min(1, dt * 12);
+            actionFxTimer -= dt;
+            if (actionFxTimer <= 0) {
+              actionFxTimer = mode === 'roll' ? 0.55 : 0.72;
+              spawnParticles(mode === 'roll' ? ['♥', '★'] : mode === 'stretch' ? ['♥', '✦'] : ['♪', '♥']);
+            }
+            modeTimer -= dt;
             if (modeTimer <= 0 && !popoverOpen) chooseNextAutonomousAction();
           } else if (mode === 'zoomies') {
             x += vx * dt;
@@ -9066,12 +9239,13 @@ function doPost(e) {
             zoomieSparkTimer -= dt;
             if (zoomieSparkTimer <= 0) {
               zoomieSparkTimer = 0.24;
-              spawnParticles(['✦']);
+              spawnParticles(['✦', '★']);
             }
             modeTimer -= dt;
             if (modeTimer <= 0) {
-              mode = 'idle';
-              modeTimer = 1.6;
+              mode = 'roll';
+              actionFxTimer = 0.35;
+              modeTimer = 2.0;
             }
           } else if (mode === 'sleep') {
             const targetY = activeLedge ? activeLedge.top : floorY;
@@ -9083,9 +9257,10 @@ function doPost(e) {
             }
             modeTimer -= dt;
             if (modeTimer <= 0 && !popoverOpen) {
-              mode = 'idle';
+              mode = 'stretch';
+              actionFxTimer = 0.45;
               squashTimer = 0.16;
-              modeTimer = 1.4;
+              modeTimer = 2.1;
             }
           } else if (mode === 'idle') {
             const targetY = activeLedge ? activeLedge.top : floorY;
@@ -9107,7 +9282,7 @@ function doPost(e) {
               mode = jumpNextMode;
               if (mode === 'walk') {
                 facing = Math.random() < 0.5 ? -1 : 1;
-                vx = facing * (40 + Math.random() * 24);
+                vx = facing * (44 + Math.random() * 24);
               }
             }
           } else if (mode === 'climb') {
@@ -9154,11 +9329,11 @@ function doPost(e) {
             } else {
               if (nextX <= 4 || nextX >= vw - SIZE - 4) {
                 vx = -vx * 0.45;
+                facing = vx >= 0 ? 1 : -1;
               }
               x = Math.max(4, Math.min(vw - SIZE - 4, nextX));
               vx *= 0.98;
 
-              // Check landing on visible card/cell ledges
               let landedLedge = null;
               if (vy > 0) {
                 const ledges = scanVisiblePerches();
@@ -9176,17 +9351,23 @@ function doPost(e) {
                 vy = 0;
                 squashTimer = 0.24;
                 mode = 'walk';
-                vx = facing * 44;
-                modeTimer = 2.5 + Math.random() * 2.0;
+                vx = facing * 46;
+                modeTimer = 2.4 + Math.random() * 2.0;
                 say('Đáp trúng trên ô luôn nè! ★', true, 1800);
               } else if (y >= floorY) {
                 y = floorY;
                 activeLedge = null;
                 vy = 0;
                 squashTimer = 0.24;
-                mode = 'walk';
-                vx = facing * 44;
-                modeTimer = 2.4 + Math.random() * 2.0;
+                if (Math.random() < 0.28) {
+                  mode = 'roll';
+                  actionFxTimer = 0.35;
+                  modeTimer = 2.0;
+                } else {
+                  mode = 'walk';
+                  vx = facing * 46;
+                  modeTimer = 2.2 + Math.random() * 2.0;
+                }
               }
             }
           }
@@ -9194,55 +9375,106 @@ function doPost(e) {
           // Periodic gentle idle encouragement or hunger reminder
           if (!practiceOn && !popoverOpen && mode !== 'sleep' && bubbleUntilMs === 0 && now - lastIdleCheerMs > 24000) {
             lastIdleCheerMs = now;
-            if (m.hunger <= 25) {
+            if (m.hunger <= 30) {
               say(HUNGRY_CHATS[Math.floor(Math.random() * HUNGRY_CHATS.length)], false, 3600);
             } else if (Math.random() < 0.72) {
               say(IDLE_CHATS[Math.floor(Math.random() * IDLE_CHATS.length)], true, 3200);
             }
           }
 
-          // Sprite mood (happy starry eyes vs chill sleepy eyes)
-          const showHappy = mode !== 'sleep' && (now < happyUntilMs || mode === 'jump' || mode === 'zoomies' || mode === 'drag' || (m.hunger >= 45 && mode === 'walk'));
-          const desiredSrc = showHappy ? './mascot-cat-happy.png' : './mascot-cat-chill.png';
+          // Authentic video pose selection (all 4-legged side-view poses face RIGHT naturally!)
+          const walkStepA = Math.floor(animClock * 5.2) % 2 === 0;
+          const zoomStepA = Math.floor(animClock * 8.5) % 2 === 0;
+          let desiredSrc = POSES.happy;
+          let isSidePose = false;
+
+          if (mode === 'walk') {
+            desiredSrc = walkStepA ? POSES.walk1 : POSES.walk2;
+            isSidePose = true;
+          } else if (mode === 'zoomies') {
+            desiredSrc = zoomStepA ? POSES.run : POSES.leap;
+            isSidePose = true;
+          } else if (mode === 'jump' || mode === 'fall') {
+            desiredSrc = POSES.leap;
+            isSidePose = true;
+          } else if (mode === 'roll') {
+            desiredSrc = POSES.roll;
+            isSidePose = true;
+          } else if (mode === 'stretch') {
+            desiredSrc = modeTimer < 1.35 ? POSES.stretch2 : POSES.stretch1;
+            isSidePose = true;
+          } else if (mode === 'meow') {
+            desiredSrc = POSES.meow;
+            isSidePose = true;
+          } else if (mode === 'climb') {
+            desiredSrc = walkStepA ? POSES.stretch1 : POSES.leap;
+            isSidePose = true;
+          } else if (mode === 'drag') {
+            desiredSrc = POSES.plead;
+          } else if (mode === 'sleep') {
+            desiredSrc = POSES.chill;
+          } else {
+            if (now < pleadUntilMs || m.hunger <= 35) {
+              desiredSrc = POSES.plead;
+            } else if (now < happyUntilMs || Math.sin(animClock * 1.4) > 0.72) {
+              desiredSrc = POSES.smile;
+            } else {
+              desiredSrc = POSES.happy;
+            }
+          }
+
           if (spriteEl && spriteEl.getAttribute('data-src') !== desiredSrc) {
             spriteEl.setAttribute('data-src', desiredSrc);
             spriteEl.src = desiredSrc;
           }
           if (hungryEl) {
-            hungryEl.style.display = m.hunger <= 25 ? 'block' : 'none';
+            hungryEl.style.display = m.hunger <= 30 ? 'block' : 'none';
           }
 
-          // Organic motion transforms (bob, squash, wall tilt, drag dangle, somersault spin)
-          let scaleX = facing < 0 ? -1 : 1;
+          // Organic motion transforms tailored to each video pose
+          let scaleX = isSidePose ? (facing < 0 ? -1 : 1) : (facing < 0 ? 1 : -1);
           let scaleY = 1;
           let rotDeg = 0;
           let bobY = 0;
 
           if (mode === 'docked') {
-            scaleX = (facing < 0 ? -1 : 1) * 0.84;
-            scaleY = 0.84;
-            bobY = Math.sin(animClock * 3.4) * 2.5;
+            scaleX = 0.80;
+            scaleY = 0.80;
+            bobY = Math.sin(animClock * 3.4) * 2.4;
           } else if (mode === 'walk') {
-            bobY = -Math.abs(Math.sin(animClock * 9.5)) * 4.2;
-            rotDeg = Math.sin(animClock * 9.5) * 4.2;
+            bobY = -Math.abs(Math.sin(animClock * 10.4)) * 4.0;
+            rotDeg = Math.sin(animClock * 10.4) * 3.8;
           } else if (mode === 'zoomies') {
             bobY = -Math.abs(Math.sin(animClock * 17.5)) * 8.5;
-            rotDeg = Math.sin(animClock * 17.5) * 10;
+            rotDeg = Math.sin(animClock * 17.5) * 8.5;
+          } else if (mode === 'roll') {
+            bobY = 3 - Math.abs(Math.sin(animClock * 8.5)) * 2.5;
+            rotDeg = Math.sin(animClock * 8.5) * 14;
+          } else if (mode === 'stretch') {
+            bobY = 3;
+            const st = Math.abs(Math.sin(animClock * 3.8));
+            scaleX *= (1.06 + st * 0.08);
+            scaleY *= (0.94 - st * 0.04);
+          } else if (mode === 'meow') {
+            rotDeg = Math.sin(animClock * 6.5) * 4.5;
           } else if (mode === 'sleep') {
             bobY = 4;
             scaleX *= 1.1;
             scaleY *= (0.88 + Math.sin(animClock * 2.1) * 0.04);
           } else if (mode === 'idle') {
-            const breath = Math.sin(animClock * 3.0) * 0.035;
-            scaleX *= (1 - breath * 0.5);
+            const breath = Math.sin(animClock * 3.0) * 0.032;
+            rotDeg = Math.sin(animClock * 2.1) * 2.8;
+            scaleX *= (1 - breath * 0.4);
             scaleY *= (1 + breath);
           } else if (mode === 'climb') {
-            rotDeg = (climbWallSide < 0 ? 78 : -78) + Math.sin(animClock * 11) * 6;
-            scaleX = climbWallSide < 0 ? 1 : -1;
+            rotDeg = (climbWallSide < 0 ? 64 : -64) + Math.sin(animClock * 11) * 6;
+            scaleX = climbWallSide < 0 ? -1 : 1;
           } else if (mode === 'drag') {
             rotDeg = Math.max(-26, Math.min(26, -dragVx * 0.14));
             scaleX *= 0.94;
             scaleY *= 1.08;
+          } else if (mode === 'jump' || mode === 'fall') {
+            rotDeg = Math.max(-18, Math.min(18, vy * 0.022 * facing));
           }
           rotDeg += flipSpinDeg;
 
@@ -9260,7 +9492,7 @@ function doPost(e) {
               const airborne = mode === 'jump' || mode === 'fall';
               const shScale = airborne ? 0.55 : (mode === 'docked' ? 0.8 : 1);
               shadowEl.style.opacity = airborne ? '0.45' : '0.9';
-              shadowEl.style.transform = `translate3d(${(x + 12).toFixed(1)}px, ${(y + SIZE - 8).toFixed(1)}px, 0) scale(${shScale})`;
+              shadowEl.style.transform = `translate3d(${(x + 13).toFixed(1)}px, ${(y + SIZE - 8).toFixed(1)}px, 0) scale(${shScale})`;
             }
           }
 
@@ -9308,6 +9540,11 @@ function doPost(e) {
           layer = document.getElementById('mascot-layer');
           if (!layer) return;
           started = true;
+          // Preload all video poses to keep animation frames zero-flicker
+          Object.values(POSES).forEach((src) => {
+            const img = new Image();
+            img.src = src;
+          });
           const { vw, floorY } = getViewportBounds();
           x = Math.max(16, vw - SIZE - 26);
           y = floorY;
@@ -9324,8 +9561,8 @@ function doPost(e) {
           spriteEl = document.createElement('img');
           spriteEl.className = 'mascot-sprite';
           spriteEl.alt = 'Mèo VocaBook';
-          spriteEl.src = './mascot-cat-happy.png';
-          spriteEl.setAttribute('data-src', './mascot-cat-happy.png');
+          spriteEl.src = POSES.happy;
+          spriteEl.setAttribute('data-src', POSES.happy);
           spriteEl.draggable = false;
 
           hungryEl = document.createElement('span');
@@ -9348,14 +9585,28 @@ function doPost(e) {
           if (state.preferences.mascotEnabled !== false) {
             const m = getMascotStats();
             setTimeout(() => {
-              if (m.hunger <= 25) say(`Meo~ ${m.name} đói bụng rồi, cho ăn nha! 🐟`, false, 3400);
-              else say(`Chào bạn! ${m.name} sẵn sàng học cùng bạn rồi! ★`, true, 3200);
+              if (m.hunger <= 30) say(`Meo~ ${m.name} đói bụng rồi, cho ăn nha! 🐟`, false, 3400);
+              else say(`Meo~ ${m.name} sẵn sàng học & chơi cùng bạn rồi! ★`, true, 3200);
             }, 650);
           }
           rafId = requestAnimationFrame(tick);
         }
 
-        return { init, syncEnabled, onViewRendered, onAnswer, say, celebrate, triggerZoomies };
+        return {
+          init,
+          syncEnabled,
+          onViewRendered,
+          onAnswer,
+          say,
+          celebrate,
+          triggerZoomies,
+          triggerPetMotion,
+          triggerBellyRoll,
+          triggerStretchKnead,
+          triggerPlayfulLeap,
+          playMeow,
+          playPurr
+        };
       })();
 
       // Global Sidebar Quick Theme Control
